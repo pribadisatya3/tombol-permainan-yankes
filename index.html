@@ -8,8 +8,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Tone.js untuk Efek Suara -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- JSZip untuk Unduh Proyek sebagai ZIP -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
     <style>
@@ -112,13 +110,6 @@
                         <span>Layar Utama</span>
                     </button>
                 </div>
-            </div>
-
-            <!-- Tombol Unduh Proyek ZIP -->
-            <div class="pt-2 border-t border-slate-800 text-center">
-                <button onclick="downloadProjectZip()" class="w-full bg-slate-800/80 hover:bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold py-2.5 px-4 rounded-xl border border-slate-700/80 transition flex items-center justify-center gap-2">
-                    <span>📦</span> Unduh File Proyek (.ZIP)
-                </button>
             </div>
         </section>
 
@@ -296,31 +287,6 @@
             document.body.removeChild(tempInput);
             showToast(`Kode "${text}" disalin!`, "success");
         }
-
-        window.downloadProjectZip = async function() {
-            try {
-                if (typeof JSZip === 'undefined') {
-                    showToast("JSZip belum dimuat.", "error");
-                    return;
-                }
-                const zip = new JSZip();
-                const htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-                zip.file("index.html", htmlContent);
-                const blob = await zip.generateAsync({ type: "blob" });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = "buzzer-cerdas-cermat-supabase.zip";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast("File ZIP berhasil diunduh!", "success");
-            } catch (err) {
-                console.error(err);
-                showToast("Gagal membuat file ZIP.", "error");
-            }
-        };
 
         window.joinAs = async function(role) {
             const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
