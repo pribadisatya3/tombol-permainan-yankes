@@ -45,6 +45,10 @@
         <div class="flex items-center gap-2">
             <span class="text-xl">⚡</span>
             <h1 class="font-black text-lg tracking-tight">Buzzer<span class="text-amber-400">Lomba</span></h1>
+            <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                <span id="rt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="rt-text">Menghubungkan</span>
+            </span>
         </div>
 
         <div id="room-badge" class="hidden items-center gap-2 bg-slate-800 px-3 py-1 rounded-full border border-slate-700 text-xs">
@@ -190,6 +194,7 @@
 
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+        const SESSION_KEY = "buzzer_lomba_session_v1";
         const sessionClientId = "sess_" + Math.random().toString(36).substring(2, 10);
         let currentRoom = "";
         let currentRole = "";
@@ -199,7 +204,9 @@
         let playersList = [];
         let buzzesList = [];
         let realtimeChannel = null;
+        let pollTimer = null;
         let lastWinnerId = null;
+        let isSubmittingBuzz = false;
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -208,6 +215,22 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function setConnectionStatus(state) {
+            const dot = document.getElementById('rt-dot');
+            const text = document.getElementById('rt-text');
+            if (!dot || !text) return;
+            if (state === 'live') {
+                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                text.innerText = "Realtime Aktif";
+            } else if (state === 'error') {
+                dot.className = "w-2 h-2 rounded-full bg-red-400";
+                text.innerText = "Koneksi Terputus";
+            } else {
+                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+                text.innerText = "Sinkronisasi...";
+            }
         }
 
         function playSound(type) {
@@ -275,6 +298,49 @@
             showToast(`Kode "${text}" disalin!`, "success");
         }
 
+        async function enterRoomView(role, roomCode, pId = "", pName = "", isRestore = false) {
+            currentRoom = roomCode;
+            currentRole = role;
+            playerId = pId;
+            playerName = pName;
+
+            if (role === 'player') {
+                document.getElementById('player-display-name').innerText = playerName;
+            }
+
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                room: currentRoom,
+                role: currentRole,
+                playerId,
+                playerName
+            }));
+
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('room-badge').classList.remove('hidden');
+            document.getElementById('room-badge').classList.add('flex');
+            document.getElementById('rt-indicator')?.classList.remove('hidden');
+            document.getElementById('display-room-code').innerText = currentRoom;
+            document.getElementById('btn-leave').classList.remove('hidden');
+
+            ['screen', 'admin', 'player'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.add('hidden');
+                document.getElementById(`view-${v}`).classList.remove('flex');
+            });
+
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            if (role === 'player' || role === 'screen') {
+                document.getElementById(`view-${role}`).classList.add('flex');
+            }
+
+            await fetchInitialState();
+            startListening();
+            startFallbackPolling();
+
+            if (isRestore) {
+                showToast("Sesi ruangan dipulihkan", "info");
+            }
+        }
+
         window.joinAs = async function(role) {
             const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
             if (!codeInput) {
@@ -282,23 +348,23 @@
                 return;
             }
 
+            let pId = "";
+            let pName = "";
+
             if (role === 'player') {
                 const nameInput = document.getElementById('input-team-name').value.trim();
                 if (!nameInput) {
                     showToast("Isi Nama Tim dulu!", "error");
                     return;
                 }
-                playerName = nameInput;
-                playerId = `${codeInput}_${sessionClientId}_${Math.random().toString(36).substring(2, 6)}`;
+                pName = nameInput;
+                pId = `${codeInput}_${sessionClientId}_${Math.random().toString(36).substring(2, 6)}`;
             }
-
-            currentRoom = codeInput;
-            currentRole = role;
 
             const { error: roomErr } = await supabase
                 .from('buzzer_rooms')
                 .upsert(
-                    { room_code: currentRoom, status: 'open', created_at: Date.now() },
+                    { room_code: codeInput, status: 'open', created_at: Date.now() },
                     { onConflict: 'room_code', ignoreDuplicates: true }
                 );
 
@@ -312,9 +378,9 @@
                 const { error: playerErr } = await supabase
                     .from('buzzer_players')
                     .insert({
-                        id: playerId,
-                        room_code: currentRoom,
-                        name: playerName,
+                        id: pId,
+                        room_code: codeInput,
+                        name: pName,
                         score: 0,
                         joined_at: Date.now()
                     });
@@ -324,27 +390,21 @@
                     showToast("Gagal mendaftarkan tim.", "error");
                     return;
                 }
-                document.getElementById('player-display-name').innerText = playerName;
             }
 
-            if (Tone.context.state !== 'running') Tone.start();
+            try {
+                if (Tone.context.state !== 'running') await Tone.start();
+            } catch (e) {}
 
-            document.getElementById('view-lobby').classList.add('hidden');
-            document.getElementById('room-badge').classList.remove('hidden');
-            document.getElementById('room-badge').classList.add('flex');
-            document.getElementById('display-room-code').innerText = currentRoom;
-            document.getElementById('btn-leave').classList.remove('hidden');
-
-            document.getElementById(`view-${role}`).classList.remove('hidden');
-            if (role === 'player' || role === 'screen') {
-                document.getElementById(`view-${role}`).classList.add('flex');
-            }
-
-            await fetchInitialState();
-            startListening();
+            await enterRoomView(role, codeInput, pId, pName, false);
         };
 
         window.leaveRoom = async function() {
+            sessionStorage.removeItem(SESSION_KEY);
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
             if (realtimeChannel) {
                 await supabase.removeChannel(realtimeChannel);
                 realtimeChannel = null;
@@ -357,13 +417,17 @@
             document.getElementById('view-lobby').classList.remove('hidden');
             document.getElementById('room-badge').classList.add('hidden');
             document.getElementById('room-badge').classList.remove('flex');
+            document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
             lastWinnerId = null;
             currentRoom = "";
             currentRole = "";
+            playerId = "";
+            playerName = "";
         };
 
         async function fetchRoom() {
+            if (!currentRoom) return;
             const { data, error } = await supabase
                 .from('buzzer_rooms')
                 .select('*')
@@ -376,6 +440,7 @@
         }
 
         async function fetchPlayers() {
+            if (!currentRoom) return;
             const { data, error } = await supabase
                 .from('buzzer_players')
                 .select('*')
@@ -388,6 +453,7 @@
         }
 
         async function fetchBuzzes() {
+            if (!currentRoom) return;
             const { data, error } = await supabase
                 .from('buzzer_buzzes')
                 .select('*')
@@ -415,10 +481,21 @@
             updateUI();
         }
 
+        function startFallbackPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(async () => {
+                if (!currentRoom) return;
+                await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes()]);
+                updateUI();
+            }, 2500);
+        }
+
         function startListening() {
             if (realtimeChannel) {
                 supabase.removeChannel(realtimeChannel);
             }
+
+            setConnectionStatus('syncing');
 
             realtimeChannel = supabase
                 .channel(`room_${currentRoom}`)
@@ -446,14 +523,20 @@
                         updateUI();
                     }
                 )
-                .subscribe();
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') setConnectionStatus('live');
+                    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConnectionStatus('error');
+                });
         }
 
         window.pressBuzzer = async function() {
+            if (isSubmittingBuzz) return;
             if (roomData.status === 'locked') return;
             if (buzzesList.some(b => b.id === playerId)) return;
 
+            isSubmittingBuzz = true;
             playSound('buzz');
+
             const { error } = await supabase
                 .from('buzzer_buzzes')
                 .insert({
@@ -463,24 +546,36 @@
                     timestamp: Date.now()
                 });
 
-            if (!error) {
-                await fetchBuzzes();
-                updateUI();
+            isSubmittingBuzz = false;
+
+            if (error) {
+                console.error("Buzz error:", error);
+                showToast("Gagal mengirim tekanan tombol.", "error");
+                return;
             }
+
+            await fetchBuzzes();
+            updateUI();
         };
 
         window.resetBuzzer = async function() {
-            playSound('reset');
-            await supabase
+            const { error: delErr } = await supabase
                 .from('buzzer_buzzes')
                 .delete()
                 .eq('room_code', currentRoom);
 
-            await supabase
+            const { error: updErr } = await supabase
                 .from('buzzer_rooms')
                 .update({ status: 'open' })
                 .eq('room_code', currentRoom);
 
+            if (delErr || updErr) {
+                console.error("Reset error:", delErr || updErr);
+                showToast("Gagal me-reset tombol.", "error");
+                return;
+            }
+
+            playSound('reset');
             await Promise.all([fetchRoom(), fetchBuzzes()]);
             updateUI();
             showToast("Tombol di-reset!", "success");
@@ -488,10 +583,16 @@
 
         window.toggleLockBuzzer = async function() {
             const newStatus = roomData.status === 'locked' ? 'open' : 'locked';
-            await supabase
+            const { error } = await supabase
                 .from('buzzer_rooms')
                 .update({ status: newStatus })
                 .eq('room_code', currentRoom);
+
+            if (error) {
+                console.error("Lock error:", error);
+                showToast("Gagal mengubah status kunci.", "error");
+                return;
+            }
 
             await fetchRoom();
             updateUI();
@@ -529,10 +630,16 @@
         };
 
         window.resetAllScores = async function() {
-            await supabase
+            const { error } = await supabase
                 .from('buzzer_players')
                 .update({ score: 0 })
                 .eq('room_code', currentRoom);
+
+            if (error) {
+                console.error("Reset all scores error:", error);
+                showToast("Gagal me-reset semua skor.", "error");
+                return;
+            }
 
             await fetchPlayers();
             updateUI();
@@ -541,7 +648,12 @@
 
         window.removePlayer = async function(targetPlayerId) {
             await supabase.from('buzzer_buzzes').delete().eq('id', targetPlayerId);
-            await supabase.from('buzzer_players').delete().eq('id', targetPlayerId);
+            const { error } = await supabase.from('buzzer_players').delete().eq('id', targetPlayerId);
+            if (error) {
+                console.error("Remove player error:", error);
+                showToast("Gagal mengeluarkan peserta.", "error");
+                return;
+            }
             await Promise.all([fetchPlayers(), fetchBuzzes()]);
             updateUI();
         };
@@ -740,6 +852,19 @@
                 btnText.innerText = "TEKAN!";
                 statusMsg.className = "font-bold text-base text-emerald-400";
                 statusMsg.innerText = "🟢 Siap! Tekan tombol secepatnya!";
+            }
+        }
+
+        // Pulihkan sesi jika halaman di-refresh saat berada di dalam ruangan
+        const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
+        if (savedSessionRaw) {
+            try {
+                const saved = JSON.parse(savedSessionRaw);
+                if (saved && saved.room && saved.role) {
+                    enterRoomView(saved.role, saved.room, saved.playerId || "", saved.playerName || "", true);
+                }
+            } catch (e) {
+                sessionStorage.removeItem(SESSION_KEY);
             }
         }
     </script>
