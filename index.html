@@ -61,10 +61,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <button onclick="downloadProjectZip()" title="Unduh Kode Proyek (.ZIP)" class="text-xs bg-slate-800 hover:bg-indigo-600 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 transition flex items-center gap-1.5 font-semibold">
-                <span>📦</span>
-                <span class="hidden sm:inline">Unduh .ZIP</span>
-            </button>
             <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 transition">
                 Keluar
             </button>
@@ -346,7 +342,6 @@
             currentRoom = codeInput;
             currentRole = role;
 
-            // Pastikan ruangan tersedia di Supabase
             const { error: roomErr } = await supabase
                 .from('buzzer_rooms')
                 .upsert(
