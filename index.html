@@ -103,7 +103,22 @@
             </div>
         </section>
 
-        <!-- VIEW 2: PANEL PANITIA -->
+        <!-- VIEW 2: LAYAR UTAMA (HANYA PENJAWAB TERCEPAT & SKOR TIM) -->
+        <section id="view-screen" class="hidden w-full flex-col gap-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 text-center shadow-2xl">
+                <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-4">⚡ Menekan Tombol Lebih Cepat</div>
+                <div id="screen-winner-box" class="min-h-[110px] flex items-center justify-center">
+                    <p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Skor Tim</div>
+                <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: PANEL PANITIA -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
             <div class="flex gap-3">
                 <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-4 px-6 rounded-2xl shadow-lg transition text-lg flex items-center justify-center gap-2">
@@ -132,14 +147,14 @@
             </div>
         </section>
 
-        <!-- VIEW 3: TOMBOL PESERTA (DIGUNAKAN JUGA UNTUK LAYAR UTAMA) -->
+        <!-- VIEW 4: TOMBOL PESERTA -->
         <section id="view-player" class="hidden w-full max-w-sm flex-1 flex flex-col items-center justify-between py-4">
             <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
                 <div class="truncate pr-2">
-                    <span id="player-role-label" class="text-[11px] uppercase text-slate-400 block">Tim</span>
+                    <span class="text-[11px] uppercase text-slate-400 block">Tim</span>
                     <span id="player-display-name" class="font-black text-xl text-white truncate block">TIM 1</span>
                 </div>
-                <div id="player-score-box" class="text-right shrink-0">
+                <div class="text-right shrink-0">
                     <span class="text-[11px] uppercase text-slate-400 block">Skor</span>
                     <span id="player-display-score" class="font-black text-3xl text-amber-400">0</span>
                 </div>
@@ -170,8 +185,7 @@
 
         const DEFAULT_ROOM_CODE = "UTAMA";
         const TEAM_OPTIONS = ["TIM 1", "TIM 2", "TIM 3"];
-        const SESSION_KEY = "buzzer_lomba_session_v2";
-        const sessionClientId = "sess_" + Math.random().toString(36).substring(2, 10);
+        const SESSION_KEY = "buzzer_lomba_session_v3";
 
         let selectedTeam = "TIM 1";
         let currentRoom = "";
@@ -268,11 +282,8 @@
             playerId = pId;
             playerName = pName;
 
-            if (role === 'player' || role === 'screen') {
-                const isScreen = role === 'screen';
-                document.getElementById('player-role-label').innerText = isScreen ? "Mode" : "Tim";
-                document.getElementById('player-display-name').innerText = isScreen ? "Layar Utama" : playerName;
-                document.getElementById('player-score-box').classList.toggle('hidden', isScreen);
+            if (role === 'player') {
+                document.getElementById('player-display-name').innerText = playerName;
             }
 
             sessionStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -286,15 +297,14 @@
             document.getElementById('rt-indicator')?.classList.remove('hidden');
             document.getElementById('btn-leave').classList.remove('hidden');
 
-            ['admin', 'player'].forEach(v => {
+            ['screen', 'admin', 'player'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
                 document.getElementById(`view-${v}`).classList.remove('flex');
             });
 
-            const activeSectionId = role === 'screen' ? 'view-player' : `view-${role}`;
-            document.getElementById(activeSectionId).classList.remove('hidden');
-            if (activeSectionId === 'view-player') {
-                document.getElementById(activeSectionId).classList.add('flex');
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            if (role === 'player' || role === 'screen') {
+                document.getElementById(`view-${role}`).classList.add('flex');
             }
 
             await fetchInitialState();
@@ -314,9 +324,6 @@
             if (role === 'player') {
                 pName = selectedTeam;
                 pId = `${roomCode}_${selectedTeam.replace(/\s+/g, '_')}`;
-            } else if (role === 'screen') {
-                pName = "Layar Utama";
-                pId = `${roomCode}_SCREEN_${sessionClientId}`;
             }
 
             const { error: roomErr } = await supabase
@@ -371,7 +378,7 @@
                 realtimeChannel = null;
             }
 
-            ['admin', 'player'].forEach(v => {
+            ['screen', 'admin', 'player'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
                 document.getElementById(`view-${v}`).classList.remove('flex');
             });
@@ -425,7 +432,7 @@
                     const firstBuzzer = buzzesList[0];
                     if (firstBuzzer.id !== lastWinnerId) {
                         lastWinnerId = firstBuzzer.id;
-                        if (currentRole === 'admin' || currentRole === 'screen') {
+                        if (currentRole === 'screen' || currentRole === 'admin') {
                             playSound('buzz');
                         }
                     }
@@ -618,8 +625,44 @@
         };
 
         function updateUI() {
+            if (currentRole === 'screen') renderScreenView();
             if (currentRole === 'admin') renderAdminView();
-            if (currentRole === 'player' || currentRole === 'screen') renderPlayerView();
+            if (currentRole === 'player') renderPlayerView();
+        }
+
+        function renderScreenView() {
+            const winnerBox = document.getElementById('screen-winner-box');
+            const scoreboard = document.getElementById('screen-scoreboard');
+
+            if (buzzesList.length > 0) {
+                const fastest = buzzesList[0];
+                winnerBox.innerHTML = `
+                    <div class="winner-glow bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-8 py-6 rounded-3xl shadow-2xl max-w-2xl w-full">
+                        <div class="text-4xl sm:text-6xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
+                    </div>
+                `;
+            } else {
+                winnerBox.innerHTML = `<p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>`;
+            }
+
+            const teamRows = TEAM_OPTIONS.map(teamName => {
+                const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
+                return {
+                    id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`,
+                    name: teamName,
+                    score: found?.score ?? 0
+                };
+            });
+
+            scoreboard.innerHTML = teamRows.map(team => {
+                const isFastest = buzzesList.length > 0 && (buzzesList[0].name === team.name || buzzesList[0].id === team.id);
+                return `
+                    <div class="bg-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-800'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300">
+                        <span class="font-black text-xl text-white truncate">${escapeHtml(team.name)}</span>
+                        <span class="text-4xl font-black ${team.score < 0 ? 'text-red-400' : 'text-amber-400'} ml-3">${team.score}</span>
+                    </div>
+                `;
+            }).join('');
         }
 
         function renderAdminView() {
@@ -704,7 +747,7 @@
 
         function renderPlayerView() {
             const me = playersList.find(p => p.id === playerId);
-            if (me && currentRole === 'player') {
+            if (me) {
                 document.getElementById('player-display-score').innerText = me.score;
             }
 
