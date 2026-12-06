@@ -51,12 +51,6 @@
             </span>
         </div>
 
-        <div id="room-badge" class="hidden items-center gap-2 bg-slate-800 px-3 py-1 rounded-full border border-slate-700 text-xs">
-            <span class="text-slate-400">Kode:</span>
-            <span id="display-room-code" class="font-mono font-bold text-amber-400 text-sm">----</span>
-            <button onclick="copyRoomCode()" class="bg-slate-700 hover:bg-slate-600 px-2 py-0.5 rounded text-white">Salin</button>
-        </div>
-
         <div class="flex items-center gap-2">
             <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 transition">
                 Keluar
@@ -70,24 +64,25 @@
         <section id="view-lobby" class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
             <div class="text-center">
                 <h2 class="text-2xl font-black">Masuk Lomba</h2>
-                <p class="text-slate-400 text-xs mt-1">Masukkan kode ruangan yang sama di semua HP/Laptop</p>
-            </div>
-
-            <div>
-                <div class="flex gap-2">
-                    <input type="text" id="input-room-code" placeholder="KODE RUANGAN" maxlength="8"
-                        class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3.5 text-center font-mono text-xl font-black uppercase tracking-widest text-amber-400 focus:outline-none focus:border-amber-500">
-                    <button onclick="generateRandomCode()" title="Kode Acak"
-                        class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 rounded-xl text-lg transition">
-                        🎲
-                    </button>
-                </div>
+                <p class="text-slate-400 text-xs mt-1">Pilih tim peserta atau masuk sebagai panitia / layar utama</p>
             </div>
 
             <div class="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
-                <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider text-center">Untuk Peserta</div>
-                <input type="text" id="input-team-name" placeholder="Ketik Nama Tim Anda..." maxlength="18"
-                    class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-center font-bold text-white focus:outline-none focus:border-emerald-500">
+                <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider text-center">Pilih Tim Peserta</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <button type="button" id="btn-team-TIM 1" onclick="selectTeam('TIM 1')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-emerald-500/60 text-white font-black py-3 px-2 rounded-xl transition text-sm">
+                        TIM 1
+                    </button>
+                    <button type="button" id="btn-team-TIM 2" onclick="selectTeam('TIM 2')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-2 rounded-xl transition text-sm">
+                        TIM 2
+                    </button>
+                    <button type="button" id="btn-team-TIM 3" onclick="selectTeam('TIM 3')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-2 rounded-xl transition text-sm">
+                        TIM 3
+                    </button>
+                </div>
                 <button onclick="joinAs('player')" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black py-3.5 rounded-xl transition shadow-lg text-base">
                     🔔 GABUNG PESERTA
                 </button>
@@ -108,28 +103,7 @@
             </div>
         </section>
 
-        <!-- VIEW 2: LAYAR UTAMA -->
-        <section id="view-screen" class="hidden w-full flex-col gap-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 text-center shadow-2xl">
-                <div id="screen-status-badge" class="inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 bg-emerald-500/20 text-emerald-400">
-                    🟢 SILAKAN TEKAN TOMBOL
-                </div>
-                <div id="screen-winner-box" class="min-h-[110px] flex items-center justify-center">
-                    <p class="text-slate-400 text-2xl font-medium animate-pulse">Menunggu peserta...</p>
-                </div>
-                <div id="screen-queue-box" class="hidden mt-6 pt-5 border-t border-slate-800">
-                    <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Urutan Berikutnya</div>
-                    <div id="screen-queue-list" class="flex flex-wrap items-center justify-center gap-2"></div>
-                </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Papan Skor</div>
-                <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-            </div>
-        </section>
-
-        <!-- VIEW 3: PANEL PANITIA -->
+        <!-- VIEW 2: PANEL PANITIA -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
             <div class="flex gap-3">
                 <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-4 px-6 rounded-2xl shadow-lg transition text-lg flex items-center justify-center gap-2">
@@ -158,14 +132,14 @@
             </div>
         </section>
 
-        <!-- VIEW 4: TOMBOL PESERTA -->
+        <!-- VIEW 3: TOMBOL PESERTA (DIGUNAKAN JUGA UNTUK LAYAR UTAMA) -->
         <section id="view-player" class="hidden w-full max-w-sm flex-1 flex flex-col items-center justify-between py-4">
             <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
                 <div class="truncate pr-2">
-                    <span class="text-[11px] uppercase text-slate-400 block">Tim</span>
-                    <span id="player-display-name" class="font-black text-xl text-white truncate block">Tim A</span>
+                    <span id="player-role-label" class="text-[11px] uppercase text-slate-400 block">Tim</span>
+                    <span id="player-display-name" class="font-black text-xl text-white truncate block">TIM 1</span>
                 </div>
-                <div class="text-right shrink-0">
+                <div id="player-score-box" class="text-right shrink-0">
                     <span class="text-[11px] uppercase text-slate-400 block">Skor</span>
                     <span id="player-display-score" class="font-black text-3xl text-amber-400">0</span>
                 </div>
@@ -194,8 +168,12 @@
 
         const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const SESSION_KEY = "buzzer_lomba_session_v1";
+        const DEFAULT_ROOM_CODE = "UTAMA";
+        const TEAM_OPTIONS = ["TIM 1", "TIM 2", "TIM 3"];
+        const SESSION_KEY = "buzzer_lomba_session_v2";
         const sessionClientId = "sess_" + Math.random().toString(36).substring(2, 10);
+
+        let selectedTeam = "TIM 1";
         let currentRoom = "";
         let currentRole = "";
         let playerId = "";
@@ -270,33 +248,19 @@
             }, 2500);
         };
 
-        window.generateRandomCode = function() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-            document.getElementById('input-room-code').value = code;
+        window.selectTeam = function(teamName) {
+            if (!TEAM_OPTIONS.includes(teamName)) return;
+            selectedTeam = teamName;
+            TEAM_OPTIONS.forEach(t => {
+                const btn = document.getElementById(`btn-team-${t}`);
+                if (!btn) return;
+                if (t === teamName) {
+                    btn.className = "team-select-btn bg-emerald-600 border border-emerald-400 text-white font-black py-3 px-2 rounded-xl transition text-sm shadow";
+                } else {
+                    btn.className = "team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-2 rounded-xl transition text-sm";
+                }
+            });
         };
-
-        window.copyRoomCode = function() {
-            if (!currentRoom) return;
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(currentRoom).then(() => {
-                    showToast(`Kode "${currentRoom}" disalin!`, "success");
-                }).catch(() => fallbackCopy(currentRoom));
-            } else {
-                fallbackCopy(currentRoom);
-            }
-        };
-
-        function fallbackCopy(text) {
-            const tempInput = document.createElement("input");
-            tempInput.value = text;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand("copy");
-            document.body.removeChild(tempInput);
-            showToast(`Kode "${text}" disalin!`, "success");
-        }
 
         async function enterRoomView(role, roomCode, pId = "", pName = "", isRestore = false) {
             currentRoom = roomCode;
@@ -304,8 +268,11 @@
             playerId = pId;
             playerName = pName;
 
-            if (role === 'player') {
-                document.getElementById('player-display-name').innerText = playerName;
+            if (role === 'player' || role === 'screen') {
+                const isScreen = role === 'screen';
+                document.getElementById('player-role-label').innerText = isScreen ? "Mode" : "Tim";
+                document.getElementById('player-display-name').innerText = isScreen ? "Layar Utama" : playerName;
+                document.getElementById('player-score-box').classList.toggle('hidden', isScreen);
             }
 
             sessionStorage.setItem(SESSION_KEY, JSON.stringify({
@@ -316,20 +283,18 @@
             }));
 
             document.getElementById('view-lobby').classList.add('hidden');
-            document.getElementById('room-badge').classList.remove('hidden');
-            document.getElementById('room-badge').classList.add('flex');
             document.getElementById('rt-indicator')?.classList.remove('hidden');
-            document.getElementById('display-room-code').innerText = currentRoom;
             document.getElementById('btn-leave').classList.remove('hidden');
 
-            ['screen', 'admin', 'player'].forEach(v => {
+            ['admin', 'player'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
                 document.getElementById(`view-${v}`).classList.remove('flex');
             });
 
-            document.getElementById(`view-${role}`).classList.remove('hidden');
-            if (role === 'player' || role === 'screen') {
-                document.getElementById(`view-${role}`).classList.add('flex');
+            const activeSectionId = role === 'screen' ? 'view-player' : `view-${role}`;
+            document.getElementById(activeSectionId).classList.remove('hidden');
+            if (activeSectionId === 'view-player') {
+                document.getElementById(activeSectionId).classList.add('flex');
             }
 
             await fetchInitialState();
@@ -337,34 +302,27 @@
             startFallbackPolling();
 
             if (isRestore) {
-                showToast("Sesi ruangan dipulihkan", "info");
+                showToast("Sesi dipulihkan", "info");
             }
         }
 
         window.joinAs = async function(role) {
-            const codeInput = document.getElementById('input-room-code').value.trim().toUpperCase();
-            if (!codeInput) {
-                showToast("Isi Kode Ruangan dulu!", "error");
-                return;
-            }
-
+            const roomCode = DEFAULT_ROOM_CODE;
             let pId = "";
             let pName = "";
 
             if (role === 'player') {
-                const nameInput = document.getElementById('input-team-name').value.trim();
-                if (!nameInput) {
-                    showToast("Isi Nama Tim dulu!", "error");
-                    return;
-                }
-                pName = nameInput;
-                pId = `${codeInput}_${sessionClientId}_${Math.random().toString(36).substring(2, 6)}`;
+                pName = selectedTeam;
+                pId = `${roomCode}_${selectedTeam.replace(/\s+/g, '_')}`;
+            } else if (role === 'screen') {
+                pName = "Layar Utama";
+                pId = `${roomCode}_SCREEN_${sessionClientId}`;
             }
 
             const { error: roomErr } = await supabase
                 .from('buzzer_rooms')
                 .upsert(
-                    { room_code: codeInput, status: 'open', created_at: Date.now() },
+                    { room_code: roomCode, status: 'open', created_at: Date.now() },
                     { onConflict: 'room_code', ignoreDuplicates: true }
                 );
 
@@ -377,13 +335,16 @@
             if (role === 'player') {
                 const { error: playerErr } = await supabase
                     .from('buzzer_players')
-                    .insert({
-                        id: pId,
-                        room_code: codeInput,
-                        name: pName,
-                        score: 0,
-                        joined_at: Date.now()
-                    });
+                    .upsert(
+                        {
+                            id: pId,
+                            room_code: roomCode,
+                            name: pName,
+                            score: 0,
+                            joined_at: Date.now()
+                        },
+                        { onConflict: 'id', ignoreDuplicates: true }
+                    );
 
                 if (playerErr) {
                     console.error("Player error:", playerErr);
@@ -396,7 +357,7 @@
                 if (Tone.context.state !== 'running') await Tone.start();
             } catch (e) {}
 
-            await enterRoomView(role, codeInput, pId, pName, false);
+            await enterRoomView(role, roomCode, pId, pName, false);
         };
 
         window.leaveRoom = async function() {
@@ -410,13 +371,11 @@
                 realtimeChannel = null;
             }
 
-            ['screen', 'admin', 'player'].forEach(v => {
+            ['admin', 'player'].forEach(v => {
                 document.getElementById(`view-${v}`).classList.add('hidden');
                 document.getElementById(`view-${v}`).classList.remove('flex');
             });
             document.getElementById('view-lobby').classList.remove('hidden');
-            document.getElementById('room-badge').classList.add('hidden');
-            document.getElementById('room-badge').classList.remove('flex');
             document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
             lastWinnerId = null;
@@ -466,7 +425,7 @@
                     const firstBuzzer = buzzesList[0];
                     if (firstBuzzer.id !== lastWinnerId) {
                         lastWinnerId = firstBuzzer.id;
-                        if (currentRole === 'screen' || currentRole === 'admin') {
+                        if (currentRole === 'admin' || currentRole === 'screen') {
                             playSound('buzz');
                         }
                     }
@@ -659,80 +618,8 @@
         };
 
         function updateUI() {
-            if (currentRole === 'screen') renderScreenView();
             if (currentRole === 'admin') renderAdminView();
-            if (currentRole === 'player') renderPlayerView();
-        }
-
-        function renderScreenView() {
-            const statusBadge = document.getElementById('screen-status-badge');
-            const winnerBox = document.getElementById('screen-winner-box');
-            const queueBox = document.getElementById('screen-queue-box');
-            const queueList = document.getElementById('screen-queue-list');
-            const scoreboard = document.getElementById('screen-scoreboard');
-
-            if (buzzesList.length > 0) {
-                const fastest = buzzesList[0];
-                statusBadge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 bg-amber-500/20 text-amber-400";
-                statusBadge.innerText = "⚡ PENJAWAB TERCEPAT ⚡";
-
-                winnerBox.innerHTML = `
-                    <div class="winner-glow bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-8 py-6 rounded-3xl shadow-2xl max-w-2xl w-full">
-                        <div class="text-4xl sm:text-6xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
-                    </div>
-                `;
-
-                if (buzzesList.length > 1) {
-                    queueBox.classList.remove('hidden');
-                    const baseTime = fastest.timestamp;
-                    queueList.innerHTML = buzzesList.slice(1).map((b, idx) => {
-                        const diff = ((b.timestamp - baseTime) / 1000).toFixed(2);
-                        return `
-                            <div class="bg-slate-800 px-4 py-2 rounded-xl flex items-center gap-2 text-sm">
-                                <span class="font-bold text-slate-400">#${idx + 2}</span>
-                                <span class="font-bold text-white">${escapeHtml(b.name)}</span>
-                                <span class="text-xs font-mono text-slate-400">+${diff}d</span>
-                            </div>
-                        `;
-                    }).join('');
-                } else {
-                    queueBox.classList.add('hidden');
-                }
-            } else {
-                queueBox.classList.add('hidden');
-                if (roomData.status === 'locked') {
-                    statusBadge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 bg-red-500/20 text-red-400";
-                    statusBadge.innerText = "🔒 TOMBOL DIKUNCI";
-                    winnerBox.innerHTML = `<p class="text-slate-500 text-2xl font-medium">Tunggu aba-aba panitia...</p>`;
-                } else {
-                    statusBadge.className = "inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest mb-4 bg-emerald-500/20 text-emerald-400";
-                    statusBadge.innerText = "🟢 SILAKAN TEKAN TOMBOL";
-                    winnerBox.innerHTML = `<p class="text-slate-400 text-2xl font-medium animate-pulse">Menunggu peserta...</p>`;
-                }
-            }
-
-            const sortedPlayers = [...playersList].sort((a, b) => (b.score || 0) - (a.score || 0));
-            const highestScore = sortedPlayers.length > 0 ? (sortedPlayers[0].score || 0) : 0;
-
-            if (sortedPlayers.length === 0) {
-                scoreboard.innerHTML = `<div class="col-span-full text-center py-6 text-slate-500">Belum ada peserta bergabung.</div>`;
-            } else {
-                scoreboard.innerHTML = sortedPlayers.map((p, index) => {
-                    const isLeader = highestScore > 0 && (p.score || 0) === highestScore;
-                    const isCurrentFastest = buzzesList.length > 0 && buzzesList[0].id === p.id;
-                    return `
-                        <div class="bg-slate-950 border ${isCurrentFastest ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-800'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300">
-                            <div class="flex items-center gap-3 overflow-hidden">
-                                <span class="w-9 h-9 rounded-xl ${isLeader ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'} font-black flex items-center justify-center shrink-0">
-                                    ${isLeader ? '👑' : index + 1}
-                                </span>
-                                <span class="font-bold text-lg text-white truncate">${escapeHtml(p.name)}</span>
-                            </div>
-                            <span class="text-3xl font-black ${p.score < 0 ? 'text-red-400' : 'text-amber-400'} ml-3">${p.score}</span>
-                        </div>
-                    `;
-                }).join('');
-            }
+            if (currentRole === 'player' || currentRole === 'screen') renderPlayerView();
         }
 
         function renderAdminView() {
@@ -817,7 +704,7 @@
 
         function renderPlayerView() {
             const me = playersList.find(p => p.id === playerId);
-            if (me) {
+            if (me && currentRole === 'player') {
                 document.getElementById('player-display-score').innerText = me.score;
             }
 
@@ -855,7 +742,8 @@
             }
         }
 
-        // Pulihkan sesi jika halaman di-refresh saat berada di dalam ruangan
+        selectTeam(selectedTeam);
+
         const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
         if (savedSessionRaw) {
             try {
