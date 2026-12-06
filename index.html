@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buzzer Cerdas Cermat - Supabase</title>
+    <title>LOMBA YANKES BADUNG - Buzzer Cerdas Cermat</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -41,10 +41,34 @@
 
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+    <!-- MODAL PASSWORD PANITIA -->
+    <div id="admin-password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="text-center">
+                <div class="text-2xl mb-1">🔐</div>
+                <h3 class="font-black text-lg text-white">Akses Panitia</h3>
+                <p class="text-slate-400 text-xs mt-1">Masukkan password panitia untuk masuk</p>
+            </div>
+            <input type="password" id="input-admin-password" placeholder="Masukkan password..."
+                onkeydown="if(event.key==='Enter') confirmAdminPassword()"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-4 py-3 text-center font-mono text-sm text-white focus:outline-none">
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeAdminPasswordModal()"
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition">
+                    Batal
+                </button>
+                <button type="button" onclick="confirmAdminPassword()"
+                    class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition shadow">
+                    Masuk
+                </button>
+            </div>
+        </div>
+    </div>
+
     <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center gap-2">
             <span class="text-xl">⚡</span>
-            <h1 class="font-black text-lg tracking-tight">Buzzer<span class="text-amber-400">Lomba</span></h1>
+            <h1 class="font-black text-base sm:text-lg tracking-tight text-amber-400">LOMBA YANKES BADUNG</h1>
             <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
                 <span id="rt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="rt-text">Menghubungkan</span>
@@ -91,7 +115,7 @@
             <div class="pt-2 border-t border-slate-800">
                 <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center mb-3">Khusus Panitia & Layar</div>
                 <div class="grid grid-cols-2 gap-2.5">
-                    <button onclick="joinAs('admin')" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-3 rounded-xl transition text-sm flex flex-col items-center gap-1 shadow">
+                    <button onclick="openAdminPasswordModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-3 rounded-xl transition text-sm flex flex-col items-center gap-1 shadow">
                         <span class="text-lg">🎛️</span>
                         <span>Panitia / Juri</span>
                     </button>
@@ -185,7 +209,8 @@
 
         const DEFAULT_ROOM_CODE = "UTAMA";
         const TEAM_OPTIONS = ["TIM 1", "TIM 2", "TIM 3"];
-        const SESSION_KEY = "buzzer_lomba_session_v3";
+        const ADMIN_PASSWORD = "123456789";
+        const SESSION_KEY = "lomba_yankes_badung_session_v1";
 
         let selectedTeam = "TIM 1";
         let currentRoom = "";
@@ -260,6 +285,36 @@
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
             }, 2500);
+        };
+
+        window.openAdminPasswordModal = function() {
+            const modal = document.getElementById('admin-password-modal');
+            const input = document.getElementById('input-admin-password');
+            input.value = "";
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        };
+
+        window.closeAdminPasswordModal = function() {
+            const modal = document.getElementById('admin-password-modal');
+            const input = document.getElementById('input-admin-password');
+            input.value = "";
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.confirmAdminPassword = async function() {
+            const input = document.getElementById('input-admin-password');
+            const entered = input.value;
+            if (entered !== ADMIN_PASSWORD) {
+                showToast("Password panitia salah!", "error");
+                input.value = "";
+                input.focus();
+                return;
+            }
+            closeAdminPasswordModal();
+            await joinAs('admin');
         };
 
         window.selectTeam = function(teamName) {
