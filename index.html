@@ -157,6 +157,18 @@
 
         <!-- VIEW 2: LAYAR UTAMA -->
         <section id="view-screen" class="hidden w-full flex-col gap-5">
+            <!-- BANNER HITUNG MUNDUR WAKTU -->
+            <div id="screen-timer-banner" class="hidden bg-slate-900 border-2 border-amber-400/70 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <span class="text-3xl">⏱️</span>
+                    <div>
+                        <div class="text-xs font-bold uppercase tracking-widest text-amber-400">Hitung Mundur Waktu</div>
+                        <div id="screen-timer-label" class="text-sm text-slate-300 font-semibold">Waktu menjawab sedang berjalan</div>
+                    </div>
+                </div>
+                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-amber-400 tracking-wider">00:15</div>
+            </div>
+
             <!-- KOTAK PERTANYAAN & JAWABAN BENAR -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
                 <div>
@@ -189,6 +201,47 @@
 
         <!-- VIEW 3: PANEL PANITIA / JURI -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
+            <!-- KONTROL HITUNG MUNDUR WAKTU (TIMER) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Tik-Tak)</span>
+                    <span id="admin-timer-countdown" class="font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl">--:--</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="setTimerPreset(10)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
+                        10d
+                    </button>
+                    <button type="button" onclick="setTimerPreset(15)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
+                        15d
+                    </button>
+                    <button type="button" onclick="setTimerPreset(30)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
+                        30d
+                    </button>
+                    <button type="button" onclick="setTimerPreset(60)"
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
+                        60d
+                    </button>
+                    <input type="number" id="admin-timer-seconds" min="1" max="600" value="15"
+                        class="w-20 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-center font-mono text-sm text-white focus:outline-none">
+                    <span class="text-xs text-slate-400">detik</span>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="startCountdownTimer()"
+                        class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow">
+                        ▶️ Mulai Timer
+                    </button>
+                    <button type="button" onclick="stopCountdownTimer()"
+                        class="bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm border border-slate-700 transition">
+                        ⏹️ Stop Timer
+                    </button>
+                </div>
+            </div>
+
             <!-- KONTROL PERTANYAAN, JAWABAN & BANK SOAL SUPABASE -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between">
@@ -320,20 +373,133 @@
         let currentRole = "";
         let playerId = "";
         let playerName = "";
-        let roomData = { status: 'open', question_text: '', revealed_answer: '' };
+        let roomData = { status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null };
         let playersList = [];
         let buzzesList = [];
         let savedQAList = [];
         let realtimeChannel = null;
         let pollTimer = null;
+        let timerInterval = null;
         let lastWinnerId = null;
         let lastQuestionText = null;
         let lastRevealedAnswer = null;
+        let lastTickSecond = null;
+        let timerExpiredPlayed = false;
         let isSubmittingBuzz = false;
         let isSavingQA = false;
         let isQuestionInputDirty = false;
         let audioUnlocked = false;
         let confettiAnimId = null;
+
+        function formatSecondsMMSS(totalSec) {
+            const safe = Math.max(0, Math.floor(totalSec));
+            const mins = Math.floor(safe / 60);
+            const secs = safe % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function tickCountdownUI() {
+            const banner = document.getElementById('screen-timer-banner');
+            const screenDisplay = document.getElementById('screen-timer-display');
+            const screenLabel = document.getElementById('screen-timer-label');
+            const adminDisplay = document.getElementById('admin-timer-countdown');
+
+            const endMs = Number(roomData.timer_ends_at || 0);
+            if (!endMs) {
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
+                if (banner) banner.classList.add('hidden');
+                if (adminDisplay) {
+                    adminDisplay.innerText = "--:--";
+                    adminDisplay.className = "font-mono font-black text-xl text-slate-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+                }
+                return;
+            }
+
+            const remainingMs = endMs - Date.now();
+            const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+            const formatted = formatSecondsMMSS(remainingSec);
+
+            if (adminDisplay) {
+                adminDisplay.innerText = formatted;
+                adminDisplay.className = remainingSec <= 5
+                    ? "font-mono font-black text-xl text-red-400 bg-red-950/60 border border-red-500/60 px-3 py-1 rounded-xl animate-pulse"
+                    : "font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+            }
+
+            if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
+                banner.classList.remove('hidden');
+                screenDisplay.innerText = formatted;
+                if (remainingSec > 0) {
+                    screenLabel.innerText = remainingSec <= 5 ? "Sisa waktu semakin menipis!" : "Waktu menjawab sedang berjalan";
+                    screenDisplay.className = remainingSec <= 5
+                        ? "font-mono font-black text-4xl sm:text-5xl text-red-400 tracking-wider animate-pulse"
+                        : "font-mono font-black text-4xl sm:text-5xl text-amber-400 tracking-wider";
+                    banner.className = remainingSec <= 5
+                        ? "bg-slate-900 border-2 border-red-500 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4"
+                        : "bg-slate-900 border-2 border-amber-400/70 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4";
+                } else {
+                    screenLabel.innerText = "Waktu habis!";
+                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-red-400 tracking-wider";
+                    banner.className = "bg-slate-900 border-2 border-red-500 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4";
+                }
+            }
+
+            if (currentRole === 'screen' || currentRole === 'admin') {
+                if (remainingSec > 0) {
+                    if (remainingSec !== lastTickSecond) {
+                        lastTickSecond = remainingSec;
+                        playSound('tick');
+                    }
+                } else if (!timerExpiredPlayed && lastTickSecond !== null) {
+                    timerExpiredPlayed = true;
+                    playSound('timesup');
+                }
+            }
+        }
+
+        function startLocalTimerLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(tickCountdownUI, 200);
+            tickCountdownUI();
+        }
+
+        window.setTimerPreset = function(sec) {
+            const input = document.getElementById('admin-timer-seconds');
+            if (input) input.value = String(sec);
+        };
+
+        window.startCountdownTimer = async function() {
+            await unlockAudioContext();
+            const input = document.getElementById('admin-timer-seconds');
+            const sec = parseInt(input?.value || '15', 10);
+            if (!Number.isFinite(sec) || sec <= 0) {
+                showToast("Masukkan jumlah detik yang valid (minimal 1 detik).", "warning");
+                return;
+            }
+
+            const endsAt = Date.now() + sec * 1000;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            const ok = await updateRoomColumns({ timer_ends_at: endsAt });
+            if (!ok) return;
+
+            tickCountdownUI();
+            showToast(`Timer ${sec} detik dimulai`, "success");
+        };
+
+        window.stopCountdownTimer = async function() {
+            await unlockAudioContext();
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            const ok = await updateRoomColumns({ timer_ends_at: null });
+            if (!ok) return;
+
+            tickCountdownUI();
+            showToast("Timer dihentikan", "info");
+        };
 
         function triggerAnswerVisualEffect() {
             const answerBox = document.getElementById('screen-answer-box');
@@ -496,6 +662,19 @@
                     synth.triggerAttackRelease("E5", "0.1", now + 0.1);
                     synth.triggerAttackRelease("G5", "0.1", now + 0.2);
                     synth.triggerAttackRelease("C6", "0.3", now + 0.3);
+                } else if (type === 'tick') {
+                    const tickSynth = new Tone.Synth({
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.005, decay: 0.045, sustain: 0, release: 0.04 }
+                    }).toDestination();
+                    tickSynth.triggerAttackRelease("A5", "0.045", now);
+                } else if (type === 'timesup') {
+                    const endSynth = new Tone.Synth({
+                        oscillator: { type: "sawtooth" },
+                        envelope: { attack: 0.01, decay: 0.25, sustain: 0.1, release: 0.3 }
+                    }).toDestination();
+                    endSynth.triggerAttackRelease("G3", "0.25", now);
+                    endSynth.triggerAttackRelease("D3", "0.4", now + 0.22);
                 } else if (type === 'wrong') {
                     const membrane = new Tone.MembraneSynth().toDestination();
                     membrane.triggerAttackRelease("G1", "0.35");
@@ -601,6 +780,7 @@
             }
 
             updateAudioButtonVisibility();
+            startLocalTimerLoop();
 
             await fetchInitialState();
             startListening();
@@ -665,6 +845,10 @@
                 clearInterval(pollTimer);
                 pollTimer = null;
             }
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
             if (realtimeChannel) {
                 await supabase.removeChannel(realtimeChannel);
                 realtimeChannel = null;
@@ -681,6 +865,8 @@
             lastWinnerId = null;
             lastQuestionText = null;
             lastRevealedAnswer = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
             isQuestionInputDirty = false;
             currentRoom = "";
             currentRole = "";
@@ -868,12 +1054,15 @@
                 return;
             }
 
-            const ok = await updateRoomColumns({ revealed_answer: cleanAns });
+            const ok = await updateRoomColumns({ revealed_answer: cleanAns, timer_ends_at: null });
             if (!ok) return;
 
             lastRevealedAnswer = cleanAns;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
             playSound('correct');
             updateUI();
+            tickCountdownUI();
             if (currentRole === 'screen') {
                 triggerAnswerVisualEffect();
             }
@@ -891,18 +1080,22 @@
         window.clearQuestionAndAnswer = async function() {
             const ok = await updateRoomColumns({
                 question_text: '',
-                revealed_answer: ''
+                revealed_answer: '',
+                timer_ends_at: null
             });
             if (!ok) return;
 
             lastQuestionText = '';
             lastRevealedAnswer = '';
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
             const qInput = document.getElementById('admin-question-input');
             const aInput = document.getElementById('admin-answer-input');
             if (qInput) qInput.value = '';
             if (aInput) aInput.value = '';
             isQuestionInputDirty = false;
             updateUI();
+            tickCountdownUI();
             showToast("Pertanyaan dan jawaban dibersihkan", "info");
         };
 
@@ -944,11 +1137,21 @@
                 lastQuestionText = newQ;
                 lastRevealedAnswer = newAns;
 
+                const prevEnd = Number(roomData.timer_ends_at || 0);
+                const nextEnd = Number(data.timer_ends_at || 0);
+                if (nextEnd !== prevEnd) {
+                    lastTickSecond = null;
+                    timerExpiredPlayed = false;
+                }
+
                 roomData = {
                     status: data.status || 'open',
                     question_text: data.question_text || '',
-                    revealed_answer: data.revealed_answer || ''
+                    revealed_answer: data.revealed_answer || '',
+                    timer_ends_at: data.timer_ends_at ?? null
                 };
+
+                tickCountdownUI();
 
                 if (answerJustAppeared && currentRole === 'screen') {
                     updateUI();
@@ -1002,6 +1205,7 @@
                 isQuestionInputDirty = false;
             }
             updateUI();
+            tickCountdownUI();
         }
 
         function startFallbackPolling() {
@@ -1101,7 +1305,7 @@
 
             const { error: updErr } = await supabase
                 .from('buzzer_rooms')
-                .update({ status: 'open', revealed_answer: '' })
+                .update({ status: 'open', revealed_answer: '', timer_ends_at: null })
                 .eq('room_code', currentRoom);
 
             if (delErr || updErr) {
@@ -1111,10 +1315,14 @@
             }
 
             roomData.revealed_answer = '';
+            roomData.timer_ends_at = null;
             lastRevealedAnswer = '';
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
             playSound('reset');
             await Promise.all([fetchRoom(false), fetchBuzzes()]);
             updateUI();
+            tickCountdownUI();
             showToast("Tombol di-reset untuk soal baru!", "success");
         };
 
