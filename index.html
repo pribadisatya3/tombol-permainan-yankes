@@ -76,6 +76,9 @@
         </div>
 
         <div class="flex items-center gap-2">
+            <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-lg transition shadow animate-pulse">
+                🔇 Aktifkan Suara
+            </button>
             <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 transition">
                 Keluar
             </button>
@@ -299,6 +302,8 @@
         let realtimeChannel = null;
         let pollTimer = null;
         let lastWinnerId = null;
+        let lastQuestionText = null;
+        let lastRevealedAnswer = null;
         let isSubmittingBuzz = false;
         let isSavingQA = false;
         let isQuestionInputDirty = false;
@@ -329,30 +334,71 @@
             }
         }
 
+        function updateAudioButtonVisibility() {
+            const btn = document.getElementById('btn-enable-audio');
+            if (!btn) return;
+            const isRunning = typeof Tone !== 'undefined' && Tone.context.state === 'running';
+            if ((currentRole === 'screen' || currentRole === 'admin') && !isRunning) {
+                btn.classList.remove('hidden');
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
         async function unlockAudioContext() {
             try {
                 if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
                     await Tone.start();
                 }
-                audioUnlocked = true;
+                audioUnlocked = typeof Tone !== 'undefined' && Tone.context.state === 'running';
             } catch (e) {}
+            updateAudioButtonVisibility();
         }
 
+        window.manualUnlockAudio = async function() {
+            await unlockAudioContext();
+            if (audioUnlocked) {
+                playSound('reset');
+                showToast("Suara layar aktif!", "success");
+            }
+        };
+
         function playSound(type) {
-            if (!audioUnlocked) return;
             try {
-                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') return;
-                const synth = new Tone.Synth().toDestination();
+                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') {
+                    updateAudioButtonVisibility();
+                    return;
+                }
+                audioUnlocked = true;
+                updateAudioButtonVisibility();
+
+                const now = Tone.now();
                 if (type === 'buzz') {
                     const poly = new Tone.PolySynth(Tone.Synth).toDestination();
                     poly.triggerAttackRelease(["C4", "E4", "G4", "C5"], "0.35");
+                } else if (type === 'question') {
+                    // Efek suara chime saat pertanyaan ditampilkan
+                    const synth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.4 }
+                    }).toDestination();
+                    synth.triggerAttackRelease("G4", "0.14", now);
+                    synth.triggerAttackRelease("D5", "0.3", now + 0.14);
                 } else if (type === 'correct') {
-                    synth.triggerAttackRelease("E5", "0.1", Tone.now());
-                    synth.triggerAttackRelease("C6", "0.25", Tone.now() + 0.1);
+                    // Efek suara fanfare sukses saat jawaban ditampilkan / poin bertambah
+                    const synth = new Tone.Synth({
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.35 }
+                    }).toDestination();
+                    synth.triggerAttackRelease("C5", "0.1", now);
+                    synth.triggerAttackRelease("E5", "0.1", now + 0.1);
+                    synth.triggerAttackRelease("G5", "0.1", now + 0.2);
+                    synth.triggerAttackRelease("C6", "0.3", now + 0.3);
                 } else if (type === 'wrong') {
                     const membrane = new Tone.MembraneSynth().toDestination();
                     membrane.triggerAttackRelease("G1", "0.35");
                 } else if (type === 'reset') {
+                    const synth = new Tone.Synth().toDestination();
                     synth.triggerAttackRelease("A4", "0.08");
                 }
             } catch (e) {}
@@ -452,6 +498,8 @@
                 document.getElementById(`view-${role}`).classList.add('flex');
             }
 
+            updateAudioButtonVisibility();
+
             await fetchInitialState();
             startListening();
             startFallbackPolling();
@@ -527,7 +575,10 @@
             document.getElementById('view-lobby').classList.remove('hidden');
             document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
+            document.getElementById('btn-enable-audio')?.classList.add('hidden');
             lastWinnerId = null;
+            lastQuestionText = null;
+            lastRevealedAnswer = null;
             isQuestionInputDirty = false;
             currentRoom = "";
             currentRole = "";
@@ -685,6 +736,7 @@
         }
 
         window.publishQuestion = async function() {
+            await unlockAudioContext();
             const input = document.getElementById('admin-question-input');
             const qText = (input?.value || '').trim();
             if (!qText) {
@@ -698,12 +750,16 @@
             });
             if (!ok) return;
 
+            lastQuestionText = qText;
+            lastRevealedAnswer = '';
+            playSound('question');
             isQuestionInputDirty = false;
             updateUI();
             showToast("Pertanyaan tampil di Layar Utama", "success");
         };
 
         window.publishAnswer = async function(answerText) {
+            await unlockAudioContext();
             const cleanAns = String(answerText || '').trim();
             if (!cleanAns) {
                 showToast("Masukkan jawaban yang ingin ditampilkan.", "warning");
@@ -713,6 +769,7 @@
             const ok = await updateRoomColumns({ revealed_answer: cleanAns });
             if (!ok) return;
 
+            lastRevealedAnswer = cleanAns;
             playSound('correct');
             updateUI();
             showToast("Jawaban benar ditampilkan ke Layar Utama", "success");
@@ -721,6 +778,7 @@
         window.hideAnswerOnScreen = async function() {
             const ok = await updateRoomColumns({ revealed_answer: '' });
             if (!ok) return;
+            lastRevealedAnswer = '';
             updateUI();
             showToast("Jawaban disembunyikan dari Layar Utama", "info");
         };
@@ -732,6 +790,8 @@
             });
             if (!ok) return;
 
+            lastQuestionText = '';
+            lastRevealedAnswer = '';
             const qInput = document.getElementById('admin-question-input');
             const aInput = document.getElementById('admin-answer-input');
             if (qInput) qInput.value = '';
@@ -754,7 +814,7 @@
             }
         }
 
-        async function fetchRoom() {
+        async function fetchRoom(isInitial = false) {
             if (!currentRoom) return;
             const { data, error } = await supabase
                 .from('buzzer_rooms')
@@ -763,6 +823,22 @@
                 .maybeSingle();
 
             if (!error && data) {
+                const newQ = (data.question_text || '').trim();
+                const newAns = (data.revealed_answer || '').trim();
+
+                // Bunyikan suara di Layar Utama & Juri saat pertanyaan/jawaban baru muncul
+                if (!isInitial && (currentRole === 'screen' || currentRole === 'admin')) {
+                    if (newQ && newQ !== lastQuestionText) {
+                        playSound('question');
+                    }
+                    if (newAns && newAns !== lastRevealedAnswer) {
+                        playSound('correct');
+                    }
+                }
+
+                lastQuestionText = newQ;
+                lastRevealedAnswer = newAns;
+
                 roomData = {
                     status: data.status || 'open',
                     question_text: data.question_text || '',
@@ -809,7 +885,7 @@
         }
 
         async function fetchInitialState() {
-            await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes(), fetchSavedQA()]);
+            await Promise.all([fetchRoom(true), fetchPlayers(), fetchBuzzes(), fetchSavedQA()]);
             const qInput = document.getElementById('admin-question-input');
             if (qInput && roomData.question_text) {
                 qInput.value = roomData.question_text;
@@ -822,7 +898,7 @@
             if (pollTimer) clearInterval(pollTimer);
             pollTimer = setInterval(async () => {
                 if (!currentRoom) return;
-                const tasks = [fetchRoom(), fetchPlayers(), fetchBuzzes()];
+                const tasks = [fetchRoom(false), fetchPlayers(), fetchBuzzes()];
                 if (currentRole === 'admin') tasks.push(fetchSavedQA());
                 await Promise.all(tasks);
                 updateUI();
@@ -842,7 +918,7 @@
                     'postgres_changes',
                     { event: '*', schema: 'public', table: 'buzzer_rooms', filter: `room_code=eq.${currentRoom}` },
                     async () => {
-                        await fetchRoom();
+                        await fetchRoom(false);
                         updateUI();
                     }
                 )
@@ -907,6 +983,7 @@
         };
 
         window.resetBuzzer = async function() {
+            await unlockAudioContext();
             const { error: delErr } = await supabase
                 .from('buzzer_buzzes')
                 .delete()
@@ -924,13 +1001,15 @@
             }
 
             roomData.revealed_answer = '';
+            lastRevealedAnswer = '';
             playSound('reset');
-            await Promise.all([fetchRoom(), fetchBuzzes()]);
+            await Promise.all([fetchRoom(false), fetchBuzzes()]);
             updateUI();
             showToast("Tombol di-reset untuk soal baru!", "success");
         };
 
         window.toggleLockBuzzer = async function() {
+            await unlockAudioContext();
             const newStatus = roomData.status === 'locked' ? 'open' : 'locked';
             const { error } = await supabase
                 .from('buzzer_rooms')
@@ -943,11 +1022,12 @@
                 return;
             }
 
-            await fetchRoom();
+            await fetchRoom(false);
             updateUI();
         };
 
         window.updatePlayerScore = async function(targetPlayerId, delta) {
+            await unlockAudioContext();
             const player = playersList.find(p => p.id === targetPlayerId);
             if (!player) return;
 
@@ -1197,6 +1277,13 @@
         document.getElementById('admin-question-input')?.addEventListener('input', () => {
             isQuestionInputDirty = true;
         });
+
+        // Buka kunci audio otomatis begitu pengguna menyentuh/mengklik layar di mana saja
+        document.addEventListener('pointerdown', () => {
+            if (!audioUnlocked && currentRole) {
+                unlockAudioContext();
+            }
+        }, { passive: true });
 
         selectTeam(selectedTeam);
 
