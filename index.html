@@ -157,16 +157,16 @@
 
         <!-- VIEW 2: LAYAR UTAMA -->
         <section id="view-screen" class="hidden w-full flex-col gap-5">
-            <!-- BANNER HITUNG MUNDUR WAKTU -->
-            <div id="screen-timer-banner" class="hidden bg-slate-900 border-2 border-amber-400/70 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4">
+            <!-- BANNER HITUNG MUNDUR WAKTU (SELALU TAMPIL DI LAYAR UTAMA) -->
+            <div id="screen-timer-banner" class="bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300">
                 <div class="flex items-center gap-3">
                     <span class="text-3xl">⏱️</span>
                     <div>
                         <div class="text-xs font-bold uppercase tracking-widest text-amber-400">Hitung Mundur Waktu</div>
-                        <div id="screen-timer-label" class="text-sm text-slate-300 font-semibold">Waktu menjawab sedang berjalan</div>
+                        <div id="screen-timer-label" class="text-sm text-slate-400 font-semibold">Menunggu timer dimulai oleh juri</div>
                     </div>
                 </div>
-                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-amber-400 tracking-wider">00:15</div>
+                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
             <!-- KOTAK PERTANYAAN & JAWABAN BENAR -->
@@ -205,7 +205,7 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Tik-Tak)</span>
-                    <span id="admin-timer-countdown" class="font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl">--:--</span>
+                    <span id="admin-timer-countdown" class="font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl">00:15</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
@@ -226,6 +226,7 @@
                         60d
                     </button>
                     <input type="number" id="admin-timer-seconds" min="1" max="600" value="15"
+                        oninput="tickCountdownUI()"
                         class="w-20 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-center font-mono text-sm text-white focus:outline-none">
                     <span class="text-xs text-slate-400">detik</span>
                 </div>
@@ -398,7 +399,12 @@
             return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
         }
 
-        function tickCountdownUI() {
+        function getConfiguredSeconds() {
+            const val = parseInt(document.getElementById('admin-timer-seconds')?.value || '15', 10);
+            return Number.isFinite(val) && val > 0 ? val : 15;
+        }
+
+        window.tickCountdownUI = function() {
             const banner = document.getElementById('screen-timer-banner');
             const screenDisplay = document.getElementById('screen-timer-display');
             const screenLabel = document.getElementById('screen-timer-label');
@@ -408,10 +414,19 @@
             if (!endMs) {
                 lastTickSecond = null;
                 timerExpiredPlayed = false;
-                if (banner) banner.classList.add('hidden');
+                const standbyText = formatSecondsMMSS(getConfiguredSeconds());
+
                 if (adminDisplay) {
-                    adminDisplay.innerText = "--:--";
-                    adminDisplay.className = "font-mono font-black text-xl text-slate-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+                    adminDisplay.innerText = standbyText;
+                    adminDisplay.className = "font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+                }
+
+                if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
+                    banner.classList.remove('hidden');
+                    screenDisplay.innerText = standbyText;
+                    screenLabel.innerText = "Menunggu timer dimulai oleh juri";
+                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider";
+                    banner.className = "bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300";
                 }
                 return;
             }
@@ -456,23 +471,23 @@
                     playSound('timesup');
                 }
             }
-        }
+        };
 
         function startLocalTimerLoop() {
             if (timerInterval) clearInterval(timerInterval);
-            timerInterval = setInterval(tickCountdownUI, 200);
-            tickCountdownUI();
+            timerInterval = setInterval(window.tickCountdownUI, 200);
+            window.tickCountdownUI();
         }
 
         window.setTimerPreset = function(sec) {
             const input = document.getElementById('admin-timer-seconds');
             if (input) input.value = String(sec);
+            window.tickCountdownUI();
         };
 
         window.startCountdownTimer = async function() {
             await unlockAudioContext();
-            const input = document.getElementById('admin-timer-seconds');
-            const sec = parseInt(input?.value || '15', 10);
+            const sec = getConfiguredSeconds();
             if (!Number.isFinite(sec) || sec <= 0) {
                 showToast("Masukkan jumlah detik yang valid (minimal 1 detik).", "warning");
                 return;
@@ -485,7 +500,7 @@
             const ok = await updateRoomColumns({ timer_ends_at: endsAt });
             if (!ok) return;
 
-            tickCountdownUI();
+            window.tickCountdownUI();
             showToast(`Timer ${sec} detik dimulai`, "success");
         };
 
@@ -497,7 +512,7 @@
             const ok = await updateRoomColumns({ timer_ends_at: null });
             if (!ok) return;
 
-            tickCountdownUI();
+            window.tickCountdownUI();
             showToast("Timer dihentikan", "info");
         };
 
@@ -1062,7 +1077,7 @@
             timerExpiredPlayed = false;
             playSound('correct');
             updateUI();
-            tickCountdownUI();
+            window.tickCountdownUI();
             if (currentRole === 'screen') {
                 triggerAnswerVisualEffect();
             }
@@ -1095,7 +1110,7 @@
             if (aInput) aInput.value = '';
             isQuestionInputDirty = false;
             updateUI();
-            tickCountdownUI();
+            window.tickCountdownUI();
             showToast("Pertanyaan dan jawaban dibersihkan", "info");
         };
 
@@ -1151,7 +1166,7 @@
                     timer_ends_at: data.timer_ends_at ?? null
                 };
 
-                tickCountdownUI();
+                window.tickCountdownUI();
 
                 if (answerJustAppeared && currentRole === 'screen') {
                     updateUI();
@@ -1205,7 +1220,7 @@
                 isQuestionInputDirty = false;
             }
             updateUI();
-            tickCountdownUI();
+            window.tickCountdownUI();
         }
 
         function startFallbackPolling() {
@@ -1322,7 +1337,7 @@
             playSound('reset');
             await Promise.all([fetchRoom(false), fetchBuzzes()]);
             updateUI();
-            tickCountdownUI();
+            window.tickCountdownUI();
             showToast("Tombol di-reset untuk soal baru!", "success");
         };
 
