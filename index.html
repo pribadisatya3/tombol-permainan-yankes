@@ -161,7 +161,7 @@
 
         <!-- VIEW 3: PANEL PANITIA / JURI -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
-            <!-- KONTROL PERTANYAAN, JAWABAN & BANK SOAL -->
+            <!-- KONTROL PERTANYAAN, JAWABAN & BANK SOAL SUPABASE -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Pertanyaan & Jawaban ke Layar Utama</span>
@@ -202,15 +202,15 @@
                     </button>
                 </div>
 
-                <!-- DAFTAR SOAL & JAWABAN TERSIMPAN -->
+                <!-- DAFTAR SOAL & JAWABAN TERSIMPAN DI SUPABASE -->
                 <div class="pt-4 border-t border-slate-800 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bank Soal Tersimpan</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bank Soal Tersimpan (Supabase)</span>
                         <span id="saved-qa-count" class="text-[11px] text-slate-400">0 soal</span>
                     </div>
                     <div id="admin-saved-qa-list" class="space-y-2 max-h-64 overflow-y-auto pr-1">
                         <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                            Belum ada pertanyaan & jawaban yang disimpan.
+                            Belum ada pertanyaan & jawaban yang disimpan di Supabase.
                         </div>
                     </div>
                 </div>
@@ -286,7 +286,6 @@
         const TEAM_OPTIONS = ["TIM RUJUKAN", "TIM PRIMER", "TIM JKN"];
         const ADMIN_PASSWORD = "123456789";
         const SESSION_KEY = "lomba_yankes_badung_session_v1";
-        const SAVED_QA_KEY = "lomba_yankes_badung_bank_soal_v1";
 
         let selectedTeam = "TIM RUJUKAN";
         let currentRoom = "";
@@ -296,31 +295,14 @@
         let roomData = { status: 'open', question_text: '', revealed_answer: '' };
         let playersList = [];
         let buzzesList = [];
-        let savedQAList = loadSavedQA();
+        let savedQAList = [];
         let realtimeChannel = null;
         let pollTimer = null;
         let lastWinnerId = null;
         let isSubmittingBuzz = false;
+        let isSavingQA = false;
         let isQuestionInputDirty = false;
         let audioUnlocked = false;
-
-        function loadSavedQA() {
-            try {
-                const raw = localStorage.getItem(SAVED_QA_KEY);
-                const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (e) {
-                return [];
-            }
-        }
-
-        function persistSavedQA() {
-            try {
-                localStorage.setItem(SAVED_QA_KEY, JSON.stringify(savedQAList));
-            } catch (e) {
-                showToast("Gagal menyimpan ke penyimpanan lokal browser.", "error");
-            }
-        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -568,7 +550,8 @@
             return true;
         }
 
-        window.saveQuestionAndAnswer = function() {
+        window.saveQuestionAndAnswer = async function() {
+            if (isSavingQA) return;
             const qText = (document.getElementById('admin-question-input')?.value || '').trim();
             const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
 
@@ -577,30 +560,39 @@
                 return;
             }
 
-            const existingIdx = savedQAList.findIndex(
-                item => item.question.toLowerCase() === qText.toLowerCase()
+            isSavingQA = true;
+            const now = Date.now();
+            const existing = savedQAList.find(
+                item => item.question_text.toLowerCase() === qText.toLowerCase()
             );
 
-            if (existingIdx !== -1) {
-                savedQAList[existingIdx] = {
-                    ...savedQAList[existingIdx],
-                    question: qText,
-                    answer: aText,
-                    updatedAt: Date.now()
-                };
-                showToast("Pertanyaan & jawaban diperbarui di bank soal.", "success");
-            } else {
-                savedQAList.unshift({
-                    id: `qa_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-                    question: qText,
-                    answer: aText,
-                    updatedAt: Date.now()
-                });
-                showToast("Pertanyaan & jawaban disimpan.", "success");
+            const record = {
+                id: existing ? existing.id : `qa_${now}_${Math.random().toString(36).slice(2, 6)}`,
+                room_code: currentRoom || DEFAULT_ROOM_CODE,
+                question_text: qText,
+                answer_text: aText,
+                created_at: existing ? existing.created_at : now,
+                updated_at: now
+            };
+
+            const { error } = await supabase
+                .from('buzzer_questions')
+                .upsert(record, { onConflict: 'id' });
+
+            isSavingQA = false;
+
+            if (error) {
+                console.error("Save QA error:", error);
+                showToast("Gagal menyimpan ke Supabase (cek tabel buzzer_questions).", "error");
+                return;
             }
 
-            persistSavedQA();
+            await fetchSavedQA();
             renderSavedQAList();
+            showToast(
+                existing ? "Pertanyaan & jawaban diperbarui di Supabase." : "Pertanyaan & jawaban tersimpan di Supabase.",
+                "success"
+            );
         };
 
         window.loadSavedQA = function(qaId, showNow = false) {
@@ -609,8 +601,8 @@
 
             const qInput = document.getElementById('admin-question-input');
             const aInput = document.getElementById('admin-answer-input');
-            if (qInput) qInput.value = item.question;
-            if (aInput) aInput.value = item.answer;
+            if (qInput) qInput.value = item.question_text;
+            if (aInput) aInput.value = item.answer_text;
             isQuestionInputDirty = false;
 
             if (showNow) {
@@ -623,14 +615,24 @@
         window.publishSavedAnswer = function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
-            publishAnswer(item.answer);
+            publishAnswer(item.answer_text);
         };
 
-        window.deleteSavedQA = function(qaId) {
-            savedQAList = savedQAList.filter(x => x.id !== qaId);
-            persistSavedQA();
+        window.deleteSavedQA = async function(qaId) {
+            const { error } = await supabase
+                .from('buzzer_questions')
+                .delete()
+                .eq('id', qaId);
+
+            if (error) {
+                console.error("Delete QA error:", error);
+                showToast("Gagal menghapus soal dari Supabase.", "error");
+                return;
+            }
+
+            await fetchSavedQA();
             renderSavedQAList();
-            showToast("Soal tersimpan dihapus.", "info");
+            showToast("Soal dihapus dari Supabase.", "info");
         };
 
         function renderSavedQAList() {
@@ -645,7 +647,7 @@
             if (savedQAList.length === 0) {
                 listEl.innerHTML = `
                     <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                        Belum ada pertanyaan & jawaban yang disimpan.
+                        Belum ada pertanyaan & jawaban yang disimpan di Supabase.
                     </div>
                 `;
                 return;
@@ -656,8 +658,8 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="text-[11px] font-bold text-sky-400">Soal #${idx + 1}</div>
-                            <div class="text-xs sm:text-sm font-bold text-white whitespace-pre-line">${escapeHtml(item.question)}</div>
-                            <div class="text-xs text-emerald-400 mt-1">Jawaban: <span class="font-semibold">${escapeHtml(item.answer)}</span></div>
+                            <div class="text-xs sm:text-sm font-bold text-white whitespace-pre-line">${escapeHtml(item.question_text)}</div>
+                            <div class="text-xs text-emerald-400 mt-1">Jawaban: <span class="font-semibold">${escapeHtml(item.answer_text)}</span></div>
                         </div>
                         <button type="button" onclick="deleteSavedQA('${item.id}')" title="Hapus soal"
                             class="text-slate-400 hover:text-red-400 text-xs px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 shrink-0 transition">
@@ -739,6 +741,19 @@
             showToast("Pertanyaan dan jawaban dibersihkan", "info");
         };
 
+        async function fetchSavedQA() {
+            if (!currentRoom) return;
+            const { data, error } = await supabase
+                .from('buzzer_questions')
+                .select('*')
+                .eq('room_code', currentRoom)
+                .order('created_at', { ascending: false });
+
+            if (!error && data) {
+                savedQAList = data;
+            }
+        }
+
         async function fetchRoom() {
             if (!currentRoom) return;
             const { data, error } = await supabase
@@ -794,7 +809,7 @@
         }
 
         async function fetchInitialState() {
-            await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes()]);
+            await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes(), fetchSavedQA()]);
             const qInput = document.getElementById('admin-question-input');
             if (qInput && roomData.question_text) {
                 qInput.value = roomData.question_text;
@@ -807,7 +822,9 @@
             if (pollTimer) clearInterval(pollTimer);
             pollTimer = setInterval(async () => {
                 if (!currentRoom) return;
-                await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes()]);
+                const tasks = [fetchRoom(), fetchPlayers(), fetchBuzzes()];
+                if (currentRole === 'admin') tasks.push(fetchSavedQA());
+                await Promise.all(tasks);
                 updateUI();
             }, 2500);
         }
@@ -842,6 +859,14 @@
                     { event: '*', schema: 'public', table: 'buzzer_buzzes', filter: `room_code=eq.${currentRoom}` },
                     async () => {
                         await fetchBuzzes();
+                        updateUI();
+                    }
+                )
+                .on(
+                    'postgres_changes',
+                    { event: '*', schema: 'public', table: 'buzzer_questions', filter: `room_code=eq.${currentRoom}` },
+                    async () => {
+                        await fetchSavedQA();
                         updateUI();
                     }
                 )
