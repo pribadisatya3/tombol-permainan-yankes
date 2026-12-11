@@ -302,6 +302,7 @@
         let lastWinnerId = null;
         let isSubmittingBuzz = false;
         let isQuestionInputDirty = false;
+        let audioUnlocked = false;
 
         function loadSavedQA() {
             try {
@@ -346,9 +347,19 @@
             }
         }
 
-        function playSound(type) {
+        async function unlockAudioContext() {
             try {
-                if (Tone.context.state !== 'running') Tone.start();
+                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                audioUnlocked = true;
+            } catch (e) {}
+        }
+
+        function playSound(type) {
+            if (!audioUnlocked) return;
+            try {
+                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') return;
                 const synth = new Tone.Synth().toDestination();
                 if (type === 'buzz') {
                     const poly = new Tone.PolySynth(Tone.Synth).toDestination();
@@ -401,6 +412,7 @@
         };
 
         window.confirmAdminPassword = async function() {
+            await unlockAudioContext();
             const input = document.getElementById('input-admin-password');
             const entered = input.value;
             if (entered !== ADMIN_PASSWORD) {
@@ -468,6 +480,7 @@
         }
 
         window.joinAs = async function(role) {
+            await unlockAudioContext();
             const roomCode = DEFAULT_ROOM_CODE;
             let pId = "";
             let pName = "";
@@ -510,10 +523,6 @@
                     return;
                 }
             }
-
-            try {
-                if (Tone.context.state !== 'running') await Tone.start();
-            } catch (e) {}
 
             await enterRoomView(role, roomCode, pId, pName, false);
         };
@@ -611,6 +620,12 @@
             }
         };
 
+        window.publishSavedAnswer = function(qaId) {
+            const item = savedQAList.find(x => x.id === qaId);
+            if (!item) return;
+            publishAnswer(item.answer);
+        };
+
         window.deleteSavedQA = function(qaId) {
             savedQAList = savedQAList.filter(x => x.id !== qaId);
             persistSavedQA();
@@ -658,7 +673,7 @@
                             class="bg-sky-600 hover:bg-sky-500 text-white font-bold px-2.5 py-1 rounded-lg text-xs transition">
                             Tayangkan Soal
                         </button>
-                        <button type="button" onclick="publishAnswer(${JSON.stringify(item.answer)})"
+                        <button type="button" onclick="publishSavedAnswer('${item.id}')"
                             class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded-lg text-xs transition">
                             Tayangkan Jawaban
                         </button>
@@ -838,6 +853,7 @@
 
         window.pressBuzzer = async function() {
             if (isSubmittingBuzz) return;
+            await unlockAudioContext();
             if (roomData.status === 'locked') return;
             if (buzzesList.some(b => b.id === playerId)) return;
 
