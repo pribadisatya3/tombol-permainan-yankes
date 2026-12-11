@@ -18,8 +18,32 @@
             0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(234, 179, 8, 0.5); }
             50% { transform: scale(1.02); box-shadow: 0 0 45px rgba(234, 179, 8, 0.85); }
         }
+        @keyframes answer-pop-glow {
+            0% {
+                opacity: 0;
+                transform: scale(0.86) translateY(12px);
+                box-shadow: 0 0 0 rgba(16, 185, 129, 0);
+            }
+            65% {
+                opacity: 1;
+                transform: scale(1.04) translateY(0);
+                box-shadow: 0 0 45px rgba(16, 185, 129, 0.75);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+                box-shadow: 0 0 28px rgba(16, 185, 129, 0.45);
+            }
+        }
+        @keyframes answer-pulse {
+            0%, 100% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 0 42px rgba(52, 211, 153, 0.75); }
+        }
         .winner-glow {
             animation: pulse-glow 1.5s infinite ease-in-out;
+        }
+        .answer-reveal-anim {
+            animation: answer-pop-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, answer-pulse 2.2s 0.6s infinite ease-in-out;
         }
         .buzzer-btn {
             transition: all 0.08s ease;
@@ -39,6 +63,7 @@
 </head>
 <body class="min-h-screen flex flex-col">
 
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-40 hidden"></canvas>
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- MODAL PASSWORD PANITIA -->
@@ -142,8 +167,8 @@
                 </div>
 
                 <div id="screen-answer-wrapper" class="hidden">
-                    <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-2 text-center">✅ Jawaban Benar</div>
-                    <div id="screen-answer-box" class="bg-emerald-500/15 border-2 border-emerald-400 text-emerald-200 rounded-2xl px-6 py-4 text-center text-2xl sm:text-4xl font-black shadow-lg"></div>
+                    <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-2 text-center">✨ Jawaban Benar ✨</div>
+                    <div id="screen-answer-box" class="bg-gradient-to-r from-emerald-950/90 via-emerald-900/70 to-emerald-950/90 border-2 border-emerald-400 text-emerald-100 rounded-2xl px-6 py-5 text-center text-2xl sm:text-4xl font-black shadow-lg"></div>
                 </div>
             </div>
 
@@ -308,6 +333,85 @@
         let isSavingQA = false;
         let isQuestionInputDirty = false;
         let audioUnlocked = false;
+        let confettiAnimId = null;
+
+        function triggerAnswerVisualEffect() {
+            const answerBox = document.getElementById('screen-answer-box');
+            if (answerBox) {
+                answerBox.classList.remove('answer-reveal-anim');
+                void answerBox.offsetWidth;
+                answerBox.classList.add('answer-reveal-anim');
+            }
+            launchConfettiBurst();
+        }
+
+        function launchConfettiBurst() {
+            const canvas = document.getElementById('confetti-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.classList.remove('hidden');
+
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
+
+            const colors = ['#34d399', '#fbbf24', '#38bdf8', '#f472b6', '#a78bfa'];
+            const particles = Array.from({ length: 65 }, () => ({
+                x: Math.random() * canvas.width,
+                y: -15 - Math.random() * 140,
+                w: 7 + Math.random() * 7,
+                h: 5 + Math.random() * 5,
+                vx: (Math.random() - 0.5) * 4.5,
+                vy: 2.5 + Math.random() * 4.2,
+                rot: Math.random() * Math.PI * 2,
+                vRot: (Math.random() - 0.5) * 0.2,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                alpha: 1
+            }));
+
+            const startTime = performance.now();
+            const duration = 1800;
+
+            function frame(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                let activeCount = 0;
+                for (const p of particles) {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rot += p.vRot;
+                    if (elapsed > duration * 0.65) {
+                        p.alpha = Math.max(0, 1 - (elapsed - duration * 0.65) / (duration * 0.35));
+                    }
+                    if (p.alpha > 0 && p.y < canvas.height + 20) {
+                        activeCount++;
+                        ctx.save();
+                        ctx.globalAlpha = p.alpha;
+                        ctx.translate(p.x, p.y);
+                        ctx.rotate(p.rot);
+                        ctx.fillStyle = p.color;
+                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                        ctx.restore();
+                    }
+                }
+
+                if (elapsed < duration && activeCount > 0) {
+                    confettiAnimId = requestAnimationFrame(frame);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    canvas.classList.add('hidden');
+                    confettiAnimId = null;
+                }
+            }
+
+            confettiAnimId = requestAnimationFrame(frame);
+        }
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -377,7 +481,6 @@
                     const poly = new Tone.PolySynth(Tone.Synth).toDestination();
                     poly.triggerAttackRelease(["C4", "E4", "G4", "C5"], "0.35");
                 } else if (type === 'question') {
-                    // Efek suara chime saat pertanyaan ditampilkan
                     const synth = new Tone.Synth({
                         oscillator: { type: "triangle" },
                         envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.4 }
@@ -385,7 +488,6 @@
                     synth.triggerAttackRelease("G4", "0.14", now);
                     synth.triggerAttackRelease("D5", "0.3", now + 0.14);
                 } else if (type === 'correct') {
-                    // Efek suara fanfare sukses saat jawaban ditampilkan / poin bertambah
                     const synth = new Tone.Synth({
                         oscillator: { type: "triangle" },
                         envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.35 }
@@ -772,6 +874,9 @@
             lastRevealedAnswer = cleanAns;
             playSound('correct');
             updateUI();
+            if (currentRole === 'screen') {
+                triggerAnswerVisualEffect();
+            }
             showToast("Jawaban benar ditampilkan ke Layar Utama", "success");
         };
 
@@ -825,13 +930,13 @@
             if (!error && data) {
                 const newQ = (data.question_text || '').trim();
                 const newAns = (data.revealed_answer || '').trim();
+                const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
 
-                // Bunyikan suara di Layar Utama & Juri saat pertanyaan/jawaban baru muncul
                 if (!isInitial && (currentRole === 'screen' || currentRole === 'admin')) {
                     if (newQ && newQ !== lastQuestionText) {
                         playSound('question');
                     }
-                    if (newAns && newAns !== lastRevealedAnswer) {
+                    if (answerJustAppeared) {
                         playSound('correct');
                     }
                 }
@@ -844,6 +949,11 @@
                     question_text: data.question_text || '',
                     revealed_answer: data.revealed_answer || ''
                 };
+
+                if (answerJustAppeared && currentRole === 'screen') {
+                    updateUI();
+                    triggerAnswerVisualEffect();
+                }
             }
         }
 
@@ -1278,7 +1388,6 @@
             isQuestionInputDirty = true;
         });
 
-        // Buka kunci audio otomatis begitu pengguna menyentuh/mengklik layar di mana saja
         document.addEventListener('pointerdown', () => {
             if (!audioUnlocked && currentRole) {
                 unlockAudioContext();
