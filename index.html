@@ -127,23 +127,102 @@
             </div>
         </section>
 
-        <!-- VIEW 2: LAYAR UTAMA (HANYA PENJAWAB TERCEPAT & SKOR TIM) -->
-        <section id="view-screen" class="hidden w-full flex-col gap-6">
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-10 text-center shadow-2xl">
+        <!-- VIEW 2: LAYAR UTAMA -->
+        <section id="view-screen" class="hidden w-full flex-col gap-5">
+            <!-- KOTAK PERTANYAAN & JAWABAN BENAR -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+                <div>
+                    <div class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-2">📋 Pertanyaan Saat Ini</div>
+                    <div id="screen-question-box" class="min-h-[76px] flex items-center justify-center text-center bg-slate-950/70 border border-slate-800/90 rounded-2xl px-5 py-4">
+                        <p class="text-slate-400 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>
+                    </div>
+                </div>
+
+                <div id="screen-answer-wrapper" class="hidden">
+                    <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-2 text-center">✅ Jawaban Benar</div>
+                    <div id="screen-answer-box" class="bg-emerald-500/15 border-2 border-emerald-400 text-emerald-200 rounded-2xl px-6 py-4 text-center text-2xl sm:text-4xl font-black shadow-lg"></div>
+                </div>
+            </div>
+
+            <!-- KOTAK PENEKAN TERCEPAT -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
                 <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-4">⚡ Menekan Tombol Lebih Cepat</div>
-                <div id="screen-winner-box" class="min-h-[110px] flex items-center justify-center">
+                <div id="screen-winner-box" class="min-h-[96px] flex items-center justify-center">
                     <p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>
                 </div>
             </div>
 
+            <!-- PAPAN SKOR TIM -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Skor Tim</div>
                 <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
             </div>
         </section>
 
-        <!-- VIEW 3: PANEL PANITIA -->
+        <!-- VIEW 3: PANEL PANITIA / JURI -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
+            <!-- KONTROL PERTANYAAN & KUNCI JAWABAN UNTUK LAYAR UTAMA -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Pertanyaan & Jawaban ke Layar Utama</span>
+                    <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 transition">
+                        Bersihkan Layar Soal
+                    </button>
+                </div>
+
+                <div>
+                    <label for="admin-question-input" class="block text-xs text-slate-400 mb-1.5">Teks Pertanyaan</label>
+                    <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan lomba di sini..."
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <button type="button" onclick="publishQuestion()"
+                            class="bg-sky-600 hover:bg-sky-500 text-white font-black px-4 py-2 rounded-xl text-xs sm:text-sm transition shadow">
+                            📢 Tampilkan Pertanyaan ke Layar
+                        </button>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-slate-800 space-y-2.5">
+                    <label for="admin-answer-input" class="block text-xs text-slate-400">Jawaban Benar (Ketik lalu klik tampilkan, atau klik opsi cepat di bawah)</label>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="admin-answer-input" placeholder="Contoh: A. Puskesmas Pembantu / Jawaban singkat..."
+                            onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
+                            class="flex-1 bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
+                        <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow shrink-0">
+                            ✅ Tampilkan Jawaban
+                        </button>
+                        <button type="button" onclick="hideAnswerOnScreen()"
+                            class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-700 transition shrink-0">
+                            🙈 Sembunyikan
+                        </button>
+                    </div>
+
+                    <div>
+                        <div class="text-[11px] font-semibold text-slate-400 mb-1.5">Klik Cepat Pilihan Jawaban Benar:</div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <button type="button" onclick="publishQuickOption('A')"
+                                class="bg-slate-950 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-400 text-white font-black py-2 px-3 rounded-xl text-xs transition">
+                                Jawaban A
+                            </button>
+                            <button type="button" onclick="publishQuickOption('B')"
+                                class="bg-slate-950 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-400 text-white font-black py-2 px-3 rounded-xl text-xs transition">
+                                Jawaban B
+                            </button>
+                            <button type="button" onclick="publishQuickOption('C')"
+                                class="bg-slate-950 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-400 text-white font-black py-2 px-3 rounded-xl text-xs transition">
+                                Jawaban C
+                            </button>
+                            <button type="button" onclick="publishQuickOption('D')"
+                                class="bg-slate-950 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-400 text-white font-black py-2 px-3 rounded-xl text-xs transition">
+                                Jawaban D
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KONTROL BUZZER -->
             <div class="flex gap-3">
                 <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-4 px-6 rounded-2xl shadow-lg transition text-lg flex items-center justify-center gap-2">
                     <span>🔄</span> RESET TOMBOL (SOAL BARU)
@@ -153,6 +232,7 @@
                 </button>
             </div>
 
+            <!-- DAFTAR PENEKAN TOMBOL -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Penekan Tombol Saat Ini:</div>
                 <div id="admin-buzz-list" class="space-y-3">
@@ -162,6 +242,7 @@
                 </div>
             </div>
 
+            <!-- SKOR SEMUA PESERTA -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Semua Peserta</span>
@@ -217,13 +298,14 @@
         let currentRole = "";
         let playerId = "";
         let playerName = "";
-        let roomData = { status: 'open' };
+        let roomData = { status: 'open', question_text: '', revealed_answer: '' };
         let playersList = [];
         let buzzesList = [];
         let realtimeChannel = null;
         let pollTimer = null;
         let lastWinnerId = null;
         let isSubmittingBuzz = false;
+        let isQuestionInputDirty = false;
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -441,10 +523,92 @@
             document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
             lastWinnerId = null;
+            isQuestionInputDirty = false;
             currentRoom = "";
             currentRole = "";
             playerId = "";
             playerName = "";
+        };
+
+        async function updateRoomColumns(patch) {
+            const { error } = await supabase
+                .from('buzzer_rooms')
+                .update(patch)
+                .eq('room_code', currentRoom);
+
+            if (error) {
+                console.error("Room update error:", error);
+                showToast("Gagal memperbarui data ruangan (cek kolom tabel buzzer_rooms).", "error");
+                return false;
+            }
+            roomData = { ...roomData, ...patch };
+            return true;
+        }
+
+        window.publishQuestion = async function() {
+            const input = document.getElementById('admin-question-input');
+            const qText = (input?.value || '').trim();
+            if (!qText) {
+                showToast("Isi teks pertanyaan terlebih dahulu.", "warning");
+                return;
+            }
+
+            const ok = await updateRoomColumns({
+                question_text: qText,
+                revealed_answer: ''
+            });
+            if (!ok) return;
+
+            isQuestionInputDirty = false;
+            updateUI();
+            showToast("Pertanyaan tampil di Layar Utama", "success");
+        };
+
+        window.publishAnswer = async function(answerText) {
+            const cleanAns = String(answerText || '').trim();
+            if (!cleanAns) {
+                showToast("Masukkan jawaban yang ingin ditampilkan.", "warning");
+                return;
+            }
+
+            const ok = await updateRoomColumns({ revealed_answer: cleanAns });
+            if (!ok) return;
+
+            playSound('correct');
+            updateUI();
+            showToast("Jawaban benar ditampilkan ke Layar Utama", "success");
+        };
+
+        window.publishQuickOption = async function(optionLetter) {
+            const detailInput = document.getElementById('admin-answer-input');
+            const detailText = (detailInput?.value || '').trim();
+            const label = detailText
+                ? `${optionLetter} — ${detailText}`
+                : `Pilihan ${optionLetter}`;
+            await publishAnswer(label);
+        };
+
+        window.hideAnswerOnScreen = async function() {
+            const ok = await updateRoomColumns({ revealed_answer: '' });
+            if (!ok) return;
+            updateUI();
+            showToast("Jawaban disembunyikan dari Layar Utama", "info");
+        };
+
+        window.clearQuestionAndAnswer = async function() {
+            const ok = await updateRoomColumns({
+                question_text: '',
+                revealed_answer: ''
+            });
+            if (!ok) return;
+
+            const qInput = document.getElementById('admin-question-input');
+            const aInput = document.getElementById('admin-answer-input');
+            if (qInput) qInput.value = '';
+            if (aInput) aInput.value = '';
+            isQuestionInputDirty = false;
+            updateUI();
+            showToast("Pertanyaan dan jawaban dibersihkan", "info");
         };
 
         async function fetchRoom() {
@@ -456,7 +620,11 @@
                 .maybeSingle();
 
             if (!error && data) {
-                roomData = data;
+                roomData = {
+                    status: data.status || 'open',
+                    question_text: data.question_text || '',
+                    revealed_answer: data.revealed_answer || ''
+                };
             }
         }
 
@@ -499,6 +667,11 @@
 
         async function fetchInitialState() {
             await Promise.all([fetchRoom(), fetchPlayers(), fetchBuzzes()]);
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput && roomData.question_text) {
+                qInput.value = roomData.question_text;
+                isQuestionInputDirty = false;
+            }
             updateUI();
         }
 
@@ -587,7 +760,7 @@
 
             const { error: updErr } = await supabase
                 .from('buzzer_rooms')
-                .update({ status: 'open' })
+                .update({ status: 'open', revealed_answer: '' })
                 .eq('room_code', currentRoom);
 
             if (delErr || updErr) {
@@ -596,10 +769,11 @@
                 return;
             }
 
+            roomData.revealed_answer = '';
             playSound('reset');
             await Promise.all([fetchRoom(), fetchBuzzes()]);
             updateUI();
-            showToast("Tombol di-reset!", "success");
+            showToast("Tombol di-reset untuk soal baru!", "success");
         };
 
         window.toggleLockBuzzer = async function() {
@@ -686,14 +860,33 @@
         }
 
         function renderScreenView() {
+            const questionBox = document.getElementById('screen-question-box');
+            const answerWrapper = document.getElementById('screen-answer-wrapper');
+            const answerBox = document.getElementById('screen-answer-box');
             const winnerBox = document.getElementById('screen-winner-box');
             const scoreboard = document.getElementById('screen-scoreboard');
+
+            const qText = (roomData.question_text || '').trim();
+            if (qText) {
+                questionBox.innerHTML = `<p class="text-white text-2xl sm:text-3xl font-extrabold leading-snug whitespace-pre-line">${escapeHtml(qText)}</p>`;
+            } else {
+                questionBox.innerHTML = `<p class="text-slate-400 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
+            }
+
+            const ansText = (roomData.revealed_answer || '').trim();
+            if (ansText) {
+                answerWrapper.classList.remove('hidden');
+                answerBox.innerText = ansText;
+            } else {
+                answerWrapper.classList.add('hidden');
+                answerBox.innerText = '';
+            }
 
             if (buzzesList.length > 0) {
                 const fastest = buzzesList[0];
                 winnerBox.innerHTML = `
-                    <div class="winner-glow bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-8 py-6 rounded-3xl shadow-2xl max-w-2xl w-full">
-                        <div class="text-4xl sm:text-6xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
+                    <div class="winner-glow bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-8 py-5 rounded-3xl shadow-2xl max-w-2xl w-full">
+                        <div class="text-3xl sm:text-5xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
                     </div>
                 `;
             } else {
@@ -721,6 +914,11 @@
         }
 
         function renderAdminView() {
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput && !isQuestionInputDirty && qInput.value !== (roomData.question_text || '')) {
+                qInput.value = roomData.question_text || '';
+            }
+
             const btnLock = document.getElementById('btn-lock-buzzer');
             btnLock.innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
 
@@ -839,6 +1037,10 @@
                 statusMsg.innerText = "🟢 Siap! Tekan tombol secepatnya!";
             }
         }
+
+        document.getElementById('admin-question-input')?.addEventListener('input', () => {
+            isQuestionInputDirty = true;
+        });
 
         selectTeam(selectedTeam);
 
