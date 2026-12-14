@@ -299,6 +299,20 @@
                         class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
                 </div>
 
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5">Kategori Tebakan</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
+                            🧠 Tebakan Logika
+                        </button>
+                        <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
+                            class="py-2.5 px-3 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                            🎭 Tebakan Non Logika
+                        </button>
+                    </div>
+                </div>
+
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <label for="admin-answer-input" class="block text-xs text-slate-400">Jawaban Benar (Pratinjau Kotak TTS)</label>
@@ -344,6 +358,22 @@
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal Tersimpan</span>
                         <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full">0 soal</span>
                     </div>
+
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800">
+                        <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
+                            class="py-2 px-2 rounded-lg text-[11px] font-black transition bg-amber-600 text-white shadow">
+                            Semua (0)
+                        </button>
+                        <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
+                            class="py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900">
+                            🧠 Logika (0)
+                        </button>
+                        <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
+                            class="py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900">
+                            🎭 Non Logika (0)
+                        </button>
+                    </div>
+
                     <div id="admin-saved-qa-list" class="space-y-2.5 max-h-[420px] overflow-y-auto pr-0.5">
                         <div class="text-center py-5 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
                             Belum ada pertanyaan & jawaban yang disimpan di Supabase.
@@ -421,6 +451,8 @@
         const SESSION_KEY = "lomba_yankes_badung_session_v1";
 
         let selectedTeam = "TIM RUJUKAN";
+        let selectedQuestionCategory = "logic";
+        let savedQAFilter = "all";
         let currentRoom = "";
         let currentRole = "";
         let playerId = "";
@@ -444,6 +476,44 @@
         let showBlankHint = true;
         let audioUnlocked = false;
         let confettiAnimId = null;
+
+        function normalizeCategory(rawCat, idStr = '') {
+            if (rawCat === 'non_logic' || rawCat === 'non-logic' || rawCat === 'non logika') {
+                return 'non_logic';
+            }
+            if (rawCat === 'logic' || rawCat === 'logika') {
+                return 'logic';
+            }
+            if (String(idStr).includes('_non_logic_')) {
+                return 'non_logic';
+            }
+            return 'logic';
+        }
+
+        function getCategoryLabel(cat) {
+            return cat === 'non_logic' ? '🎭 Tebakan Non Logika' : '🧠 Tebakan Logika';
+        }
+
+        window.selectQuestionCategory = function(cat) {
+            selectedQuestionCategory = cat === 'non_logic' ? 'non_logic' : 'logic';
+            const logicBtn = document.getElementById('btn-cat-logic');
+            const nonLogicBtn = document.getElementById('btn-cat-non_logic');
+            if (logicBtn) {
+                logicBtn.className = selectedQuestionCategory === 'logic'
+                    ? "py-2.5 px-3 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow"
+                    : "py-2.5 px-3 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            }
+            if (nonLogicBtn) {
+                nonLogicBtn.className = selectedQuestionCategory === 'non_logic'
+                    ? "py-2.5 px-3 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow"
+                    : "py-2.5 px-3 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            }
+        };
+
+        window.setSavedQAFilter = function(filterKey) {
+            savedQAFilter = ['all', 'logic', 'non_logic'].includes(filterKey) ? filterKey : 'all';
+            renderSavedQAList();
+        };
 
         function getActiveTargetAnswerForBlank() {
             const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
@@ -1171,6 +1241,7 @@
             if (isSavingQA) return;
             const qText = (document.getElementById('admin-question-input')?.value || '').trim();
             const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const cat = selectedQuestionCategory;
 
             if (!qText || !aText) {
                 showToast("Isi pertanyaan dan jawaban terlebih dahulu.", "warning");
@@ -1183,8 +1254,12 @@
                 item => item.question_text.toLowerCase() === qText.toLowerCase()
             );
 
-            const record = {
-                id: existing ? existing.id : `qa_${now}_${Math.random().toString(36).slice(2, 6)}`,
+            const recordId = existing
+                ? existing.id
+                : `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 6)}`;
+
+            const basePayload = {
+                id: recordId,
                 room_code: currentRoom || DEFAULT_ROOM_CODE,
                 question_text: qText,
                 answer_text: aText,
@@ -1192,9 +1267,16 @@
                 updated_at: now
             };
 
-            const { error } = await supabase
+            let { error } = await supabase
                 .from('buzzer_questions')
-                .upsert(record, { onConflict: 'id' });
+                .upsert({ ...basePayload, category_type: cat }, { onConflict: 'id' });
+
+            if (error && /category_type|column/i.test(error.message || '')) {
+                const retry = await supabase
+                    .from('buzzer_questions')
+                    .upsert(basePayload, { onConflict: 'id' });
+                error = retry.error;
+            }
 
             isSavingQA = false;
 
@@ -1207,7 +1289,7 @@
             await fetchSavedQA();
             renderSavedQAList();
             showToast(
-                existing ? "Pertanyaan & jawaban diperbarui di Supabase." : "Pertanyaan & jawaban tersimpan di Supabase.",
+                `Tersimpan ke ${getCategoryLabel(cat)}`,
                 "success"
             );
         };
@@ -1216,6 +1298,7 @@
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
 
+            selectQuestionCategory(item.category_type);
             const qInput = document.getElementById('admin-question-input');
             const aInput = document.getElementById('admin-answer-input');
             if (qInput) qInput.value = item.question_text;
@@ -1259,25 +1342,73 @@
             const countEl = document.getElementById('saved-qa-count');
             if (!listEl) return;
 
-            if (countEl) {
-                countEl.innerText = `${savedQAList.length} soal`;
+            const normalizedList = savedQAList.map(item => ({
+                ...item,
+                category_type: normalizeCategory(item.category_type, item.id)
+            }));
+
+            const logicCount = normalizedList.filter(x => x.category_type === 'logic').length;
+            const nonLogicCount = normalizedList.filter(x => x.category_type === 'non_logic').length;
+
+            const btnAll = document.getElementById('filter-qa-all');
+            const btnLogic = document.getElementById('filter-qa-logic');
+            const btnNonLogic = document.getElementById('filter-qa-non_logic');
+
+            if (btnAll) {
+                btnAll.innerText = `Semua (${normalizedList.length})`;
+                btnAll.className = savedQAFilter === 'all'
+                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-amber-600 text-white shadow"
+                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+            }
+            if (btnLogic) {
+                btnLogic.innerText = `🧠 Logika (${logicCount})`;
+                btnLogic.className = savedQAFilter === 'logic'
+                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-violet-600 text-white shadow"
+                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+            }
+            if (btnNonLogic) {
+                btnNonLogic.innerText = `🎭 Non Logika (${nonLogicCount})`;
+                btnNonLogic.className = savedQAFilter === 'non_logic'
+                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white shadow"
+                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
             }
 
-            if (savedQAList.length === 0) {
+            const filteredList = savedQAFilter === 'all'
+                ? normalizedList
+                : normalizedList.filter(x => x.category_type === savedQAFilter);
+
+            if (countEl) {
+                countEl.innerText = savedQAFilter === 'all'
+                    ? `${normalizedList.length} soal`
+                    : `${filteredList.length} dari ${normalizedList.length} soal`;
+            }
+
+            if (filteredList.length === 0) {
                 listEl.innerHTML = `
                     <div class="text-center py-5 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                        Belum ada pertanyaan & jawaban yang disimpan di Supabase.
+                        Belum ada soal pada kategori ini.
                     </div>
                 `;
                 return;
             }
 
-            listEl.innerHTML = savedQAList.map((item, idx) => `
+            listEl.innerHTML = filteredList.map((item, idx) => {
+                const isNonLogic = item.category_type === 'non_logic';
+                const badgeClass = isNonLogic
+                    ? "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30"
+                    : "bg-violet-500/15 text-violet-300 border-violet-500/30";
+
+                return `
                 <div class="bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 space-y-2.5 transition">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                            SOAL #${idx + 1}
-                        </span>
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                SOAL #${idx + 1}
+                            </span>
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeClass}">
+                                ${getCategoryLabel(item.category_type)}
+                            </span>
+                        </div>
                         <button type="button" onclick="deleteSavedQA('${item.id}')" title="Hapus soal"
                             class="text-slate-400 hover:text-red-400 active:scale-95 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition">
                             Hapus
@@ -1321,7 +1452,8 @@
                         </button>
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         window.publishQuestion = async function() {
@@ -1926,6 +2058,7 @@
         }, { passive: true });
 
         selectTeam(selectedTeam);
+        selectQuestionCategory(selectedQuestionCategory);
         renderAdminAnswerPreview();
 
         const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
