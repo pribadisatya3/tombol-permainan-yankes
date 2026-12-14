@@ -158,7 +158,6 @@
 
         <!-- VIEW 2: LAYAR UTAMA -->
         <section id="view-screen" class="hidden w-full flex-col gap-5">
-            <!-- BANNER HITUNG MUNDUR WAKTU (SELALU TAMPIL DI LAYAR UTAMA) -->
             <div id="screen-timer-banner" class="bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300">
                 <div class="flex items-center gap-3">
                     <span class="text-3xl">⏱️</span>
@@ -170,7 +169,6 @@
                 <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
-            <!-- KOTAK PERTANYAAN & JAWABAN BENAR -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
                 <div>
                     <div class="text-xs font-bold uppercase tracking-widest text-sky-400 mb-2">📋 Pertanyaan Saat Ini</div>
@@ -185,7 +183,6 @@
                 </div>
             </div>
 
-            <!-- KOTAK PENEKAN TERCEPAT -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
                 <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-4">⚡ Menekan Tombol Lebih Cepat</div>
                 <div id="screen-winner-box" class="min-h-[96px] flex items-center justify-center">
@@ -193,7 +190,6 @@
                 </div>
             </div>
 
-            <!-- PAPAN SKOR TIM -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Skor Tim</div>
                 <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
@@ -202,7 +198,6 @@
 
         <!-- VIEW 3: PANEL PANITIA / JURI -->
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
-            <!-- KONTROL HITUNG MUNDUR WAKTU (TIMER) -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Tik-Tak)</span>
@@ -210,22 +205,10 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="setTimerPreset(10)"
-                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
-                        10d
-                    </button>
-                    <button type="button" onclick="setTimerPreset(15)"
-                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
-                        15d
-                    </button>
-                    <button type="button" onclick="setTimerPreset(30)"
-                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
-                        30d
-                    </button>
-                    <button type="button" onclick="setTimerPreset(60)"
-                        class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">
-                        60d
-                    </button>
+                    <button type="button" onclick="setTimerPreset(10)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">10d</button>
+                    <button type="button" onclick="setTimerPreset(15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">15d</button>
+                    <button type="button" onclick="setTimerPreset(30)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">30d</button>
+                    <button type="button" onclick="setTimerPreset(60)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">60d</button>
                     <input type="number" id="admin-timer-seconds" min="1" max="600" value="15"
                         oninput="tickCountdownUI()"
                         class="w-20 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-center font-mono text-sm text-white focus:outline-none">
@@ -244,7 +227,6 @@
                 </div>
             </div>
 
-            <!-- KONTROL PERTANYAAN, JAWABAN & BANK SOAL SUPABASE -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Pertanyaan & Jawaban ke Layar Utama</span>
@@ -285,7 +267,6 @@
                     </button>
                 </div>
 
-                <!-- DAFTAR SOAL & JAWABAN TERSIMPAN DI SUPABASE -->
                 <div class="pt-4 border-t border-slate-800 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Bank Soal Tersimpan (Supabase)</span>
@@ -299,7 +280,6 @@
                 </div>
             </div>
 
-            <!-- KONTROL BUZZER -->
             <div class="flex gap-3">
                 <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-4 px-6 rounded-2xl shadow-lg transition text-lg flex items-center justify-center gap-2">
                     <span>🔄</span> RESET TOMBOL (SOAL BARU)
@@ -309,7 +289,6 @@
                 </button>
             </div>
 
-            <!-- DAFTAR PENEKAN TOMBOL -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
                 <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Penekan Tombol Saat Ini:</div>
                 <div id="admin-buzz-list" class="space-y-3">
@@ -319,7 +298,6 @@
                 </div>
             </div>
 
-            <!-- SKOR SEMUA PESERTA -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Semua Peserta</span>
@@ -469,6 +447,7 @@
                     }
                 } else if (!timerExpiredPlayed && lastTickSecond !== null) {
                     timerExpiredPlayed = true;
+                    lastTickSecond = 0;
                     playSound('timesup');
                 }
             }
@@ -827,7 +806,7 @@
 
             if (roomErr) {
                 console.error("Room error:", roomErr);
-                showToast("Gagal terhubung ke Supabase.", "error");
+                showToast(`Gagal terhubung ke Supabase: ${roomErr.message}`, "error");
                 return;
             }
 
@@ -847,7 +826,7 @@
 
                 if (playerErr) {
                     console.error("Player error:", playerErr);
-                    showToast("Gagal mendaftarkan tim.", "error");
+                    showToast(`Gagal mendaftarkan tim: ${playerErr.message}`, "error");
                     return;
                 }
             }
@@ -898,7 +877,7 @@
 
             if (error) {
                 console.error("Room update error:", error);
-                showToast("Gagal memperbarui data ruangan (cek kolom tabel buzzer_rooms).", "error");
+                showToast(`Gagal memperbarui ruangan: ${error.message}`, "error");
                 return false;
             }
             roomData = { ...roomData, ...patch };
@@ -938,7 +917,7 @@
 
             if (error) {
                 console.error("Save QA error:", error);
-                showToast("Gagal menyimpan ke Supabase (cek tabel buzzer_questions).", "error");
+                showToast(`Gagal menyimpan ke Supabase: ${error.message}`, "error");
                 return;
             }
 
@@ -981,7 +960,7 @@
 
             if (error) {
                 console.error("Delete QA error:", error);
-                showToast("Gagal menghapus soal dari Supabase.", "error");
+                showToast(`Gagal menghapus soal: ${error.message}`, "error");
                 return;
             }
 
@@ -1304,7 +1283,7 @@
 
             if (error) {
                 console.error("Buzz error:", error);
-                showToast("Gagal mengirim tekanan tombol.", "error");
+                showToast(`Gagal mengirim tekanan tombol: ${error.message}`, "error");
                 return;
             }
 
@@ -1332,6 +1311,7 @@
 
             roomData.revealed_answer = '';
             roomData.timer_ends_at = null;
+            lastWinnerId = null;
             lastRevealedAnswer = '';
             lastTickSecond = null;
             timerExpiredPlayed = false;
