@@ -846,6 +846,13 @@
                     synth.triggerAttackRelease("E5", "0.1", now + 0.1);
                     synth.triggerAttackRelease("G5", "0.1", now + 0.2);
                     synth.triggerAttackRelease("C6", "0.3", now + 0.3);
+                } else if (type === 'tettod') {
+                    const synth = new Tone.Synth({
+                        oscillator: { type: "sawtooth" },
+                        envelope: { attack: 0.008, decay: 0.16, sustain: 0.08, release: 0.22 }
+                    }).toDestination();
+                    synth.triggerAttackRelease("A3", "0.14", now);
+                    synth.triggerAttackRelease("Eb3", "0.34", now + 0.15);
                 } else if (type === 'tick') {
                     const tickSynth = new Tone.Synth({
                         oscillator: { type: "sine" },
@@ -868,6 +875,38 @@
                 }
             } catch (e) {}
         }
+
+        window.markWrongAnswer = async function(targetPlayerId, penalty = -50) {
+            await unlockAudioContext();
+            playSound('tettod');
+
+            const player = playersList.find(p => p.id === targetPlayerId);
+            const labelName = player?.name || targetPlayerId;
+
+            if (penalty !== 0 && player) {
+                const newScore = (player.score || 0) + penalty;
+                const { error } = await supabase
+                    .from('buzzer_players')
+                    .update({ score: newScore })
+                    .eq('id', targetPlayerId);
+
+                if (error) {
+                    console.error("Wrong answer score error:", error);
+                    showToast("Gagal memperbarui skor jawaban salah.", "error");
+                    return;
+                }
+
+                playersList = playersList
+                    .map(p => p.id === targetPlayerId ? { ...p, score: newScore } : p)
+                    .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+                showToast(`❌ SALAH! ${labelName} (${penalty} poin) — Tettod!`, "error");
+            } else {
+                showToast(`❌ SALAH! ${labelName} — Tettod!`, "error");
+            }
+
+            updateUI();
+        };
 
         window.showToast = function(msg, type = 'info') {
             const container = document.getElementById('toast-container');
@@ -1564,8 +1603,8 @@
                 playSound('correct');
                 showToast(`+${delta} untuk ${player.name}`, "success");
             } else {
-                playSound('wrong');
-                showToast(`${delta} untuk ${player.name}`, "warning");
+                playSound('tettod');
+                showToast(`${delta} untuk ${player.name} — Tettod!`, "warning");
             }
 
             playersList = playersList
@@ -1716,15 +1755,21 @@
 
                     return `
                         <div class="p-4 rounded-2xl border ${isFirst ? 'bg-amber-500/15 border-amber-500' : 'bg-slate-950 border-slate-800'} flex flex-col gap-3">
-                            <div class="flex items-center justify-between">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <div class="text-xs font-bold ${isFirst ? 'text-amber-400' : 'text-slate-400'}">${diff}</div>
                                     <div class="font-black text-xl text-white">${escapeHtml(b.name)}</div>
                                 </div>
-                                <button onclick="updatePlayerScore('${b.id}', -50)"
-                                    class="bg-red-600 hover:bg-red-500 text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm transition shadow">
-                                    -50
-                                </button>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="markWrongAnswer('${b.id}', 0)"
+                                        class="bg-rose-700 hover:bg-rose-600 text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm transition shadow">
+                                        ❌ SALAH
+                                    </button>
+                                    <button onclick="markWrongAnswer('${b.id}', -50)"
+                                        class="bg-red-600 hover:bg-red-500 text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm transition shadow">
+                                        ❌ SALAH (-50)
+                                    </button>
+                                </div>
                             </div>
                             <div class="flex flex-wrap gap-2">
                                 ${plusButtons}
@@ -1754,6 +1799,10 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                                 ${quickButtons}
+                                <button onclick="markWrongAnswer('${p.id}', 0)"
+                                    class="bg-rose-900/70 hover:bg-rose-600 text-rose-100 font-bold px-2 py-1 rounded-lg text-xs transition">
+                                    ❌ Salah
+                                </button>
                                 <button onclick="updatePlayerScore('${p.id}', -50)"
                                     class="bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white font-bold px-2 py-1 rounded-lg text-xs transition">
                                     -50
