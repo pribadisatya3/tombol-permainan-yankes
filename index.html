@@ -63,6 +63,13 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #475569;
             animation: tts-tile-in 0.25s ease-out backwards;
         }
+        .tts-cell-blank {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
+            color: transparent;
+            border: 2px dashed #38bdf8;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 0 #0f172a;
+            animation: tts-tile-in 0.22s ease-out backwards;
+        }
         .tts-cell-answer {
             background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
             color: #064e3b;
@@ -199,7 +206,7 @@
                 <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
-            <!-- KOTAK PERTANYAAN (GAYA PETUNJUK TTS) & JAWABAN BENAR (KOTAK HURUF TTS) -->
+            <!-- KOTAK PERTANYAAN, KOTAK KOSONG TEBAKAN & JAWABAN BENAR -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
                 <div>
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-400 mb-3">
@@ -211,6 +218,18 @@
                     </div>
                 </div>
 
+                <!-- KOTAK-KOTAK KOSONG SEBELUM JAWABAN DITAMPILKAN -->
+                <div id="screen-blank-wrapper" class="hidden pt-1">
+                    <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
+                        <span>🔲 Pola Kotak Jawaban</span>
+                        <span id="screen-blank-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-mono">0 kotak</span>
+                    </div>
+                    <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-5 shadow-lg">
+                        <div id="screen-blank-tts-grid" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"></div>
+                    </div>
+                </div>
+
+                <!-- KOTAK JAWABAN TERBUKA -->
                 <div id="screen-answer-wrapper" class="hidden pt-1">
                     <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 text-center">
                         🧩 Kotak Jawaban Benar 🧩
@@ -266,7 +285,7 @@
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Pertanyaan & Jawaban ke Layar Utama</span>
                     <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 transition">
                         Bersihkan Layar Soal
@@ -281,9 +300,15 @@
                 </div>
 
                 <div class="space-y-2">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <label for="admin-answer-input" class="block text-xs text-slate-400">Jawaban Benar (Pratinjau Kotak TTS)</label>
-                        <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
+                        <div class="flex items-center gap-2">
+                            <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
+                            <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
+                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">
+                                🔲 Kotak Kosong: ON
+                            </button>
+                        </div>
                     </div>
                     <input type="text" id="admin-answer-input" placeholder="Ketik kunci jawaban benar di sini..."
                         oninput="renderAdminAnswerPreview()"
@@ -313,7 +338,7 @@
                     </button>
                 </div>
 
-                <!-- BANK SOAL TERSIMPAN (DIRAPIKAN UNTUK HP) -->
+                <!-- BANK SOAL TERSIMPAN -->
                 <div class="pt-4 border-t border-slate-800 space-y-3">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal Tersimpan</span>
@@ -415,8 +440,23 @@
         let isSubmittingBuzz = false;
         let isSavingQA = false;
         let isQuestionInputDirty = false;
+        let showBlankHint = true;
         let audioUnlocked = false;
         let confettiAnimId = null;
+
+        function getActiveTargetAnswerForBlank() {
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            if (draftAns) return draftAns;
+
+            const activeQ = (roomData.question_text || '').trim();
+            if (activeQ) {
+                const matched = savedQAList.find(
+                    item => item.question_text.trim().toLowerCase() === activeQ.toLowerCase()
+                );
+                if (matched?.answer_text) return matched.answer_text.trim();
+            }
+            return '';
+        }
 
         function buildTtsBoxesHtml(text, variant = 'answer') {
             const clean = String(text || '').trim();
@@ -435,6 +475,20 @@
                         return `
                             <span class="tts-cell-mini inline-flex items-center justify-center w-6 h-7 rounded font-black text-xs uppercase select-none">
                                 ${escapeHtml(ch)}
+                            </span>
+                        `;
+                    }
+
+                    if (variant === 'blank') {
+                        const blankSize = chars.length > 14
+                            ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
+                            : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
+
+                        return `
+                            <span style="animation-delay:${delayMs}ms"
+                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black select-none"
+                                aria-label="Kotak huruf kosong">
+                                &nbsp;
                             </span>
                         `;
                     }
@@ -475,6 +529,16 @@
                 </div>
             `;
         }
+
+        window.toggleBlankHintOnScreen = function() {
+            showBlankHint = !showBlankHint;
+            const btn = document.getElementById('btn-toggle-blank-hint');
+            if (btn) {
+                btn.innerText = showBlankHint ? "🔲 Kotak Kosong: ON" : "🔲 Kotak Kosong: OFF";
+            }
+            updateUI();
+            showToast(showBlankHint ? "Kotak kosong di Layar Utama diaktifkan" : "Kotak kosong di Layar Utama disembunyikan", "info");
+        };
 
         window.renderAdminAnswerPreview = function() {
             const input = document.getElementById('admin-answer-input');
@@ -1068,6 +1132,7 @@
             if (showNow) {
                 publishQuestion();
             } else {
+                updateUI();
                 showToast("Soal & jawaban dimuat ke form juri.", "info");
             }
         };
@@ -1547,6 +1612,9 @@
 
         function renderScreenView() {
             const questionBox = document.getElementById('screen-question-box');
+            const blankWrapper = document.getElementById('screen-blank-wrapper');
+            const blankTtsGrid = document.getElementById('screen-blank-tts-grid');
+            const blankCountBadge = document.getElementById('screen-blank-count-badge');
             const answerWrapper = document.getElementById('screen-answer-wrapper');
             const answerTtsGrid = document.getElementById('screen-answer-tts-grid');
             const winnerBox = document.getElementById('screen-winner-box');
@@ -1560,6 +1628,20 @@
             }
 
             const ansText = (roomData.revealed_answer || '').trim();
+            const targetBlankAns = getActiveTargetAnswerForBlank();
+
+            if (!ansText && showBlankHint && targetBlankAns) {
+                const boxCount = Array.from(targetBlankAns.replace(/\s+/g, '')).length;
+                blankWrapper.classList.remove('hidden');
+                if (blankCountBadge) {
+                    blankCountBadge.innerText = `${boxCount} kotak`;
+                }
+                blankTtsGrid.innerHTML = buildTtsBoxesHtml(targetBlankAns, 'blank');
+            } else {
+                blankWrapper.classList.add('hidden');
+                blankTtsGrid.innerHTML = '';
+            }
+
             if (ansText) {
                 answerWrapper.classList.remove('hidden');
                 answerTtsGrid.innerHTML = buildTtsBoxesHtml(ansText, 'answer');
