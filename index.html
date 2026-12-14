@@ -140,7 +140,7 @@
 
         <div class="flex items-center gap-2">
             <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-lg transition shadow animate-pulse">
-                🔇 Aktifkan Suara
+                🔇 Aktifkan Suara Layar
             </button>
             <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 transition">
                 Keluar
@@ -257,7 +257,7 @@
         <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3.5">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Tik-Tak)</span>
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Suara di Layar Utama)</span>
                     <span id="admin-timer-countdown" class="font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl">00:15</span>
                 </div>
 
@@ -437,6 +437,7 @@
         let lastRevealedAnswer = null;
         let lastTickSecond = null;
         let timerExpiredPlayed = false;
+        let lastHandledSoundStamp = 0;
         let isSubmittingBuzz = false;
         let isSavingQA = false;
         let isQuestionInputDirty = false;
@@ -628,7 +629,7 @@
                 }
             }
 
-            if (currentRole === 'screen' || currentRole === 'admin') {
+            if (currentRole === 'screen') {
                 if (remainingSec > 0) {
                     if (remainingSec !== lastTickSecond) {
                         lastTickSecond = remainingSec;
@@ -655,7 +656,6 @@
         };
 
         window.startCountdownTimer = async function() {
-            await unlockAudioContext();
             const sec = getConfiguredSeconds();
             if (!Number.isFinite(sec) || sec <= 0) {
                 showToast("Masukkan jumlah detik yang valid (minimal 1 detik).", "warning");
@@ -670,11 +670,10 @@
             if (!ok) return;
 
             window.tickCountdownUI();
-            showToast(`Timer ${sec} detik dimulai`, "success");
+            showToast(`Timer ${sec} detik dimulai di Layar Utama`, "success");
         };
 
         window.stopCountdownTimer = async function() {
-            await unlockAudioContext();
             lastTickSecond = null;
             timerExpiredPlayed = false;
 
@@ -686,6 +685,7 @@
         };
 
         function triggerAnswerVisualEffect() {
+            if (currentRole !== 'screen') return;
             const answerBox = document.getElementById('screen-answer-box');
             if (answerBox) {
                 answerBox.classList.remove('answer-reveal-anim');
@@ -696,6 +696,7 @@
         }
 
         function launchConfettiBurst() {
+            if (currentRole !== 'screen') return;
             const canvas = document.getElementById('confetti-canvas');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
@@ -792,7 +793,7 @@
             const btn = document.getElementById('btn-enable-audio');
             if (!btn) return;
             const isRunning = typeof Tone !== 'undefined' && Tone.context.state === 'running';
-            if ((currentRole === 'screen' || currentRole === 'admin') && !isRunning) {
+            if (currentRole === 'screen' && !isRunning) {
                 btn.classList.remove('hidden');
             } else {
                 btn.classList.add('hidden');
@@ -811,13 +812,14 @@
 
         window.manualUnlockAudio = async function() {
             await unlockAudioContext();
-            if (audioUnlocked) {
+            if (audioUnlocked && currentRole === 'screen') {
                 playSound('reset');
-                showToast("Suara layar aktif!", "success");
+                showToast("Suara Layar Utama aktif!", "success");
             }
         };
 
         function playSound(type) {
+            if (currentRole !== 'screen') return;
             try {
                 if (typeof Tone === 'undefined' || Tone.context.state !== 'running') {
                     updateAudioButtonVisibility();
@@ -876,18 +878,58 @@
             } catch (e) {}
         }
 
-        window.markWrongAnswer = async function(targetPlayerId = null, penalty = 0) {
-            await unlockAudioContext();
-            playSound('tettod');
+        async function emitScreenSound(soundType, payload = {}) {
+            const stamp = Date.now();
+            if (!realtimeChannel || !currentRoom) return;
+            try {
+                await realtimeChannel.send({
+                    type: 'broadcast',
+                    event: 'screen_sound',
+                    payload: {
+                        soundType,
+                        stamp,
+                        ...payload
+                    }
+                });
+            } catch (e) {
+                console.error("Broadcast sound error:", e);
+            }
+        }
 
+        function handleIncomingScreenSound(payload) {
+            if (!payload || !payload.soundType) return;
+            const stamp = Number(payload.stamp || 0);
+            if (stamp && stamp <= lastHandledSoundStamp) return;
+            if (stamp) lastHandledSoundStamp = stamp;
+
+            if (currentRole !== 'screen') return;
+
+            playSound(payload.soundType);
+
+            if (payload.soundType === 'correct') {
+                triggerAnswerVisualEffect();
+            } else if (payload.soundType === 'tettod') {
+                const msg = payload.teamName
+                    ? `❌ SALAH! ${payload.teamName} — Tettod!`
+                    : "❌ SALAH — Tettod!";
+                showToast(msg, "error");
+            }
+        }
+
+        window.markWrongAnswer = async function(targetPlayerId = null, penalty = 0) {
             const activeBuzzer = targetPlayerId
                 ? playersList.find(p => p.id === targetPlayerId) || { id: targetPlayerId, name: targetPlayerId, score: 0 }
                 : (buzzesList.length > 0
                     ? playersList.find(p => p.id === buzzesList[0].id) || { id: buzzesList[0].id, name: buzzesList[0].name, score: 0 }
                     : null);
 
+            await emitScreenSound('tettod', {
+                teamName: activeBuzzer?.name || '',
+                penalty
+            });
+
             if (!activeBuzzer) {
-                showToast("❌ SALAH — Tettod!", "error");
+                showToast("❌ SALAH (Suara diputar di Layar Utama)", "error");
                 updateUI();
                 return;
             }
@@ -911,9 +953,9 @@
                     : [...playersList, { ...activeBuzzer, score: newScore }])
                     .sort((a, b) => (b.score || 0) - (a.score || 0));
 
-                showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty} poin) — Tettod!`, "error");
+                showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty} poin) — Suara di Layar Utama`, "error");
             } else {
-                showToast(`❌ SALAH! ${activeBuzzer.name} — Tettod!`, "error");
+                showToast(`❌ SALAH! ${activeBuzzer.name} — Suara di Layar Utama`, "error");
             }
 
             updateUI();
@@ -955,7 +997,6 @@
         };
 
         window.confirmAdminPassword = async function() {
-            await unlockAudioContext();
             const input = document.getElementById('input-admin-password');
             const entered = input.value;
             if (entered !== ADMIN_PASSWORD) {
@@ -1026,7 +1067,9 @@
         }
 
         window.joinAs = async function(role) {
-            await unlockAudioContext();
+            if (role === 'screen') {
+                await unlockAudioContext();
+            }
             const roomCode = DEFAULT_ROOM_CODE;
             let pId = "";
             let pName = "";
@@ -1101,6 +1144,7 @@
             lastRevealedAnswer = null;
             lastTickSecond = null;
             timerExpiredPlayed = false;
+            lastHandledSoundStamp = 0;
             isQuestionInputDirty = false;
             currentRoom = "";
             currentRole = "";
@@ -1281,7 +1325,6 @@
         }
 
         window.publishQuestion = async function() {
-            await unlockAudioContext();
             const input = document.getElementById('admin-question-input');
             const qText = (input?.value || '').trim();
             if (!qText) {
@@ -1297,14 +1340,13 @@
 
             lastQuestionText = qText;
             lastRevealedAnswer = '';
-            playSound('question');
             isQuestionInputDirty = false;
+            await emitScreenSound('question');
             updateUI();
-            showToast("Pertanyaan tampil di Layar Utama", "success");
+            showToast("Pertanyaan tampil & bersuara di Layar Utama", "success");
         };
 
         window.publishAnswer = async function(answerText) {
-            await unlockAudioContext();
             const cleanAns = String(answerText || '').trim();
             if (!cleanAns) {
                 showToast("Masukkan jawaban yang ingin ditampilkan.", "warning");
@@ -1317,13 +1359,10 @@
             lastRevealedAnswer = cleanAns;
             lastTickSecond = null;
             timerExpiredPlayed = false;
-            playSound('correct');
+            await emitScreenSound('correct');
             updateUI();
             window.tickCountdownUI();
-            if (currentRole === 'screen') {
-                triggerAnswerVisualEffect();
-            }
-            showToast("Jawaban benar ditampilkan ke Layar Utama", "success");
+            showToast("Jawaban tampil & bersuara di Layar Utama", "success");
         };
 
         window.hideAnswerOnScreen = async function() {
@@ -1383,7 +1422,7 @@
                 const newAns = (data.revealed_answer || '').trim();
                 const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
 
-                if (!isInitial && (currentRole === 'screen' || currentRole === 'admin')) {
+                if (!isInitial && currentRole === 'screen') {
                     if (newQ && newQ !== lastQuestionText) {
                         playSound('question');
                     }
@@ -1445,7 +1484,7 @@
                     const firstBuzzer = buzzesList[0];
                     if (firstBuzzer.id !== lastWinnerId) {
                         lastWinnerId = firstBuzzer.id;
-                        if (currentRole === 'screen' || currentRole === 'admin') {
+                        if (currentRole === 'screen') {
                             playSound('buzz');
                         }
                     }
@@ -1486,7 +1525,18 @@
             setConnectionStatus('syncing');
 
             realtimeChannel = supabase
-                .channel(`room_${currentRoom}`)
+                .channel(`room_${currentRoom}`, {
+                    config: {
+                        broadcast: { self: true, ack: true }
+                    }
+                })
+                .on(
+                    'broadcast',
+                    { event: 'screen_sound' },
+                    ({ payload }) => {
+                        handleIncomingScreenSound(payload);
+                    }
+                )
                 .on(
                     'postgres_changes',
                     { event: '*', schema: 'public', table: 'buzzer_rooms', filter: `room_code=eq.${currentRoom}` },
@@ -1527,12 +1577,10 @@
 
         window.pressBuzzer = async function() {
             if (isSubmittingBuzz) return;
-            await unlockAudioContext();
             if (roomData.status === 'locked') return;
             if (buzzesList.some(b => b.id === playerId)) return;
 
             isSubmittingBuzz = true;
-            playSound('buzz');
 
             const { error } = await supabase
                 .from('buzzer_buzzes')
@@ -1556,7 +1604,6 @@
         };
 
         window.resetBuzzer = async function() {
-            await unlockAudioContext();
             const { error: delErr } = await supabase
                 .from('buzzer_buzzes')
                 .delete()
@@ -1579,7 +1626,7 @@
             lastRevealedAnswer = '';
             lastTickSecond = null;
             timerExpiredPlayed = false;
-            playSound('reset');
+            await emitScreenSound('reset');
             await Promise.all([fetchRoom(false), fetchBuzzes()]);
             updateUI();
             window.tickCountdownUI();
@@ -1587,7 +1634,6 @@
         };
 
         window.toggleLockBuzzer = async function() {
-            await unlockAudioContext();
             const newStatus = roomData.status === 'locked' ? 'open' : 'locked';
             const { error } = await supabase
                 .from('buzzer_rooms')
@@ -1605,7 +1651,6 @@
         };
 
         window.updatePlayerScore = async function(targetPlayerId, delta) {
-            await unlockAudioContext();
             const player = playersList.find(p => p.id === targetPlayerId);
             if (!player) return;
 
@@ -1622,11 +1667,11 @@
             }
 
             if (delta > 0) {
-                playSound('correct');
-                showToast(`+${delta} untuk ${player.name}`, "success");
+                await emitScreenSound('correct');
+                showToast(`+${delta} untuk ${player.name} (Suara di Layar Utama)`, "success");
             } else {
-                playSound('tettod');
-                showToast(`${delta} untuk ${player.name} — Tettod!`, "warning");
+                await emitScreenSound('tettod', { teamName: player.name, penalty: delta });
+                showToast(`${delta} untuk ${player.name} — Tettod di Layar Utama!`, "warning");
             }
 
             playersList = playersList
@@ -1875,7 +1920,7 @@
         });
 
         document.addEventListener('pointerdown', () => {
-            if (!audioUnlocked && currentRole) {
+            if (!audioUnlocked && currentRole === 'screen') {
                 unlockAudioContext();
             }
         }, { passive: true });
