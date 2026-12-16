@@ -214,24 +214,28 @@
                 <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
-            <!-- BANNER PEMUTARAN AUDIO TEBAK LAGU (10 DETIK) -->
-            <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl px-6 py-5 shadow-2xl flex items-center justify-between gap-4">
-                <div class="flex items-center gap-4">
-                    <div class="flex items-end gap-1 h-9 px-3 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50">
-                        <span class="eq-bar w-1.5 h-5 bg-cyan-400 rounded-full" style="animation-delay:0ms"></span>
-                        <span class="eq-bar w-1.5 h-5 bg-emerald-400 rounded-full" style="animation-delay:150ms"></span>
-                        <span class="eq-bar w-1.5 h-5 bg-amber-400 rounded-full" style="animation-delay:300ms"></span>
-                        <span class="eq-bar w-1.5 h-5 bg-cyan-300 rounded-full" style="animation-delay:450ms"></span>
+            <!-- BANNER PEMUTARAN LAGU / MP4 (10 DETIK) -->
+            <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-5 shadow-2xl space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-end gap-1 h-9 px-3 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50">
+                            <span class="eq-bar w-1.5 h-5 bg-cyan-400 rounded-full" style="animation-delay:0ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-emerald-400 rounded-full" style="animation-delay:150ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-amber-400 rounded-full" style="animation-delay:300ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-cyan-300 rounded-full" style="animation-delay:450ms"></span>
+                        </div>
+                        <div>
+                            <div class="text-xs font-black uppercase tracking-widest text-cyan-300">🎵 Sesi Tebak Lagu Sedang Berjalan</div>
+                            <div class="text-sm sm:text-base text-white font-bold">Dengarkan potongan lagu baik-baik & tekan bel!</div>
+                        </div>
                     </div>
-                    <div>
-                        <div class="text-xs font-black uppercase tracking-widest text-cyan-300">🎵 Sesi Tebak Lagu Sedang Berjalan</div>
-                        <div class="text-sm sm:text-base text-white font-bold">Dengarkan potongan lagu baik-baik & tekan bel!</div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Sisa Lagu</div>
+                        <div id="screen-song-countdown" class="font-mono font-black text-3xl sm:text-4xl text-cyan-300">10d</div>
                     </div>
                 </div>
-                <div class="text-right shrink-0">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Sisa Lagu</div>
-                    <div id="screen-song-countdown" class="font-mono font-black text-3xl sm:text-4xl text-cyan-300">10d</div>
-                </div>
+
+                <video id="screen-song-video" playsinline class="hidden w-full max-h-64 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
             </div>
 
             <!-- KOTAK PERTANYAAN, KOTAK KOSONG TEBAKAN & JAWABAN BENAR -->
@@ -338,32 +342,41 @@
                     </div>
                 </div>
 
-                <!-- PANEL KONTROL AUDIO TEBAK LAGU -->
+                <!-- PANEL KONTROL LAGU / MP4 TEBAK LAGU -->
                 <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-2xl p-4 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black uppercase tracking-wider text-cyan-300">🎵 Pengaturan Potongan Lagu (10 Detik)</span>
+                        <span class="text-xs font-black uppercase tracking-wider text-cyan-300">🎵 Unggah & Putar Lagu (MP4 / Audio • 10 Detik)</span>
                         <span id="admin-song-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
-                            Belum ada file audio
+                            Belum ada file lagu
                         </span>
                     </div>
 
                     <div class="space-y-2">
-                        <label class="block text-xs text-cyan-200 font-semibold">1. Upload File Audio (MP3 / WAV / M4A) ke Supabase</label>
+                        <label class="block text-xs text-cyan-200 font-semibold">1. Unggah File Lagu (.MP4 / MP3 / WAV / M4A) ke Supabase</label>
                         <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="file" id="admin-song-file-input" accept="audio/*"
+                            <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
                                 onchange="handleSongFileUpload(event)"
                                 class="flex-1 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white hover:file:bg-cyan-500 bg-slate-950 border border-slate-700 rounded-xl p-1.5 cursor-pointer">
                         </div>
                         <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
-                            ⏳ Mengunggah file lagu ke Supabase Storage...
+                            ⏳ Mengunggah & menyimpan file lagu (.mp4 / audio) ke Supabase Storage...
                         </div>
                     </div>
 
                     <div class="space-y-1.5">
-                        <label for="admin-song-url-input" class="block text-xs text-slate-400">Atau Tempel URL Audio Langsung (.mp3)</label>
-                        <input type="url" id="admin-song-url-input" placeholder="https://.../lagu.mp3"
+                        <label for="admin-song-url-input" class="block text-xs text-slate-400">Atau Tempel URL File Lagu (.mp4 / .mp3)</label>
+                        <input type="url" id="admin-song-url-input" placeholder="https://.../lagu.mp4"
                             oninput="syncSongBadgeFromUrl()"
                             class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5">
+                        <div>
+                            <div class="text-xs font-bold text-white">Tampilkan Visual Video MP4 di Layar Utama</div>
+                            <div class="text-[11px] text-slate-400">Jika dimatikan, file MP4 tetap diputar suaranya saja di Layar Utama</div>
+                        </div>
+                        <input type="checkbox" id="admin-song-show-video" checked
+                            class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
@@ -396,14 +409,14 @@
                         </button>
                         <button type="button" onclick="previewSongLocallyOnAdmin()"
                             class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
-                            🎧 Cek Audio Juri
+                            🎧 Cek Lagu Juri
                         </button>
                     </div>
                 </div>
 
                 <div>
                     <label for="admin-question-input" class="block text-xs text-slate-400 mb-1.5">Teks Pertanyaan / Petunjuk di Layar Utama</label>
-                    <textarea id="admin-question-input" rows="2" placeholder="Contoh: Tebak judul lagu berikut! (Atau ketik pertanyaan lomba...)"
+                    <textarea id="admin-question-input" rows="2" placeholder="Contoh: Tebak judul lagu dari potongan MP4 berikut!"
                         oninput="renderAdminAnswerPreview()"
                         class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
                 </div>
@@ -577,12 +590,22 @@
         let audioUnlocked = false;
         let confettiAnimId = null;
 
-        // State pemutar lagu (Layar Utama & Pratinjau Juri)
-        let activeSongAudio = null;
+        // State pemutar lagu/MP4 (Layar Utama & Pratinjau Juri)
+        let activeMediaElement = null;
         let songStopTimeout = null;
         let songCountdownInterval = null;
-        let adminPreviewAudio = null;
+        let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function isMp4Media(url, file = null) {
+            if (file) {
+                const fName = (file.name || '').toLowerCase();
+                const fType = (file.type || '').toLowerCase();
+                return fName.endsWith('.mp4') || fType === 'video/mp4';
+            }
+            const cleanUrl = String(url || '').split('?')[0].toLowerCase();
+            return cleanUrl.endsWith('.mp4');
+        }
 
         function normalizeCategory(rawCat, idStr = '') {
             if (rawCat === 'song' || rawCat === 'tebak_lagu' || rawCat === 'tebak lagu') {
@@ -638,7 +661,7 @@
                     songPanel.classList.remove('hidden');
                     const qInput = document.getElementById('admin-question-input');
                     if (qInput && !qInput.value.trim()) {
-                        qInput.value = "🎵 Tebak judul lagu dari potongan musik berikut!";
+                        qInput.value = "🎵 Tebak judul lagu dari potongan MP4 berikut!";
                         isQuestionInputDirty = true;
                     }
                 } else {
@@ -657,10 +680,11 @@
             const badge = document.getElementById('admin-song-status-badge');
             if (!badge) return;
             if (url) {
-                badge.innerText = "✅ Audio siap diputar";
+                const fmtLabel = isMp4Media(url) ? "MP4" : "Audio";
+                badge.innerText = `✅ ${fmtLabel} siap diputar`;
                 badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300";
             } else {
-                badge.innerText = "Belum ada file audio";
+                badge.innerText = "Belum ada file lagu";
                 badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
             }
         };
@@ -672,7 +696,10 @@
             const progressEl = document.getElementById('admin-song-upload-progress');
             if (progressEl) progressEl.classList.remove('hidden');
 
-            const ext = (file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3';
+            const isMp4 = isMp4Media('', file);
+            const ext = isMp4
+                ? 'mp4'
+                : ((file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3');
             const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'lagu';
             const filePath = `${currentRoom || DEFAULT_ROOM_CODE}/${Date.now()}_${cleanBase}.${ext}`;
 
@@ -681,7 +708,7 @@
                 .upload(filePath, file, {
                     cacheControl: '3600',
                     upsert: true,
-                    contentType: file.type || 'audio/mpeg'
+                    contentType: isMp4 ? 'video/mp4' : (file.type || 'audio/mpeg')
                 });
 
             if (progressEl) progressEl.classList.add('hidden');
@@ -702,7 +729,7 @@
                 urlInput.value = publicUrl;
             }
             window.syncSongBadgeFromUrl();
-            showToast("File lagu berhasil diunggah ke Supabase!", "success");
+            showToast(`File ${isMp4 ? 'MP4' : 'lagu'} berhasil diunggah & disimpan ke Supabase!`, "success");
         };
 
         function stopLocalScreenSongPlayback() {
@@ -714,18 +741,28 @@
                 clearInterval(songCountdownInterval);
                 songCountdownInterval = null;
             }
-            if (activeSongAudio) {
+            if (activeMediaElement) {
                 try {
-                    activeSongAudio.pause();
-                    activeSongAudio.src = "";
+                    activeMediaElement.pause();
+                    activeMediaElement.removeAttribute('src');
+                    activeMediaElement.load();
                 } catch (e) {}
-                activeSongAudio = null;
+                activeMediaElement = null;
+            }
+            const videoEl = document.getElementById('screen-song-video');
+            if (videoEl) {
+                try {
+                    videoEl.pause();
+                    videoEl.removeAttribute('src');
+                    videoEl.load();
+                } catch (e) {}
+                videoEl.classList.add('hidden');
             }
             const banner = document.getElementById('screen-song-player-banner');
             if (banner) banner.classList.add('hidden');
         }
 
-        function startLocalScreenSongPlayback(audioUrl, startSec = 0, durationSec = 10) {
+        function startLocalScreenSongPlayback(audioUrl, startSec = 0, durationSec = 10, showVideo = true) {
             if (currentRole !== 'screen') return;
             if (!audioUrl) return;
 
@@ -733,22 +770,39 @@
 
             const safeStart = Math.max(0, Number(startSec) || 0);
             const safeDuration = Math.min(60, Math.max(1, Number(durationSec) || 10));
+            const isMp4 = isMp4Media(audioUrl);
 
             const banner = document.getElementById('screen-song-player-banner');
             const countdownEl = document.getElementById('screen-song-countdown');
+            const videoEl = document.getElementById('screen-song-video');
 
-            const audio = new Audio(audioUrl);
-            audio.crossOrigin = "anonymous";
-            activeSongAudio = audio;
+            let mediaEl;
+            if (isMp4 && videoEl) {
+                videoEl.src = audioUrl;
+                videoEl.crossOrigin = "anonymous";
+                if (showVideo) {
+                    videoEl.classList.remove('hidden');
+                } else {
+                    videoEl.classList.add('hidden');
+                }
+                mediaEl = videoEl;
+            } else {
+                if (videoEl) videoEl.classList.add('hidden');
+                const audio = new Audio(audioUrl);
+                audio.crossOrigin = "anonymous";
+                mediaEl = audio;
+            }
+
+            activeMediaElement = mediaEl;
 
             const beginTimedPlay = () => {
                 try {
-                    if (safeStart > 0 && (!Number.isFinite(audio.duration) || safeStart < audio.duration)) {
-                        audio.currentTime = safeStart;
+                    if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) {
+                        mediaEl.currentTime = safeStart;
                     }
                 } catch (e) {}
 
-                audio.play().then(() => {
+                mediaEl.play().then(() => {
                     if (banner) banner.classList.remove('hidden');
                     const endAt = Date.now() + safeDuration * 1000;
                     if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
@@ -765,19 +819,19 @@
                         stopLocalScreenSongPlayback();
                     }, safeDuration * 1000);
                 }).catch(err => {
-                    console.error("Screen audio play blocked:", err);
+                    console.error("Screen media play blocked:", err);
                     updateAudioButtonVisibility();
                     showToast("Klik tombol 'Aktifkan Suara Layar' di pojok kanan atas agar lagu berbunyi!", "warning");
                 });
             };
 
-            if (audio.readyState >= 1) {
+            if (mediaEl.readyState >= 1) {
                 beginTimedPlay();
             } else {
-                audio.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
-                audio.addEventListener('error', () => {
+                mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
+                mediaEl.addEventListener('error', () => {
                     stopLocalScreenSongPlayback();
-                    showToast("Gagal memuat file audio di Layar Utama.", "error");
+                    showToast("Gagal memuat file lagu/MP4 di Layar Utama.", "error");
                 }, { once: true });
             }
         }
@@ -786,16 +840,18 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             if (!audioUrl) {
-                showToast("Upload file lagu atau masukkan URL audio terlebih dahulu.", "warning");
+                showToast("Unggah file lagu (.mp4 / audio) atau masukkan URL terlebih dahulu.", "warning");
                 return;
             }
 
             await emitScreenSound('play_song', {
                 audioUrl,
                 startSec,
-                durationSec
+                durationSec,
+                showVideo
             });
 
             showToast(`🎵 Memutar lagu (${durationSec} detik) di Layar Utama!`, "success");
@@ -809,12 +865,13 @@
         window.playSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item || !item.audio_url) {
-                showToast("Soal ini belum memiliki file audio.", "warning");
+                showToast("Soal ini belum memiliki file lagu/MP4.", "warning");
                 return;
             }
 
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
+            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             selectQuestionCategory('song');
             const qInput = document.getElementById('admin-question-input');
@@ -843,7 +900,8 @@
             await emitScreenSound('play_song', {
                 audioUrl: item.audio_url,
                 startSec,
-                durationSec
+                durationSec,
+                showVideo
             });
 
             showToast(`🎵 Soal tampil & lagu diputar ${durationSec} detik di Layar Utama!`, "success");
@@ -854,10 +912,10 @@
                 clearTimeout(adminPreviewTimeout);
                 adminPreviewTimeout = null;
             }
-            if (adminPreviewAudio) {
-                adminPreviewAudio.pause();
-                adminPreviewAudio = null;
-                showToast("Pratinjau audio juri dihentikan", "info");
+            if (adminPreviewMedia) {
+                adminPreviewMedia.pause();
+                adminPreviewMedia = null;
+                showToast("Pratinjau lagu juri dihentikan", "info");
                 return;
             }
 
@@ -866,27 +924,29 @@
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
 
             if (!audioUrl) {
-                showToast("Upload atau isi URL lagu terlebih dahulu.", "warning");
+                showToast("Unggah atau isi URL lagu (.mp4 / audio) terlebih dahulu.", "warning");
                 return;
             }
 
-            const audio = new Audio(audioUrl);
-            adminPreviewAudio = audio;
-            audio.addEventListener('loadedmetadata', () => {
+            const media = isMp4Media(audioUrl) ? document.createElement('video') : new Audio();
+            media.src = audioUrl;
+            adminPreviewMedia = media;
+
+            media.addEventListener('loadedmetadata', () => {
                 try {
-                    if (startSec > 0 && startSec < audio.duration) audio.currentTime = startSec;
+                    if (startSec > 0 && startSec < media.duration) media.currentTime = startSec;
                 } catch (e) {}
-                audio.play().then(() => {
+                media.play().then(() => {
                     showToast(`🎧 Memutar pratinjau ${durationSec}d di HP/Laptop Juri...`, "info");
                     adminPreviewTimeout = setTimeout(() => {
-                        if (adminPreviewAudio) {
-                            adminPreviewAudio.pause();
-                            adminPreviewAudio = null;
+                        if (adminPreviewMedia) {
+                            adminPreviewMedia.pause();
+                            adminPreviewMedia = null;
                         }
                     }, durationSec * 1000);
                 }).catch(() => {
-                    adminPreviewAudio = null;
-                    showToast("Gagal memutar pratinjau audio.", "error");
+                    adminPreviewMedia = null;
+                    showToast("Gagal memutar pratinjau lagu.", "error");
                 });
             }, { once: true });
         };
@@ -1351,7 +1411,12 @@
             if (currentRole !== 'screen') return;
 
             if (payload.soundType === 'play_song') {
-                startLocalScreenSongPlayback(payload.audioUrl, payload.startSec, payload.durationSec);
+                startLocalScreenSongPlayback(
+                    payload.audioUrl,
+                    payload.startSec,
+                    payload.durationSec,
+                    payload.showVideo !== false
+                );
                 return;
             }
 
@@ -1577,9 +1642,9 @@
 
         window.leaveRoom = async function() {
             stopLocalScreenSongPlayback();
-            if (adminPreviewAudio) {
-                adminPreviewAudio.pause();
-                adminPreviewAudio = null;
+            if (adminPreviewMedia) {
+                adminPreviewMedia.pause();
+                adminPreviewMedia = null;
             }
             sessionStorage.removeItem(SESSION_KEY);
             if (pollTimer) {
@@ -1646,7 +1711,7 @@
             }
 
             if (cat === 'song' && !audioUrl) {
-                showToast("Untuk kategori Tebak Lagu, silakan upload file lagu atau isi URL audio.", "warning");
+                showToast("Untuk kategori Tebak Lagu, silakan unggah file (.mp4 / audio) atau isi URL lagu.", "warning");
                 return;
             }
 
@@ -1728,7 +1793,7 @@
                 publishQuestion();
             } else {
                 updateUI();
-                showToast("Soal & jawaban dimuat ke form juri.", "info");
+                showToast("Soal & lagu dimuat ke form juri.", "info");
             }
         };
 
@@ -1821,6 +1886,9 @@
             listEl.innerHTML = filteredList.map((item, idx) => {
                 const isSong = item.category_type === 'song';
                 const isNonLogic = item.category_type === 'non_logic';
+                const mediaFormatTag = isSong && item.audio_url
+                    ? (isMp4Media(item.audio_url) ? 'MP4' : 'AUDIO')
+                    : '';
                 const badgeClass = isSong
                     ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
                     : isNonLogic
@@ -1850,7 +1918,7 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeClass}">
                                 ${getCategoryLabel(item.category_type)}
                             </span>
-                            ${isSong ? `<span class="text-[10px] font-mono text-cyan-300 bg-cyan-950/70 border border-cyan-500/30 px-2 py-0.5 rounded-full">Mulai ${item.audio_start_sec || 0}d • ${item.audio_duration_sec || 10}d</span>` : ''}
+                            ${isSong ? `<span class="text-[10px] font-mono text-cyan-300 bg-cyan-950/70 border border-cyan-500/30 px-2 py-0.5 rounded-full">${mediaFormatTag ? mediaFormatTag + ' • ' : ''}Mulai ${item.audio_start_sec || 0}d • ${item.audio_duration_sec || 10}d</span>` : ''}
                         </div>
                         <button type="button" onclick="deleteSavedQA('${item.id}')" title="Hapus soal"
                             class="text-slate-400 hover:text-red-400 active:scale-95 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition">
