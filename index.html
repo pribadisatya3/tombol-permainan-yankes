@@ -114,7 +114,7 @@
 
     <!-- MODAL PASSWORD PANITIA -->
     <div id="admin-password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
-        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-6 shadow-2xl space-y-4">
+        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
             <div class="text-center">
                 <div class="text-2xl mb-1">🔐</div>
                 <h3 class="font-black text-lg text-white">Akses Panitia</h3>
@@ -136,27 +136,27 @@
         </div>
     </div>
 
-    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
-        <div class="flex items-center gap-2">
-            <span class="text-xl">⚡</span>
-            <h1 class="font-black text-base sm:text-lg tracking-tight text-amber-400">LOMBA YANKES BADUNG</h1>
+    <header class="bg-slate-900/90 border-b border-slate-800 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">⚡</span>
+            <h1 class="font-black text-sm sm:text-lg tracking-tight text-amber-400 truncate">LOMBA YANKES BADUNG</h1>
             <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
                 <span id="rt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="rt-text">Menghubungkan</span>
             </span>
         </div>
 
-        <div class="flex items-center gap-2">
-            <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-3 py-1.5 rounded-lg transition shadow animate-pulse">
-                🔇 Aktifkan Suara Layar
+        <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-2.5 py-1.5 rounded-lg transition shadow animate-pulse">
+                🔇 Suara
             </button>
-            <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-3 py-1.5 rounded-lg border border-slate-700 transition">
+            <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
                 Keluar
             </button>
         </div>
     </header>
 
-    <main class="flex-1 flex flex-col items-center justify-center p-4 w-full max-w-5xl mx-auto">
+    <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 w-full max-w-5xl mx-auto">
 
         <!-- VIEW 1: LOBBY -->
         <section id="view-lobby" class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
@@ -214,7 +214,6 @@
                 <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
-            <!-- BANNER PEMUTARAN LAGU / MP4 & LANJUTAN VIDEO (TERSEMBUNYI SAAT PUTAR LAGU, MUNCUL SAAT LANJUT VIDEO) -->
             <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-5 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -238,7 +237,6 @@
                 <video id="screen-song-video" playsinline class="hidden w-full max-h-64 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
             </div>
 
-            <!-- KOTAK PERTANYAAN, KOTAK KOSONG TEBAKAN & JAWABAN BENAR -->
             <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
                 <div>
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-400 mb-3">
@@ -250,7 +248,6 @@
                     </div>
                 </div>
 
-                <!-- KOTAK-KOTAK KOSONG SEBELUM JAWABAN DITAMPILKAN -->
                 <div id="screen-blank-wrapper" class="hidden pt-1">
                     <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
                         <span>🔲 Pola Kotak Jawaban</span>
@@ -261,7 +258,6 @@
                     </div>
                 </div>
 
-                <!-- KOTAK JAWABAN TERBUKA -->
                 <div id="screen-answer-wrapper" class="hidden pt-1">
                     <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 text-center">
                         🧩 Kotak Jawaban Benar 🧩
@@ -285,238 +281,224 @@
             </div>
         </section>
 
-        <!-- VIEW 3: PANEL PANITIA / JURI -->
-        <section id="view-admin" class="hidden w-full max-w-2xl flex flex-col gap-5">
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Hitung Mundur Waktu (Suara di Layar Utama)</span>
-                    <span id="admin-timer-countdown" class="font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl">00:15</span>
+        <!-- VIEW 3: PANEL PANITIA / JURI (SIMPEL UNTUK HP) -->
+        <section id="view-admin" class="hidden w-full max-w-xl flex-col gap-3.5">
+            <!-- 1. KONTROL BEL & SKOR CEPAT (PALING ATAS DI HP) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
+                <div class="flex gap-2">
+                    <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-3 px-4 rounded-xl shadow transition text-sm flex items-center justify-center gap-1.5">
+                        <span>🔄</span> RESET BEL
+                    </button>
+                    <button onclick="toggleLockBuzzer()" id="btn-lock-buzzer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-3 rounded-xl border border-slate-700 transition text-xs">
+                        🔒 Kunci
+                    </button>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="setTimerPreset(10)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">10d</button>
-                    <button type="button" onclick="setTimerPreset(15)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">15d</button>
-                    <button type="button" onclick="setTimerPreset(30)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">30d</button>
-                    <button type="button" onclick="setTimerPreset(60)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-3 py-1.5 rounded-xl text-xs border border-slate-700 transition">60d</button>
+                <div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Penekan Bel</div>
+                    <div id="admin-buzz-list" class="space-y-2">
+                        <div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                            Belum ada yang menekan tombol
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. TIMER RINGKAS -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Timer</span>
+                    <span id="admin-timer-countdown" class="font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg">00:15</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="setTimerPreset(10)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">10d</button>
+                    <button type="button" onclick="setTimerPreset(15)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">15d</button>
+                    <button type="button" onclick="setTimerPreset(30)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">30d</button>
                     <input type="number" id="admin-timer-seconds" min="1" max="600" value="15"
                         oninput="tickCountdownUI()"
-                        class="w-20 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-1.5 text-center font-mono text-sm text-white focus:outline-none">
-                    <span class="text-xs text-slate-400">detik</span>
+                        class="w-16 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-2 text-center font-mono text-xs text-white focus:outline-none">
                 </div>
 
-                <div class="flex flex-wrap gap-2">
+                <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="startCountdownTimer()"
-                        class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-4 rounded-xl text-xs sm:text-sm transition shadow">
-                        ▶️ Mulai Timer
+                        class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        ▶️ Mulai
                     </button>
                     <button type="button" onclick="stopCountdownTimer()"
-                        class="bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm border border-slate-700 transition">
-                        ⏹️ Stop Timer
+                        class="bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                        ⏹️ Stop
                     </button>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+            <!-- 3. INPUT SOAL, TEBAK LAGU & JAWABAN RINGKAS -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
-                    <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Pertanyaan, Tebak Lagu & Jawaban</span>
-                    <div class="flex items-center gap-3">
-                        <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 transition">
-                            ➕ Soal Baru
+                    <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
+                    <div class="flex items-center gap-2.5">
+                        <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+                            ➕ Baru
                         </button>
-                        <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 transition">
-                            Bersihkan Layar
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs text-slate-400 mb-1.5">Kategori Soal</label>
-                    <div class="grid grid-cols-3 gap-2">
-                        <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
-                            class="py-2.5 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
-                            🧠 Logika
-                        </button>
-                        <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
-                            class="py-2.5 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
-                            🎭 Non Logika
-                        </button>
-                        <button type="button" id="btn-cat-song" onclick="selectQuestionCategory('song')"
-                            class="py-2.5 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
-                            🎵 Tebak Lagu
+                        <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400">
+                            Bersihkan
                         </button>
                     </div>
                 </div>
 
-                <!-- PANEL KONTROL LAGU / MP4 TEBAK LAGU -->
-                <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-2xl p-4 space-y-3.5">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
+                        class="py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
+                        🧠 Logika
+                    </button>
+                    <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
+                        class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                        🎭 Non Logika
+                    </button>
+                    <button type="button" id="btn-cat-song" onclick="selectQuestionCategory('song')"
+                        class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                        🎵 Lagu
+                    </button>
+                </div>
+
+                <!-- PANEL TEBAK LAGU RINGKAS -->
+                <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black uppercase tracking-wider text-cyan-300">🎵 Putar Lagu (Tanpa Banner/Video) & Lanjut Video</span>
-                        <span id="admin-song-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
-                            Belum ada file lagu
+                        <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🎵 File & Durasi Lagu</span>
+                        <span id="admin-song-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
+                            Belum ada file
                         </span>
                     </div>
 
-                    <div class="space-y-2">
-                        <label class="block text-xs text-cyan-200 font-semibold">1. Unggah File Lagu (.MP4 / MP3 / WAV / M4A) ke Supabase</label>
-                        <div class="flex flex-col sm:flex-row gap-2">
-                            <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
-                                onchange="handleSongFileUpload(event)"
-                                class="flex-1 text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white hover:file:bg-cyan-500 bg-slate-950 border border-slate-700 rounded-xl p-1.5 cursor-pointer">
-                        </div>
-                        <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
-                            ⏳ Mengunggah & menyimpan file lagu (.mp4 / audio) ke Supabase Storage...
-                        </div>
+                    <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
+                        onchange="handleSongFileUpload(event)"
+                        class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1 cursor-pointer">
+
+                    <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
+                        ⏳ Mengunggah file ke Supabase...
                     </div>
 
-                    <div class="space-y-1.5">
-                        <label for="admin-song-url-input" class="block text-xs text-slate-400">Atau Tempel URL File Lagu (.mp4 / .mp3)</label>
-                        <input type="url" id="admin-song-url-input" placeholder="https://.../lagu.mp4"
-                            oninput="syncSongBadgeFromUrl()"
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
-                    </div>
+                    <input type="url" id="admin-song-url-input" placeholder="Atau tempel URL .mp4 / .mp3"
+                        oninput="syncSongBadgeFromUrl()"
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
 
-                    <div class="grid grid-cols-3 gap-2.5">
+                    <div class="grid grid-cols-3 gap-2">
                         <div>
-                            <label for="admin-song-start-sec" class="block text-[11px] text-slate-300 mb-1">Mulai Detik</label>
+                            <label for="admin-song-start-sec" class="block text-[10px] text-slate-300 mb-0.5">Mulai (d)</label>
                             <input type="number" id="admin-song-start-sec" min="0" max="600" value="0"
-                                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-2 text-center font-mono text-sm text-white focus:outline-none">
+                                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-white">
                         </div>
                         <div>
-                            <label for="admin-song-duration-sec" class="block text-[11px] text-slate-300 mb-1">Durasi Tebak</label>
+                            <label for="admin-song-duration-sec" class="block text-[10px] text-slate-300 mb-0.5">Potongan (d)</label>
                             <input type="number" id="admin-song-duration-sec" min="1" max="60" value="10"
-                                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-2.5 py-2 text-center font-mono text-sm text-cyan-300 font-bold focus:outline-none">
+                                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-cyan-300 font-bold">
                         </div>
                         <div>
-                            <label for="admin-song-continue-sec" class="block text-[11px] text-slate-300 mb-1">Durasi Lanjut</label>
+                            <label for="admin-song-continue-sec" class="block text-[10px] text-slate-300 mb-0.5">Lanjut (d)</label>
                             <input type="number" id="admin-song-continue-sec" min="1" max="180" value="20"
-                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-2.5 py-2 text-center font-mono text-sm text-emerald-300 font-bold focus:outline-none">
+                                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-emerald-300 font-bold">
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    <div class="grid grid-cols-4 gap-1.5">
                         <button type="button" onclick="playCurrentSongOnScreen()"
-                            class="bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-black py-2.5 px-2.5 rounded-xl text-xs transition shadow">
-                            ▶️ Putar Lagu
+                            class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                            ▶️ Putar
                         </button>
                         <button type="button" onclick="resumeSongOnScreen()"
-                            class="bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white font-black py-2.5 px-2.5 rounded-xl text-xs transition shadow">
-                            🎬 Lanjut Video
+                            class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                            🎬 Lanjut
                         </button>
                         <button type="button" onclick="stopSongOnScreen()"
-                            class="bg-rose-700 hover:bg-rose-600 active:scale-95 text-white font-black py-2.5 px-2.5 rounded-xl text-xs transition shadow">
-                            ⏹️ Stop Lagu
+                            class="bg-rose-700 hover:bg-rose-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                            ⏹️ Stop
                         </button>
                         <button type="button" onclick="previewSongLocallyOnAdmin()"
-                            class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold py-2.5 px-2.5 rounded-xl text-xs border border-slate-700 transition">
-                            🎧 Cek Juri
+                            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-xl text-[11px] border border-slate-700 transition">
+                            🎧 Cek
                         </button>
                     </div>
                 </div>
 
-                <div>
-                    <label for="admin-question-input" class="block text-xs text-slate-400 mb-1.5">Teks Pertanyaan / Petunjuk di Layar Utama</label>
-                    <textarea id="admin-question-input" rows="2" placeholder="Contoh: Tebak judul lagu dari potongan MP4 berikut!"
-                        oninput="renderAdminAnswerPreview()"
-                        class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none"></textarea>
-                </div>
+                <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk..."
+                    oninput="renderAdminAnswerPreview()"
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
 
-                <div class="space-y-2">
+                <div class="space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
-                        <label for="admin-answer-input" class="block text-xs text-slate-400">Jawaban Benar / Judul Lagu (Pratinjau Kotak TTS)</label>
-                        <div class="flex items-center gap-2">
-                            <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
-                            <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
-                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition">
-                                🔲 Kotak Kosong: ON
-                            </button>
-                        </div>
+                        <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
+                        <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
+                            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                            🔲 Kotak Kosong: ON
+                        </button>
                     </div>
-                    <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar atau judul lagu..."
+                    <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
                         oninput="renderAdminAnswerPreview()"
                         onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
-                        class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none">
-                    <div id="admin-answer-preview-boxes" class="min-h-[42px] bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                        <span class="text-xs text-slate-500">Kotak huruf jawaban akan muncul di sini...</span>
-                    </div>
+                        class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                    <div id="admin-answer-preview-boxes" class="hidden"></div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="publishQuestion()"
-                        class="bg-sky-600 hover:bg-sky-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow">
-                        📢 Tampilkan Pertanyaan
+                        class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        📢 Tampil Soal
                     </button>
                     <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
-                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow">
-                        ✅ Tampilkan Jawaban
+                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        ✅ Tampil Jawab
                     </button>
                     <button type="button" onclick="hideAnswerOnScreen()"
-                        class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-3.5 py-2.5 rounded-xl text-xs sm:text-sm border border-slate-700 transition">
-                        🙈 Sembunyikan Jawaban
+                        class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                        🙈 Tutup Jawab
                     </button>
                     <button type="button" id="btn-save-qa" onclick="saveQuestionAndAnswer()"
-                        class="bg-amber-600 hover:bg-amber-500 text-white font-black px-4 py-2.5 rounded-xl text-xs sm:text-sm transition shadow">
-                        💾 Simpan ke Bank Soal
+                        class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        💾 Simpan Soal
                     </button>
                 </div>
 
-                <!-- BANK SOAL TERSIMPAN -->
-                <div class="pt-4 border-t border-slate-800 space-y-3">
+                <!-- 4. BANK SOAL TERSIMPAN RINGKAS -->
+                <div class="pt-3 border-t border-slate-800 space-y-2.5">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal Tersimpan</span>
-                        <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full">0 soal</span>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal</span>
+                        <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0 soal</span>
                     </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-950/90 p-1.5 rounded-xl border border-slate-800">
+                    <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
                         <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
-                            class="py-2 px-2 rounded-lg text-[11px] font-black transition bg-amber-600 text-white shadow">
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
                             Semua (0)
                         </button>
                         <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
-                            class="py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900">
-                            🧠 Logika (0)
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🧠 (0)
                         </button>
                         <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
-                            class="py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900">
-                            🎭 Non Logika (0)
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🎭 (0)
                         </button>
                         <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
-                            class="py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900">
-                            🎵 Tebak Lagu (0)
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🎵 (0)
                         </button>
                     </div>
 
-                    <div id="admin-saved-qa-list" class="space-y-2.5 max-h-[440px] overflow-y-auto pr-0.5">
-                        <div class="text-center py-5 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                            Belum ada pertanyaan & jawaban yang disimpan di Supabase.
+                    <div id="admin-saved-qa-list" class="space-y-2 max-h-[360px] overflow-y-auto">
+                        <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                            Belum ada soal tersimpan.
                         </div>
                     </div>
                 </div>
             </div>
 
-            <div class="flex gap-3">
-                <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-4 px-6 rounded-2xl shadow-lg transition text-lg flex items-center justify-center gap-2">
-                    <span>🔄</span> RESET TOMBOL (SOAL BARU)
-                </button>
-                <button onclick="toggleLockBuzzer()" id="btn-lock-buzzer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-5 rounded-2xl border border-slate-700 transition text-sm">
-                    🔒 Kunci
-                </button>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Penekan Tombol Saat Ini:</div>
-                <div id="admin-buzz-list" class="space-y-3">
-                    <div class="text-center py-8 bg-slate-950/60 rounded-xl text-slate-500 text-sm">
-                        Belum ada yang menekan tombol
-                    </div>
+            <!-- 5. SKOR PESERTA RINGKAS -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Tim</span>
+                    <button onclick="resetAllScores()" class="text-[11px] text-red-400 hover:underline">Reset Skor</button>
                 </div>
-            </div>
-
-            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Semua Peserta</span>
-                    <button onclick="resetAllScores()" class="text-xs text-red-400 hover:underline">Nolkan Semua Skor</button>
-                </div>
-                <div id="admin-players-list" class="space-y-2.5"></div>
+                <div id="admin-players-list" class="space-y-2"></div>
             </div>
         </section>
 
@@ -607,28 +589,18 @@
         }
 
         function normalizeCategory(rawCat, idStr = '') {
-            if (rawCat === 'song' || rawCat === 'tebak_lagu' || rawCat === 'tebak lagu') {
-                return 'song';
-            }
-            if (rawCat === 'non_logic' || rawCat === 'non-logic' || rawCat === 'non logika') {
-                return 'non_logic';
-            }
-            if (rawCat === 'logic' || rawCat === 'logika') {
-                return 'logic';
-            }
-            if (String(idStr).includes('_song_')) {
-                return 'song';
-            }
-            if (String(idStr).includes('_non_logic_')) {
-                return 'non_logic';
-            }
+            if (rawCat === 'song' || rawCat === 'tebak_lagu' || rawCat === 'tebak lagu') return 'song';
+            if (rawCat === 'non_logic' || rawCat === 'non-logic' || rawCat === 'non logika') return 'non_logic';
+            if (rawCat === 'logic' || rawCat === 'logika') return 'logic';
+            if (String(idStr).includes('_song_')) return 'song';
+            if (String(idStr).includes('_non_logic_')) return 'non_logic';
             return 'logic';
         }
 
         function getCategoryLabel(cat) {
-            if (cat === 'song') return '🎵 Tebak Lagu';
-            if (cat === 'non_logic') return '🎭 Tebakan Non Logika';
-            return '🧠 Tebakan Logika';
+            if (cat === 'song') return '🎵 Lagu';
+            if (cat === 'non_logic') return '🎭 Non Logika';
+            return '🧠 Logika';
         }
 
         function updateFormModeBadge() {
@@ -636,16 +608,16 @@
             const saveBtn = document.getElementById('btn-save-qa');
             if (editingSavedQAId) {
                 if (badge) {
-                    badge.innerText = "✏️ Mode Edit Soal Tersimpan";
+                    badge.innerText = "✏️ Edit Soal";
                     badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400";
                 }
-                if (saveBtn) saveBtn.innerText = "💾 Perbarui Soal";
+                if (saveBtn) saveBtn.innerText = "💾 Perbarui";
             } else {
                 if (badge) {
-                    badge.innerText = "Pertanyaan, Tebak Lagu & Jawaban";
+                    badge.innerText = "Input Soal";
                     badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400";
                 }
-                if (saveBtn) saveBtn.innerText = "💾 Simpan ke Bank Soal";
+                if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
             }
         }
 
@@ -686,18 +658,18 @@
 
             if (logicBtn) {
                 logicBtn.className = selectedQuestionCategory === 'logic'
-                    ? "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow"
-                    : "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow"
+                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
             }
             if (nonLogicBtn) {
                 nonLogicBtn.className = selectedQuestionCategory === 'non_logic'
-                    ? "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow"
-                    : "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow"
+                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
             }
             if (songBtn) {
                 songBtn.className = selectedQuestionCategory === 'song'
-                    ? "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-cyan-600 border-cyan-400 text-white shadow"
-                    : "py-2.5 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-cyan-600 border-cyan-400 text-white shadow"
+                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
             }
 
             if (songPanel) {
@@ -724,12 +696,11 @@
             const badge = document.getElementById('admin-song-status-badge');
             if (!badge) return;
             if (url) {
-                const fmtLabel = isMp4Media(url) ? "MP4" : "Audio";
-                badge.innerText = `✅ ${fmtLabel} siap diputar`;
-                badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300";
+                badge.innerText = isMp4Media(url) ? "✅ MP4 siap" : "✅ Audio siap";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300";
             } else {
-                badge.innerText = "Belum ada file lagu";
-                badge.className = "text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
+                badge.innerText = "Belum ada file";
+                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
             }
         };
 
@@ -759,7 +730,7 @@
 
             if (uploadErr) {
                 console.error("Song upload error:", uploadErr);
-                showToast(`Gagal upload lagu: ${uploadErr.message}. Pastikan bucket '${SONG_STORAGE_BUCKET}' sudah dibuat.`, "error");
+                showToast(`Gagal upload: ${uploadErr.message}`, "error");
                 return;
             }
 
@@ -767,13 +738,10 @@
                 .from(SONG_STORAGE_BUCKET)
                 .getPublicUrl(filePath);
 
-            const publicUrl = publicData?.publicUrl || '';
             const urlInput = document.getElementById('admin-song-url-input');
-            if (urlInput) {
-                urlInput.value = publicUrl;
-            }
+            if (urlInput) urlInput.value = publicData?.publicUrl || '';
             window.syncSongBadgeFromUrl();
-            showToast(`File ${isMp4 ? 'MP4' : 'lagu'} berhasil diunggah & disimpan ke Supabase!`, "success");
+            showToast(`File ${isMp4 ? 'MP4' : 'lagu'} tersimpan!`, "success");
         };
 
         function stopLocalScreenSongPlayback() {
@@ -884,7 +852,7 @@
                 }).catch(err => {
                     console.error("Screen media play blocked:", err);
                     updateAudioButtonVisibility();
-                    showToast("Klik tombol 'Aktifkan Suara Layar' di pojok kanan atas agar lagu berbunyi!", "warning");
+                    showToast("Klik tombol 'Suara' di pojok kanan atas agar lagu berbunyi!", "warning");
                 });
             };
 
@@ -905,7 +873,7 @@
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
 
             if (!audioUrl) {
-                showToast("Unggah file lagu (.mp4 / audio) atau masukkan URL terlebih dahulu.", "warning");
+                showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning");
                 return;
             }
 
@@ -916,7 +884,7 @@
                 hideBannerOnPlay: true
             });
 
-            showToast(`🎵 Memutar lagu (${durationSec}d) di Layar Utama (video & banner disembunyikan)`, "success");
+            showToast(`🎵 Lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
@@ -927,7 +895,7 @@
             const continueDurationSec = Math.min(180, Math.max(1, configuredContinueSec || 20));
 
             if (!audioUrl) {
-                showToast("Tidak ada file lagu/MP4 aktif untuk dilanjutkan.", "warning");
+                showToast("Tidak ada file lagu aktif untuk dilanjutkan.", "warning");
                 return;
             }
 
@@ -938,12 +906,12 @@
                 continueDurationSec
             });
 
-            showToast(`🎬 Menampilkan banner & melanjutkan video dari detik ke-${resumeFromSec}!`, "success");
+            showToast(`🎬 Video lanjut dari detik ke-${resumeFromSec}!`, "success");
         };
 
         window.stopSongOnScreen = async function() {
             await emitScreenSound('stop_song');
-            showToast("⏹️ Lagu dihentikan di Layar Utama", "info");
+            showToast("⏹️ Lagu dihentikan", "info");
         };
 
         window.playSavedSongOnScreen = async function(qaId) {
@@ -960,17 +928,11 @@
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
 
             selectQuestionCategory('song');
-            const qInput = document.getElementById('admin-question-input');
-            const aInput = document.getElementById('admin-answer-input');
-            const uInput = document.getElementById('admin-song-url-input');
-            const sInput = document.getElementById('admin-song-start-sec');
-            const dInput = document.getElementById('admin-song-duration-sec');
-
-            if (qInput) qInput.value = item.question_text;
-            if (aInput) aInput.value = item.answer_text;
-            if (uInput) uInput.value = item.audio_url;
-            if (sInput) sInput.value = String(startSec);
-            if (dInput) dInput.value = String(durationSec);
+            document.getElementById('admin-question-input').value = item.question_text;
+            document.getElementById('admin-answer-input').value = item.answer_text;
+            document.getElementById('admin-song-url-input').value = item.audio_url;
+            document.getElementById('admin-song-start-sec').value = String(startSec);
+            document.getElementById('admin-song-duration-sec').value = String(durationSec);
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
 
@@ -990,13 +952,13 @@
                 hideBannerOnPlay: true
             });
 
-            showToast(`🎵 Soal tampil & lagu diputar ${durationSec}d (banner & video disembunyikan)`, "success");
+            showToast(`🎵 Soal tampil & lagu diputar ${durationSec}d`, "success");
         };
 
         window.resumeSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item || !item.audio_url) {
-                showToast("Soal ini belum memiliki file lagu/MP4 untuk dilanjutkan.", "warning");
+                showToast("Soal ini belum memiliki file lagu/MP4.", "warning");
                 return;
             }
 
@@ -1009,17 +971,11 @@
             const continueDurationSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10) || 20));
 
             selectQuestionCategory('song');
-            const qInput = document.getElementById('admin-question-input');
-            const aInput = document.getElementById('admin-answer-input');
-            const uInput = document.getElementById('admin-song-url-input');
-            const sInput = document.getElementById('admin-song-start-sec');
-            const dInput = document.getElementById('admin-song-duration-sec');
-
-            if (qInput) qInput.value = item.question_text;
-            if (aInput) aInput.value = item.answer_text;
-            if (uInput) uInput.value = item.audio_url;
-            if (sInput) sInput.value = String(startSec);
-            if (dInput) dInput.value = String(prevDurationSec);
+            document.getElementById('admin-question-input').value = item.question_text;
+            document.getElementById('admin-answer-input').value = item.answer_text;
+            document.getElementById('admin-song-url-input').value = item.audio_url;
+            document.getElementById('admin-song-start-sec').value = String(startSec);
+            document.getElementById('admin-song-duration-sec').value = String(prevDurationSec);
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
 
@@ -1038,7 +994,7 @@
                 continueDurationSec
             });
 
-            showToast(`🎬 Jawaban tampil, banner muncul & video lanjut dari detik ke-${resumeFromSec}!`, "success");
+            showToast(`🎬 Jawaban tampil & video lanjut dari detik ke-${resumeFromSec}!`, "success");
         };
 
         window.previewSongLocallyOnAdmin = function() {
@@ -1049,7 +1005,7 @@
             if (adminPreviewMedia) {
                 adminPreviewMedia.pause();
                 adminPreviewMedia = null;
-                showToast("Pratinjau lagu juri dihentikan", "info");
+                showToast("Pratinjau dihentikan", "info");
                 return;
             }
 
@@ -1058,7 +1014,7 @@
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
 
             if (!audioUrl) {
-                showToast("Unggah atau isi URL lagu (.mp4 / audio) terlebih dahulu.", "warning");
+                showToast("Unggah atau isi URL lagu terlebih dahulu.", "warning");
                 return;
             }
 
@@ -1071,7 +1027,7 @@
                     if (startSec > 0 && startSec < media.duration) media.currentTime = startSec;
                 } catch (e) {}
                 media.play().then(() => {
-                    showToast(`🎧 Memutar pratinjau ${durationSec}d di HP/Laptop Juri...`, "info");
+                    showToast(`🎧 Pratinjau ${durationSec}d di HP/Laptop Juri...`, "info");
                     adminPreviewTimeout = setTimeout(() => {
                         if (adminPreviewMedia) {
                             adminPreviewMedia.pause();
@@ -1080,7 +1036,7 @@
                     }, durationSec * 1000);
                 }).catch(() => {
                     adminPreviewMedia = null;
-                    showToast("Gagal memutar pratinjau lagu.", "error");
+                    showToast("Gagal memutar pratinjau.", "error");
                 });
             }, { once: true });
         };
@@ -1178,27 +1134,17 @@
                 btn.innerText = showBlankHint ? "🔲 Kotak Kosong: ON" : "🔲 Kotak Kosong: OFF";
             }
             updateUI();
-            showToast(showBlankHint ? "Kotak kosong di Layar Utama diaktifkan" : "Kotak kosong di Layar Utama disembunyikan", "info");
+            showToast(showBlankHint ? "Kotak kosong aktif" : "Kotak kosong nonaktif", "info");
         };
 
         window.renderAdminAnswerPreview = function() {
             const input = document.getElementById('admin-answer-input');
-            const box = document.getElementById('admin-answer-preview-boxes');
             const countEl = document.getElementById('admin-answer-char-count');
-            if (!input || !box) return;
+            if (!input || !countEl) return;
 
             const val = input.value.trim();
             const letterCount = Array.from(val.replace(/\s+/g, '')).length;
-            if (countEl) {
-                countEl.innerText = `${letterCount} kotak`;
-            }
-
-            if (!val) {
-                box.innerHTML = `<span class="text-xs text-slate-500">Kotak huruf jawaban akan muncul di sini...</span>`;
-                return;
-            }
-
-            box.innerHTML = buildTtsBoxesHtml(val, 'mini');
+            countEl.innerText = `${letterCount} kotak`;
         };
 
         function formatSecondsMMSS(totalSec) {
@@ -1227,7 +1173,7 @@
 
                 if (adminDisplay) {
                     adminDisplay.innerText = standbyText;
-                    adminDisplay.className = "font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+                    adminDisplay.className = "font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg";
                 }
 
                 if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
@@ -1247,8 +1193,8 @@
             if (adminDisplay) {
                 adminDisplay.innerText = formatted;
                 adminDisplay.className = remainingSec <= 5
-                    ? "font-mono font-black text-xl text-red-400 bg-red-950/60 border border-red-500/60 px-3 py-1 rounded-xl animate-pulse"
-                    : "font-mono font-black text-xl text-amber-400 bg-slate-950 border border-slate-800 px-3 py-1 rounded-xl";
+                    ? "font-mono font-black text-base text-red-400 bg-red-950/60 border border-red-500/60 px-2.5 py-0.5 rounded-lg animate-pulse"
+                    : "font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg";
             }
 
             if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
@@ -1298,7 +1244,7 @@
         window.startCountdownTimer = async function() {
             const sec = getConfiguredSeconds();
             if (!Number.isFinite(sec) || sec <= 0) {
-                showToast("Masukkan jumlah detik yang valid (minimal 1 detik).", "warning");
+                showToast("Masukkan detik yang valid.", "warning");
                 return;
             }
 
@@ -1310,7 +1256,7 @@
             if (!ok) return;
 
             window.tickCountdownUI();
-            showToast(`Timer ${sec} detik dimulai di Layar Utama`, "success");
+            showToast(`Timer ${sec}d dimulai`, "success");
         };
 
         window.stopCountdownTimer = async function() {
@@ -1598,7 +1544,7 @@
             });
 
             if (!activeBuzzer) {
-                showToast("❌ SALAH (Suara diputar di Layar Utama)", "error");
+                showToast("❌ SALAH (Suara di Layar Utama)", "error");
                 updateUI();
                 return;
             }
@@ -1612,7 +1558,7 @@
 
                 if (error) {
                     console.error("Wrong answer score error:", error);
-                    showToast("Gagal memperbarui skor jawaban salah.", "error");
+                    showToast("Gagal memperbarui skor.", "error");
                     return;
                 }
 
@@ -1622,9 +1568,9 @@
                     : [...playersList, { ...activeBuzzer, score: newScore }])
                     .sort((a, b) => (b.score || 0) - (a.score || 0));
 
-                showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty} poin) — Suara di Layar Utama`, "error");
+                showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty})`, "error");
             } else {
-                showToast(`❌ SALAH! ${activeBuzzer.name} — Suara di Layar Utama`, "error");
+                showToast(`❌ SALAH! ${activeBuzzer.name}`, "error");
             }
 
             updateUI();
@@ -1639,13 +1585,13 @@
                 error: 'bg-red-900 border-red-500 text-red-100',
                 warning: 'bg-amber-900 border-amber-500 text-amber-100'
             };
-            toast.className = `${colors[type]} border px-4 py-2.5 rounded-xl shadow-xl text-xs font-bold transition-all duration-300`;
+            toast.className = `${colors[type]} border px-3.5 py-2 rounded-xl shadow-xl text-xs font-bold transition-all duration-300`;
             toast.innerText = msg;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
                 setTimeout(() => toast.remove(), 300);
-            }, 2500);
+            }, 2200);
         };
 
         window.openAdminPasswordModal = function() {
@@ -1719,7 +1665,7 @@
             });
 
             document.getElementById(`view-${role}`).classList.remove('hidden');
-            if (role === 'player' || role === 'screen') {
+            if (role === 'player' || role === 'screen' || role === 'admin') {
                 document.getElementById(`view-${role}`).classList.add('flex');
             }
 
@@ -1757,7 +1703,7 @@
 
             if (roomErr) {
                 console.error("Room error:", roomErr);
-                showToast(`Gagal terhubung ke Supabase: ${roomErr.message}`, "error");
+                showToast(`Gagal terhubung: ${roomErr.message}`, "error");
                 return;
             }
 
@@ -1857,7 +1803,7 @@
             }
 
             if (cat === 'song' && !audioUrl) {
-                showToast("Untuk kategori Tebak Lagu, silakan unggah file (.mp4 / audio) atau isi URL lagu.", "warning");
+                showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning");
                 return;
             }
 
@@ -1903,7 +1849,7 @@
 
             if (error) {
                 console.error("Save QA error:", error);
-                showToast(`Gagal menyimpan ke Supabase: ${error.message}`, "error");
+                showToast(`Gagal menyimpan: ${error.message}`, "error");
                 return;
             }
 
@@ -1911,7 +1857,7 @@
             updateFormModeBadge();
             await fetchSavedQA();
             renderSavedQAList();
-            showToast(`Tersimpan ke ${getCategoryLabel(cat)}! Siap input soal berikutnya.`, "success");
+            showToast(`Tersimpan ke ${getCategoryLabel(cat)}!`, "success");
         };
 
         window.loadSavedQA = function(qaId, showNow = false) {
@@ -1924,17 +1870,11 @@
             const cat = normalizeCategory(item.category_type, item.id);
             selectQuestionCategory(cat);
 
-            const qInput = document.getElementById('admin-question-input');
-            const aInput = document.getElementById('admin-answer-input');
-            const uInput = document.getElementById('admin-song-url-input');
-            const sInput = document.getElementById('admin-song-start-sec');
-            const dInput = document.getElementById('admin-song-duration-sec');
-
-            if (qInput) qInput.value = item.question_text;
-            if (aInput) aInput.value = item.answer_text;
-            if (uInput) uInput.value = item.audio_url || '';
-            if (sInput) sInput.value = String(item.audio_start_sec ?? 0);
-            if (dInput) dInput.value = String(item.audio_duration_sec ?? 10);
+            document.getElementById('admin-question-input').value = item.question_text;
+            document.getElementById('admin-answer-input').value = item.answer_text;
+            document.getElementById('admin-song-url-input').value = item.audio_url || '';
+            document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
+            document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
             window.syncSongBadgeFromUrl();
 
             isQuestionInputDirty = false;
@@ -1962,7 +1902,7 @@
 
             if (error) {
                 console.error("Delete QA error:", error);
-                showToast(`Gagal menghapus soal: ${error.message}`, "error");
+                showToast(`Gagal menghapus: ${error.message}`, "error");
                 return;
             }
 
@@ -1973,7 +1913,7 @@
 
             await fetchSavedQA();
             renderSavedQAList();
-            showToast("Soal dihapus dari Supabase.", "info");
+            showToast("Soal dihapus.", "info");
         };
 
         function renderSavedQAList() {
@@ -1998,26 +1938,26 @@
             if (btnAll) {
                 btnAll.innerText = `Semua (${normalizedList.length})`;
                 btnAll.className = savedQAFilter === 'all'
-                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-amber-600 text-white shadow"
-                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white"
+                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
             }
             if (btnLogic) {
-                btnLogic.innerText = `🧠 Logika (${logicCount})`;
+                btnLogic.innerText = `🧠 (${logicCount})`;
                 btnLogic.className = savedQAFilter === 'logic'
-                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-violet-600 text-white shadow"
-                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white"
+                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
             }
             if (btnNonLogic) {
-                btnNonLogic.innerText = `🎭 Non Logika (${nonLogicCount})`;
+                btnNonLogic.innerText = `🎭 (${nonLogicCount})`;
                 btnNonLogic.className = savedQAFilter === 'non_logic'
-                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white shadow"
-                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white"
+                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
             }
             if (btnSong) {
-                btnSong.innerText = `🎵 Tebak Lagu (${songCount})`;
+                btnSong.innerText = `🎵 (${songCount})`;
                 btnSong.className = savedQAFilter === 'song'
-                    ? "py-2 px-2 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white shadow"
-                    : "py-2 px-2 rounded-lg text-[11px] font-black transition text-slate-300 hover:bg-slate-900";
+                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white"
+                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
             }
 
             const filteredList = savedQAFilter === 'all'
@@ -2025,14 +1965,12 @@
                 : normalizedList.filter(x => x.category_type === savedQAFilter);
 
             if (countEl) {
-                countEl.innerText = savedQAFilter === 'all'
-                    ? `${normalizedList.length} soal`
-                    : `${filteredList.length} dari ${normalizedList.length} soal`;
+                countEl.innerText = `${filteredList.length} soal`;
             }
 
             if (filteredList.length === 0) {
                 listEl.innerHTML = `
-                    <div class="text-center py-5 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                    <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
                         Belum ada soal pada kategori ini.
                     </div>
                 `;
@@ -2042,85 +1980,78 @@
             listEl.innerHTML = filteredList.map((item, idx) => {
                 const isSong = item.category_type === 'song';
                 const isNonLogic = item.category_type === 'non_logic';
-                const mediaFormatTag = isSong && item.audio_url
-                    ? (isMp4Media(item.audio_url) ? 'MP4' : 'AUDIO')
-                    : '';
                 const badgeClass = isSong
                     ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
                     : isNonLogic
                         ? "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30"
                         : "bg-violet-500/15 text-violet-300 border-violet-500/30";
 
-                const songControlsHtml = isSong ? `
+                const songRow = isSong ? `
                     <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="playSavedSongOnScreen('${item.id}')"
-                            class="bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white font-black py-2 px-2 rounded-xl text-xs transition shadow text-center">
+                            class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px] transition">
                             ▶️ Putar (${item.audio_duration_sec || 10}d)
                         </button>
                         <button type="button" onclick="resumeSavedSongOnScreen('${item.id}')"
-                            class="bg-emerald-700 hover:bg-emerald-600 active:scale-95 text-white font-black py-2 px-2 rounded-xl text-xs transition shadow text-center">
+                            class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-lg text-[11px] transition">
                             🎬 Lanjut
                         </button>
                         <button type="button" onclick="stopSongOnScreen()"
-                            class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-cyan-200 font-bold py-2 px-2 rounded-xl text-xs border border-slate-700 transition text-center">
+                            class="bg-slate-800 hover:bg-slate-700 text-cyan-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700 transition">
                             ⏹️ Stop
                         </button>
                     </div>
                 ` : '';
 
                 return `
-                <div class="bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-2xl p-3.5 space-y-2.5 transition">
-                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                                SOAL #${idx + 1}
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                #${idx + 1}
                             </span>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black border ${badgeClass}">
+                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${badgeClass}">
                                 ${getCategoryLabel(item.category_type)}
                             </span>
-                            ${isSong ? `<span class="text-[10px] font-mono text-cyan-300 bg-cyan-950/70 border border-cyan-500/30 px-2 py-0.5 rounded-full">${mediaFormatTag ? mediaFormatTag + ' • ' : ''}Mulai ${item.audio_start_sec || 0}d • ${item.audio_duration_sec || 10}d</span>` : ''}
                         </div>
-                        <button type="button" onclick="deleteSavedQA('${item.id}')" title="Hapus soal"
-                            class="text-slate-400 hover:text-red-400 active:scale-95 text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 transition">
+                        <button type="button" onclick="deleteSavedQA('${item.id}')"
+                            class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
                             Hapus
                         </button>
                     </div>
 
-                    <div class="text-sm font-bold text-white leading-snug whitespace-pre-line break-words">
+                    <div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">
                         ${escapeHtml(item.question_text)}
                     </div>
 
-                    <div class="bg-emerald-950/35 border border-emerald-500/25 rounded-xl px-3 py-2.5 space-y-1.5">
-                        <span class="font-bold text-emerald-400 uppercase tracking-wide text-[10px] block">Kotak Jawaban</span>
-                        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                            ${buildTtsBoxesHtml(item.answer_text, 'mini')}
-                        </div>
+                    <div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+                        Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span>
                     </div>
 
-                    ${songControlsHtml}
+                    ${songRow}
 
-                    <div class="grid grid-cols-3 gap-1.5 pt-0.5">
+                    <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" onclick="loadSavedQA('${item.id}', false)"
-                            class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-bold py-2 px-2 rounded-xl text-xs border border-slate-700 transition text-center">
+                            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">
                             ✏️ Edit
                         </button>
                         <button type="button" onclick="loadSavedQA('${item.id}', true)"
-                            class="bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-black py-2 px-2 rounded-xl text-xs transition shadow text-center">
+                            class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">
                             📢 Soal
                         </button>
                         <button type="button" onclick="publishSavedAnswer('${item.id}')"
-                            class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-2 px-2 rounded-xl text-xs transition shadow text-center">
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">
                             ✅ Jawab
                         </button>
                     </div>
 
                     <div class="grid grid-cols-2 gap-1.5">
                         <button type="button" onclick="markWrongAnswer(null, 0)"
-                            class="bg-rose-700 hover:bg-rose-600 active:scale-95 text-white font-black py-2 px-2.5 rounded-xl text-xs transition shadow text-center">
+                            class="bg-rose-700 hover:bg-rose-600 text-white font-black py-1.5 px-2 rounded-lg text-[11px]">
                             ❌ SALAH (Tettod)
                         </button>
                         <button type="button" onclick="markWrongAnswer(null, -50)"
-                            class="bg-red-600 hover:bg-red-500 active:scale-95 text-white font-black py-2 px-2.5 rounded-xl text-xs transition shadow text-center">
+                            class="bg-red-600 hover:bg-red-500 text-white font-black py-1.5 px-2 rounded-lg text-[11px]">
                             ❌ SALAH (-50)
                         </button>
                     </div>
@@ -2148,13 +2079,13 @@
             isQuestionInputDirty = false;
             await emitScreenSound('question');
             updateUI();
-            showToast("Pertanyaan tampil & bersuara di Layar Utama", "success");
+            showToast("Pertanyaan tampil di Layar Utama", "success");
         };
 
         window.publishAnswer = async function(answerText) {
             const cleanAns = String(answerText || '').trim();
             if (!cleanAns) {
-                showToast("Masukkan jawaban yang ingin ditampilkan.", "warning");
+                showToast("Masukkan jawaban terlebih dahulu.", "warning");
                 return;
             }
 
@@ -2167,7 +2098,7 @@
             await emitScreenSound('correct');
             updateUI();
             window.tickCountdownUI();
-            showToast("Jawaban tampil & bersuara di Layar Utama", "success");
+            showToast("Jawaban tampil di Layar Utama", "success");
         };
 
         window.hideAnswerOnScreen = async function() {
@@ -2175,7 +2106,7 @@
             if (!ok) return;
             lastRevealedAnswer = '';
             updateUI();
-            showToast("Jawaban disembunyikan dari Layar Utama", "info");
+            showToast("Jawaban disembunyikan", "info");
         };
 
         window.clearQuestionAndAnswer = async function() {
@@ -2199,7 +2130,7 @@
             renderAdminAnswerPreview();
             updateUI();
             window.tickCountdownUI();
-            showToast("Pertanyaan, lagu, dan jawaban dibersihkan", "info");
+            showToast("Layar dibersihkan", "info");
         };
 
         async function fetchSavedQA() {
@@ -2401,7 +2332,7 @@
 
             if (error) {
                 console.error("Buzz error:", error);
-                showToast(`Gagal mengirim tekanan tombol: ${error.message}`, "error");
+                showToast(`Gagal mengirim: ${error.message}`, "error");
                 return;
             }
 
@@ -2436,7 +2367,7 @@
             await Promise.all([fetchRoom(false), fetchBuzzes()]);
             updateUI();
             window.tickCountdownUI();
-            showToast("Tombol di-reset untuk soal baru!", "success");
+            showToast("Bel di-reset!", "success");
         };
 
         window.toggleLockBuzzer = async function() {
@@ -2474,10 +2405,10 @@
 
             if (delta > 0) {
                 await emitScreenSound('correct');
-                showToast(`+${delta} untuk ${player.name} (Suara di Layar Utama)`, "success");
+                showToast(`+${delta} untuk ${player.name}`, "success");
             } else {
                 await emitScreenSound('tettod', { teamName: player.name, penalty: delta });
-                showToast(`${delta} untuk ${player.name} — Tettod di Layar Utama!`, "warning");
+                showToast(`${delta} untuk ${player.name}`, "warning");
             }
 
             playersList = playersList
@@ -2495,13 +2426,13 @@
 
             if (error) {
                 console.error("Reset all scores error:", error);
-                showToast("Gagal me-reset semua skor.", "error");
+                showToast("Gagal me-reset skor.", "error");
                 return;
             }
 
             await fetchPlayers();
             updateUI();
-            showToast("Semua skor kembali ke 0", "info");
+            showToast("Semua skor di-reset ke 0", "info");
         };
 
         window.removePlayer = async function(targetPlayerId) {
@@ -2611,35 +2542,35 @@
 
             if (buzzesList.length === 0) {
                 buzzListEl.innerHTML = `
-                    <div class="text-center py-8 bg-slate-950/60 rounded-xl text-slate-500 text-sm">
-                        Belum ada peserta yang menekan tombol
+                    <div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                        Belum ada yang menekan tombol
                     </div>
                 `;
             } else {
                 const baseTime = buzzesList[0].timestamp;
                 buzzListEl.innerHTML = buzzesList.map((b, idx) => {
                     const isFirst = idx === 0;
-                    const diff = isFirst ? 'TERCEPAT #1' : `Urutan #${idx + 1} (+${((b.timestamp - baseTime) / 1000).toFixed(2)}d)`;
+                    const diff = isFirst ? '#1 TERCEPAT' : `#${idx + 1} (+${((b.timestamp - baseTime) / 1000).toFixed(2)}d)`;
                     const plusButtons = scoreSteps.map(pts => `
                         <button onclick="updatePlayerScore('${b.id}', ${pts})"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-3 py-2 rounded-xl text-xs sm:text-sm transition shadow">
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-2 rounded-lg text-xs transition">
                             +${pts}
                         </button>
                     `).join('');
 
                     return `
-                        <div class="p-4 rounded-2xl border ${isFirst ? 'bg-amber-500/15 border-amber-500' : 'bg-slate-950 border-slate-800'} flex flex-col gap-3">
-                            <div class="flex items-center justify-between">
+                        <div class="p-3 rounded-xl border ${isFirst ? 'bg-amber-500/15 border-amber-500' : 'bg-slate-950 border-slate-800'} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
                                 <div>
-                                    <div class="text-xs font-bold ${isFirst ? 'text-amber-400' : 'text-slate-400'}">${diff}</div>
-                                    <div class="font-black text-xl text-white">${escapeHtml(b.name)}</div>
+                                    <span class="text-[10px] font-bold ${isFirst ? 'text-amber-400' : 'text-slate-400'} block">${diff}</span>
+                                    <span class="font-black text-base text-white">${escapeHtml(b.name)}</span>
                                 </div>
                                 <button onclick="updatePlayerScore('${b.id}', -50)"
-                                    class="bg-red-600 hover:bg-red-500 text-white font-black px-3.5 py-2 rounded-xl text-xs sm:text-sm transition shadow">
+                                    class="bg-red-600 hover:bg-red-500 text-white font-black px-3 py-1.5 rounded-lg text-xs">
                                     -50
                                 </button>
                             </div>
-                            <div class="flex flex-wrap gap-2">
+                            <div class="flex flex-wrap gap-1.5">
                                 ${plusButtons}
                             </div>
                         </div>
@@ -2648,38 +2579,28 @@
             }
 
             const adminPlayersEl = document.getElementById('admin-players-list');
-            if (playersList.length === 0) {
-                adminPlayersEl.innerHTML = `<div class="text-center py-4 text-slate-500 text-xs">Menunggu peserta masuk...</div>`;
-            } else {
-                adminPlayersEl.innerHTML = playersList.map(p => {
-                    const quickButtons = scoreSteps.map(pts => `
-                        <button onclick="updatePlayerScore('${p.id}', ${pts})"
-                            class="bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white font-bold px-2 py-1 rounded-lg text-xs transition">
-                            +${pts}
-                        </button>
-                    `).join('');
+            const teamRows = TEAM_OPTIONS.map(teamName => {
+                const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
+                return {
+                    id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`,
+                    name: teamName,
+                    score: found?.score ?? 0
+                };
+            });
 
-                    return `
-                        <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div class="flex items-center justify-between sm:justify-start gap-2.5 overflow-hidden">
-                                <span class="font-bold text-sm text-white truncate">${escapeHtml(p.name)}</span>
-                                <span class="font-mono font-black text-sm ${p.score < 0 ? 'text-red-400' : 'text-amber-400'}">${p.score}</span>
-                            </div>
-                            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                                ${quickButtons}
-                                <button onclick="updatePlayerScore('${p.id}', -50)"
-                                    class="bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white font-bold px-2 py-1 rounded-lg text-xs transition">
-                                    -50
-                                </button>
-                                <button onclick="removePlayer('${p.id}')" title="Keluarkan Peserta"
-                                    class="bg-slate-800 hover:bg-red-900/60 text-slate-400 hover:text-red-400 px-2 py-1 rounded-lg text-xs transition">
-                                    ✕
-                                </button>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            }
+            adminPlayersEl.innerHTML = teamRows.map(p => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="font-mono font-black text-sm ${p.score < 0 ? 'text-red-400' : 'text-amber-400'}">${p.score}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="updatePlayerScore('${p.id}', 100)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+100</button>
+                        <button onclick="updatePlayerScore('${p.id}', 200)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+200</button>
+                        <button onclick="updatePlayerScore('${p.id}', -50)" class="bg-slate-800 hover:bg-red-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">-50</button>
+                    </div>
+                </div>
+            `).join('');
         }
 
         function renderPlayerView() {
