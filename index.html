@@ -214,7 +214,7 @@
                 <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
             </div>
 
-            <!-- BANNER PEMUTARAN LAGU / MP4 & LANJUTAN VIDEO -->
+            <!-- BANNER PEMUTARAN LAGU / MP4 & LANJUTAN VIDEO (TERSEMBUNYI SAAT PUTAR LAGU, MUNCUL SAAT LANJUT VIDEO) -->
             <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-5 shadow-2xl space-y-4">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -225,13 +225,13 @@
                             <span class="eq-bar w-1.5 h-5 bg-cyan-300 rounded-full" style="animation-delay:450ms"></span>
                         </div>
                         <div>
-                            <div id="screen-song-mode-label" class="text-xs font-black uppercase tracking-widest text-cyan-300">🎵 Sesi Tebak Lagu Sedang Berjalan</div>
-                            <div id="screen-song-sub-label" class="text-sm sm:text-base text-white font-bold">Dengarkan potongan lagu baik-baik & tekan bel!</div>
+                            <div id="screen-song-mode-label" class="text-xs font-black uppercase tracking-widest text-cyan-300">🎬 Lanjutan Video Lagu Sedang Diputar</div>
+                            <div id="screen-song-sub-label" class="text-sm sm:text-base text-white font-bold">Melanjutkan video lagu di Layar Utama</div>
                         </div>
                     </div>
                     <div class="text-right shrink-0">
                         <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Sisa Waktu</div>
-                        <div id="screen-song-countdown" class="font-mono font-black text-3xl sm:text-4xl text-cyan-300">10d</div>
+                        <div id="screen-song-countdown" class="font-mono font-black text-3xl sm:text-4xl text-cyan-300">20d</div>
                     </div>
                 </div>
 
@@ -350,7 +350,7 @@
                 <!-- PANEL KONTROL LAGU / MP4 TEBAK LAGU -->
                 <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-2xl p-4 space-y-3.5">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-black uppercase tracking-wider text-cyan-300">🎵 Unggah, Putar (10d) & Lanjut Video MP4</span>
+                        <span class="text-xs font-black uppercase tracking-wider text-cyan-300">🎵 Putar Lagu (Tanpa Banner/Video) & Lanjut Video</span>
                         <span id="admin-song-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
                             Belum ada file lagu
                         </span>
@@ -373,15 +373,6 @@
                         <input type="url" id="admin-song-url-input" placeholder="https://.../lagu.mp4"
                             oninput="syncSongBadgeFromUrl()"
                             class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none">
-                    </div>
-
-                    <div class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-xl px-3.5 py-2.5">
-                        <div>
-                            <div class="text-xs font-bold text-white">Tampilkan Visual Video MP4 di Layar Utama</div>
-                            <div class="text-[11px] text-slate-400">Menampilkan video MP4 potongan awal & lanjutannya di Layar Utama</div>
-                        </div>
-                        <input type="checkbox" id="admin-song-show-video" checked
-                            class="w-4 h-4 accent-cyan-500 rounded cursor-pointer">
                     </div>
 
                     <div class="grid grid-cols-3 gap-2.5">
@@ -599,7 +590,6 @@
         let audioUnlocked = false;
         let confettiAnimId = null;
 
-        // State pemutar lagu/MP4 (Layar Utama & Pratinjau Juri)
         let activeMediaElement = null;
         let songStopTimeout = null;
         let songCountdownInterval = null;
@@ -816,7 +806,7 @@
             if (banner) banner.classList.add('hidden');
         }
 
-        function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, showVideo = true, isContinued = false) {
+        function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = true) {
             if (currentRole !== 'screen' || !audioUrl) return;
 
             stopLocalScreenSongPlayback();
@@ -824,6 +814,7 @@
             const safeStart = Math.max(0, Number(startSec) || 0);
             const safeDuration = Math.min(180, Math.max(1, Number(durationSec) || 10));
             const isMp4 = isMp4Media(audioUrl);
+            const shouldShowBannerAndVideo = isContinued ? true : !Boolean(hideBannerOnPlay);
 
             const banner = document.getElementById('screen-song-player-banner');
             const modeLabel = document.getElementById('screen-song-mode-label');
@@ -846,7 +837,7 @@
             if (isMp4 && videoEl) {
                 videoEl.src = audioUrl;
                 videoEl.crossOrigin = "anonymous";
-                if (showVideo) {
+                if (shouldShowBannerAndVideo) {
                     videoEl.classList.remove('hidden');
                 } else {
                     videoEl.classList.add('hidden');
@@ -869,7 +860,13 @@
                 } catch (e) {}
 
                 mediaEl.play().then(() => {
-                    if (banner) banner.classList.remove('hidden');
+                    if (banner) {
+                        if (shouldShowBannerAndVideo) {
+                            banner.classList.remove('hidden');
+                        } else {
+                            banner.classList.add('hidden');
+                        }
+                    }
                     const endAt = Date.now() + safeDuration * 1000;
                     if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
 
@@ -906,7 +903,6 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             if (!audioUrl) {
                 showToast("Unggah file lagu (.mp4 / audio) atau masukkan URL terlebih dahulu.", "warning");
@@ -917,10 +913,10 @@
                 audioUrl,
                 startSec,
                 durationSec,
-                showVideo
+                hideBannerOnPlay: true
             });
 
-            showToast(`🎵 Memutar lagu (${durationSec} detik) di Layar Utama!`, "success");
+            showToast(`🎵 Memutar lagu (${durationSec}d) di Layar Utama (video & banner disembunyikan)`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
@@ -929,7 +925,6 @@
             const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
             const configuredContinueSec = customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10);
             const continueDurationSec = Math.min(180, Math.max(1, configuredContinueSec || 20));
-            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             if (!audioUrl) {
                 showToast("Tidak ada file lagu/MP4 aktif untuk dilanjutkan.", "warning");
@@ -940,11 +935,10 @@
             await emitScreenSound('resume_song', {
                 audioUrl,
                 resumeFromSec,
-                continueDurationSec,
-                showVideo
+                continueDurationSec
             });
 
-            showToast(`🎬 Melanjutkan video lagu dari detik ke-${resumeFromSec} di Layar Utama!`, "success");
+            showToast(`🎬 Menampilkan banner & melanjutkan video dari detik ke-${resumeFromSec}!`, "success");
         };
 
         window.stopSongOnScreen = async function() {
@@ -964,7 +958,6 @@
 
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
-            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             selectQuestionCategory('song');
             const qInput = document.getElementById('admin-question-input');
@@ -994,10 +987,10 @@
                 audioUrl: item.audio_url,
                 startSec,
                 durationSec,
-                showVideo
+                hideBannerOnPlay: true
             });
 
-            showToast(`🎵 Soal tampil & lagu diputar ${durationSec} detik di Layar Utama!`, "success");
+            showToast(`🎵 Soal tampil & lagu diputar ${durationSec}d (banner & video disembunyikan)`, "success");
         };
 
         window.resumeSavedSongOnScreen = async function(qaId) {
@@ -1014,7 +1007,6 @@
             const prevDurationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
             const resumeFromSec = startSec + prevDurationSec;
             const continueDurationSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10) || 20));
-            const showVideo = document.getElementById('admin-song-show-video')?.checked !== false;
 
             selectQuestionCategory('song');
             const qInput = document.getElementById('admin-question-input');
@@ -1043,11 +1035,10 @@
             await emitScreenSound('resume_song', {
                 audioUrl: item.audio_url,
                 resumeFromSec,
-                continueDurationSec,
-                showVideo
+                continueDurationSec
             });
 
-            showToast(`🎬 Jawaban tampil & video dilanjutkan dari detik ke-${resumeFromSec}!`, "success");
+            showToast(`🎬 Jawaban tampil, banner muncul & video lanjut dari detik ke-${resumeFromSec}!`, "success");
         };
 
         window.previewSongLocallyOnAdmin = function() {
@@ -1558,8 +1549,8 @@
                     payload.audioUrl,
                     payload.startSec,
                     payload.durationSec,
-                    payload.showVideo !== false,
-                    false
+                    false,
+                    payload.hideBannerOnPlay !== false
                 );
                 return;
             }
@@ -1569,8 +1560,8 @@
                     payload.audioUrl,
                     payload.resumeFromSec,
                     payload.continueDurationSec,
-                    payload.showVideo !== false,
-                    true
+                    true,
+                    false
                 );
                 return;
             }
