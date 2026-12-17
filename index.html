@@ -334,15 +334,23 @@
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
-                    <div class="flex items-center gap-2 flex-wrap justify-end">
+                    <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                        <button type="button" onclick="stepBankQuestion(-1)"
+                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+                            ⬅️ Prev
+                        </button>
+                        <button type="button" onclick="stepBankQuestion(1)"
+                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+                            Next ➡️
+                        </button>
                         <button type="button" id="btn-toggle-input-form" onclick="toggleQuestionInputForm()"
-                            class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
                             🙈 Sembunyikan Form
                         </button>
-                        <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300">
+                        <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
                             ➕ Baru
                         </button>
-                        <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400">
+                        <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
                             Bersihkan
                         </button>
                     </div>
@@ -422,13 +430,47 @@
                         </div>
                     </div>
 
-                    <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk..."
-                        oninput="renderAdminAnswerPreview()"
-                        class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] font-bold text-slate-400">Pertanyaan</span>
+                            <button type="button" onclick="splitQuestionInput()"
+                                class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 transition">
+                                ✂️ Split Pertanyaan
+                            </button>
+                        </div>
+                        <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk (pisahkan baris atau kalimat untuk di-split)..."
+                            oninput="renderAdminAnswerPreview()"
+                            class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                    </div>
+
+                    <div id="admin-split-bar" class="hidden bg-indigo-950/45 border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="admin-split-counter" class="text-[11px] font-black text-indigo-300">Bagian 1 / 1</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="stepSplitChunk(-1)"
+                                    class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                    ◀️
+                                </button>
+                                <button type="button" onclick="stepSplitChunk(1)"
+                                    class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                    ▶️
+                                </button>
+                                <button type="button" onclick="saveAllSplitChunksToBank()"
+                                    class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
+                                    💾 Simpan Semua
+                                </button>
+                                <button type="button" onclick="clearSplitChunks()"
+                                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 text-[11px] font-bold">
+                                    ✕
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-split-preview-text" class="text-xs text-slate-200 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 break-words"></div>
+                    </div>
 
                     <div class="space-y-1.5">
                         <div class="flex items-center justify-between gap-2">
-                            <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
+                            <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak • 0 klu</span>
                             <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
                                 class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
                                 🔲 Kotak Klu: ON
@@ -461,9 +503,19 @@
                 </div>
 
                 <div id="admin-bank-qa-section" class="pt-2 border-t border-slate-800 space-y-2.5">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal</span>
-                        <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0 soal</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="stepBankQuestion(-1)"
+                                class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                ◀️
+                            </button>
+                            <button type="button" onclick="stepBankQuestion(1)"
+                                class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                ▶️
+                            </button>
+                            <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0 soal</span>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
@@ -549,6 +601,8 @@
         let savedQAFilter = "all";
         let editingSavedQAId = null;
         let isQuestionFormHidden = false;
+        let splitChunks = [];
+        let splitChunkIndex = 0;
         let currentRoom = "";
         let currentRole = "";
         let playerId = "";
@@ -582,6 +636,208 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function computeSplitParts(rawText) {
+            const clean = String(rawText || '').trim();
+            if (!clean) return [];
+
+            if (clean.includes('\n')) {
+                const lines = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
+                if (lines.length > 1) return lines;
+            }
+
+            const sentenceParts = clean
+                .split(/(?<=[.?!;])\s+|\s+—\s+|\s+\|\s+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+            if (sentenceParts.length > 1) return sentenceParts;
+
+            if (clean.length > 75) {
+                const words = clean.split(/\s+/);
+                const groups = [];
+                let current = '';
+                for (const w of words) {
+                    const next = current ? `${current} ${w}` : w;
+                    if (next.length > 65 && current) {
+                        groups.push(current);
+                        current = w;
+                    } else {
+                        current = next;
+                    }
+                }
+                if (current) groups.push(current);
+                if (groups.length > 1) return groups;
+            }
+
+            const words = clean.split(/\s+/);
+            if (words.length >= 4) {
+                const mid = Math.ceil(words.length / 2);
+                return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter(Boolean);
+            }
+
+            return [clean];
+        }
+
+        function renderSplitBar() {
+            const bar = document.getElementById('admin-split-bar');
+            const counter = document.getElementById('admin-split-counter');
+            const preview = document.getElementById('admin-split-preview-text');
+            if (!bar || !counter || !preview) return;
+
+            if (!splitChunks.length) {
+                bar.classList.add('hidden');
+                return;
+            }
+
+            splitChunkIndex = Math.max(0, Math.min(splitChunkIndex, splitChunks.length - 1));
+            bar.classList.remove('hidden');
+            counter.innerText = `Bagian ${splitChunkIndex + 1} / ${splitChunks.length}`;
+            preview.innerText = splitChunks[splitChunkIndex] || '';
+        }
+
+        window.splitQuestionInput = function(sourceText = null, autoPublishFirst = false) {
+            const qInput = document.getElementById('admin-question-input');
+            const textToSplit = sourceText !== null ? String(sourceText) : (qInput?.value || '');
+            const parts = computeSplitParts(textToSplit);
+
+            if (!parts.length) {
+                showToast("Ketik pertanyaan terlebih dahulu sebelum di-split.", "warning");
+                return;
+            }
+
+            if (parts.length === 1) {
+                showToast("Pertanyaan terlalu pendek untuk dipecah menjadi beberapa bagian.", "info");
+            }
+
+            splitChunks = parts;
+            splitChunkIndex = 0;
+            if (qInput) {
+                qInput.value = splitChunks[0];
+                isQuestionInputDirty = false;
+            }
+            renderSplitBar();
+            renderAdminAnswerPreview();
+
+            if (autoPublishFirst) {
+                publishQuestion();
+            } else {
+                showToast(`✂️ Terpecah jadi ${splitChunks.length} bagian. Geser dengan ◀️ / ▶️`, "success");
+            }
+        };
+
+        window.stepSplitChunk = function(delta, publishImmediately = true) {
+            if (!splitChunks.length) return;
+            const nextIdx = (splitChunkIndex + delta + splitChunks.length) % splitChunks.length;
+            splitChunkIndex = nextIdx;
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput) {
+                qInput.value = splitChunks[splitChunkIndex];
+                isQuestionInputDirty = false;
+            }
+            renderSplitBar();
+            renderAdminAnswerPreview();
+            if (publishImmediately) {
+                publishQuestion();
+            }
+        };
+
+        window.clearSplitChunks = function() {
+            splitChunks = [];
+            splitChunkIndex = 0;
+            renderSplitBar();
+        };
+
+        window.saveAllSplitChunksToBank = async function() {
+            if (!splitChunks.length) {
+                showToast("Tidak ada potongan split untuk disimpan.", "warning");
+                return;
+            }
+            const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
+            if (!aText) {
+                showToast("Isi jawaban terlebih dahulu sebelum menyimpan semua potongan.", "warning");
+                return;
+            }
+
+            const cat = selectedQuestionCategory;
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const audioStartSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const audioDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+
+            let savedCount = 0;
+            for (let i = 0; i < splitChunks.length; i++) {
+                const partText = splitChunks[i].trim();
+                if (!partText) continue;
+                const now = Date.now() + i;
+                const recordId = `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 6)}`;
+                const basePayload = {
+                    id: recordId,
+                    room_code: currentRoom || DEFAULT_ROOM_CODE,
+                    question_text: partText,
+                    answer_text: aText,
+                    created_at: now,
+                    updated_at: now
+                };
+                const extendedPayload = {
+                    ...basePayload,
+                    category_type: cat,
+                    audio_url: cat === 'song' && audioUrl ? audioUrl : null,
+                    audio_start_sec: cat === 'song' ? audioStartSec : 0,
+                    audio_duration_sec: cat === 'song' ? audioDurationSec : 10
+                };
+
+                let { error } = await supabase
+                    .from('buzzer_questions')
+                    .upsert(extendedPayload, { onConflict: 'id' });
+
+                if (error && /category_type|audio_url|audio_start_sec|audio_duration_sec|column/i.test(error.message || '')) {
+                    const retry = await supabase
+                        .from('buzzer_questions')
+                        .upsert(basePayload, { onConflict: 'id' });
+                    error = retry.error;
+                }
+
+                if (!error) savedCount++;
+            }
+
+            await fetchSavedQA();
+            renderSavedQAList();
+            showToast(`💾 ${savedCount} potongan soal tersimpan ke Bank Soal!`, "success");
+        };
+
+        function getFilteredBankList() {
+            const normalizedList = savedQAList.map(item => ({
+                ...item,
+                category_type: normalizeCategory(item.category_type, item.id)
+            }));
+            return savedQAFilter === 'all'
+                ? normalizedList
+                : normalizedList.filter(x => x.category_type === savedQAFilter);
+        }
+
+        window.stepBankQuestion = function(delta) {
+            const list = getFilteredBankList();
+            if (!list.length) {
+                showToast("Belum ada soal di Bank Soal untuk digeser.", "warning");
+                return;
+            }
+
+            const currentIdx = editingSavedQAId
+                ? list.findIndex(item => item.id === editingSavedQAId)
+                : -1;
+
+            let nextIdx = 0;
+            if (currentIdx === -1) {
+                nextIdx = delta >= 0 ? 0 : list.length - 1;
+            } else {
+                nextIdx = (currentIdx + delta + list.length) % list.length;
+            }
+
+            const target = list[nextIdx];
+            if (target) {
+                loadSavedQA(target.id, true);
+                showToast(`Soal #${nextIdx + 1} / ${list.length}`, "info");
+            }
+        };
 
         function applyQuestionFormVisibility() {
             const bodyEl = document.getElementById('admin-input-form-body');
@@ -701,6 +957,7 @@
                 applyQuestionFormVisibility();
             }
             editingSavedQAId = null;
+            clearSplitChunks();
             updateFormModeBadge();
             const qInput = document.getElementById('admin-question-input');
             const aInput = document.getElementById('admin-answer-input');
@@ -1873,6 +2130,7 @@
             document.getElementById('btn-enable-audio')?.classList.add('hidden');
             editingSavedQAId = null;
             isQuestionFormHidden = false;
+            clearSplitChunks();
             applyQuestionFormVisibility();
             songClueActive = false;
             resetRandomClueCache();
@@ -2101,6 +2359,7 @@
             listEl.innerHTML = filteredList.map((item, idx) => {
                 const isSong = item.category_type === 'song';
                 const isNonLogic = item.category_type === 'non_logic';
+                const isActive = editingSavedQAId === item.id;
                 const badgeClass = isSong
                     ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
                     : isNonLogic
@@ -2125,7 +2384,7 @@
                 ` : '';
 
                 return `
-                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2">
+                <div class="bg-slate-950 border ${isActive ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
@@ -2242,6 +2501,7 @@
             if (!ok) return;
 
             songClueActive = false;
+            clearSplitChunks();
             resetRandomClueCache();
             await emitScreenSound('stop_song');
             lastQuestionText = '';
@@ -2651,6 +2911,7 @@
             }
 
             applyQuestionFormVisibility();
+            renderSplitBar();
             updateFormModeBadge();
             renderAdminAnswerPreview();
             renderSavedQAList();
@@ -2777,6 +3038,7 @@
         selectTeam(selectedTeam);
         selectQuestionCategory(selectedQuestionCategory);
         applyQuestionFormVisibility();
+        renderSplitBar();
         updateFormModeBadge();
         renderAdminAnswerPreview();
 
