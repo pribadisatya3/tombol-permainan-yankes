@@ -72,7 +72,7 @@
             animation: tts-tile-in 0.25s ease-out backwards;
         }
         .tts-cell-blank {
-            background: linear-gradient(180deg, rgba(14, 116, 144, 0.35) 0%, rgba(15, 23, 42, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.22) 0%, rgba(15, 23, 42, 0.98) 100%);
             color: #7dd3fc;
             border: 2px dashed #38bdf8;
             box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 0 #0f172a;
@@ -244,7 +244,7 @@
 
                 <div id="screen-blank-wrapper" class="hidden pt-1">
                     <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
-                        <span>🔲 Pola Kotak Jawaban (Klu 1-2 Huruf Acak)</span>
+                        <span>🔲 Pola Kotak Jawaban (Klu 1-3 Huruf)</span>
                         <span id="screen-blank-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-mono">0 kotak</span>
                     </div>
                     <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-5 shadow-lg">
@@ -419,7 +419,7 @@
                         <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
                         <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
                             class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                            🔲 Kotak Klu Acak: ON
+                            🔲 Kotak Klu 1-3: ON
                         </button>
                     </div>
                     <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
@@ -530,7 +530,6 @@
         const ADMIN_PASSWORD = "123456789";
         const SESSION_KEY = "lomba_yankes_badung_session_v1";
         const SONG_STORAGE_BUCKET = "tebak-lagu";
-        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
         let selectedTeam = "TIM RUJUKAN";
         let selectedQuestionCategory = "logic";
@@ -569,25 +568,25 @@
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
 
-        function generateRandomLetterOrPair() {
-            const pickTwo = Math.random() < 0.5;
-            const first = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-            if (!pickTwo) return first;
-            const second = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-            return `${first}${second}`;
-        }
-
-        function ensureRandomCluesForBoxes(totalBoxes, keySeed) {
+        function ensureRevealedClueIndices(totalBoxes, keySeed) {
             if (totalBoxes <= 0) {
                 cachedRandomClues = [];
                 clueSeedKey = "";
                 return [];
             }
-            if (keySeed !== clueSeedKey || cachedRandomClues.length < totalBoxes) {
+            if (keySeed !== clueSeedKey) {
                 clueSeedKey = keySeed;
-                cachedRandomClues = Array.from({ length: Math.max(totalBoxes, 30) }, () => generateRandomLetterOrPair());
+                const maxClues = Math.min(3, Math.max(1, totalBoxes));
+                const clueCount = Math.floor(Math.random() * maxClues) + 1;
+
+                const allIndices = Array.from({ length: totalBoxes }, (_, i) => i);
+                for (let i = allIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [allIndices[i], allIndices[j]] = [allIndices[j], allIndices[i]];
+                }
+                cachedRandomClues = allIndices.slice(0, clueCount);
             }
-            return cachedRandomClues.slice(0, totalBoxes);
+            return cachedRandomClues;
         }
 
         function resetRandomClueCache() {
@@ -1084,7 +1083,9 @@
 
             const words = clean.split(/\s+/);
             const totalChars = Array.from(clean.replace(/\s+/g, '')).length;
-            const clues = variant === 'blank' ? ensureRandomCluesForBoxes(totalChars, clueSeed || clean) : [];
+            const revealedIndices = variant === 'blank'
+                ? ensureRevealedClueIndices(totalChars, clueSeed || clean)
+                : [];
             let globalCharIndex = 0;
 
             return words.map(word => {
@@ -1094,19 +1095,26 @@
                     const delayMs = Math.min(idx * 25, 450);
 
                     if (variant === 'blank') {
-                        const clueLabel = clues[idx] || generateRandomLetterOrPair();
-                        const isTwoLetters = clueLabel.length >= 2;
+                        const isClue = revealedIndices.includes(idx);
                         const blankSize = chars.length > 14
-                            ? "w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm"
-                            : (isTwoLetters
-                                ? "w-10 h-11 sm:w-12 sm:h-14 text-sm sm:text-lg tracking-tight"
-                                : "w-9 h-11 sm:w-12 sm:h-14 text-base sm:text-xl");
+                            ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
+                            : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
+
+                        if (isClue) {
+                            return `
+                                <span style="animation-delay:${delayMs}ms"
+                                    class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black uppercase select-none !border-solid !border-sky-400 !text-sky-200 !bg-sky-900/60"
+                                    aria-label="Kotak petunjuk huruf">
+                                    ${escapeHtml(ch)}
+                                </span>
+                            `;
+                        }
 
                         return `
                             <span style="animation-delay:${delayMs}ms"
-                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black uppercase select-none"
-                                aria-label="Kotak petunjuk huruf acak">
-                                ${escapeHtml(clueLabel)}
+                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black select-none"
+                                aria-label="Kotak huruf kosong">
+                                &nbsp;
                             </span>
                         `;
                     }
@@ -1152,10 +1160,10 @@
             showBlankHint = !showBlankHint;
             const btn = document.getElementById('btn-toggle-blank-hint');
             if (btn) {
-                btn.innerText = showBlankHint ? "🔲 Kotak Klu Acak: ON" : "🔲 Kotak Klu Acak: OFF";
+                btn.innerText = showBlankHint ? "🔲 Kotak Klu 1-3: ON" : "🔲 Kotak Klu 1-3: OFF";
             }
             updateUI();
-            showToast(showBlankHint ? "Kotak klu acak aktif" : "Kotak klu acak nonaktif", "info");
+            showToast(showBlankHint ? "Kotak klu 1-3 aktif" : "Kotak klu 1-3 nonaktif", "info");
         };
 
         window.renderAdminAnswerPreview = function() {
@@ -1511,7 +1519,7 @@
             if (payload.soundType === 'play_song') {
                 songClueActive = true;
                 clueSeedKey = `song_${stamp}`;
-                cachedRandomClues = Array.from({ length: 40 }, () => generateRandomLetterOrPair());
+                cachedRandomClues = [];
                 updateUI();
                 startScreenMediaSession(
                     payload.audioUrl,
