@@ -85,12 +85,6 @@
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 5px 0 #047857, 0 0 18px rgba(16, 185, 129, 0.35);
             animation: tts-tile-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
         }
-        .tts-cell-mini {
-            background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
-            color: #064e3b;
-            border: 1.5px solid #10b981;
-            box-shadow: 0 2px 0 #047857;
-        }
         .buzzer-btn {
             transition: all 0.08s ease;
             box-shadow: 0 16px 0 #991b1b, 0 22px 30px rgba(0, 0, 0, 0.6);
@@ -283,7 +277,6 @@
 
         <!-- VIEW 3: PANEL PANITIA / JURI (SIMPEL UNTUK HP) -->
         <section id="view-admin" class="hidden w-full max-w-xl flex-col gap-3.5">
-            <!-- 1. KONTROL BEL & SKOR CEPAT (PALING ATAS DI HP) -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex gap-2">
                     <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-3 px-4 rounded-xl shadow transition text-sm flex items-center justify-center gap-1.5">
@@ -304,7 +297,6 @@
                 </div>
             </div>
 
-            <!-- 2. TIMER RINGKAS -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Timer</span>
@@ -332,7 +324,6 @@
                 </div>
             </div>
 
-            <!-- 3. INPUT SOAL, TEBAK LAGU & JAWABAN RINGKAS -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex items-center justify-between gap-2">
                     <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
@@ -361,7 +352,6 @@
                     </button>
                 </div>
 
-                <!-- PANEL TEBAK LAGU RINGKAS -->
                 <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🎵 File & Durasi Lagu</span>
@@ -436,7 +426,6 @@
                         oninput="renderAdminAnswerPreview()"
                         onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
                         class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
-                    <div id="admin-answer-preview-boxes" class="hidden"></div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
@@ -458,7 +447,6 @@
                     </button>
                 </div>
 
-                <!-- 4. BANK SOAL TERSIMPAN RINGKAS -->
                 <div class="pt-3 border-t border-slate-800 space-y-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal</span>
@@ -492,7 +480,6 @@
                 </div>
             </div>
 
-            <!-- 5. SKOR PESERTA RINGKAS -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Tim</span>
@@ -1068,14 +1055,6 @@
                     const idx = globalCharIndex++;
                     const delayMs = Math.min(idx * 25, 450);
 
-                    if (variant === 'mini') {
-                        return `
-                            <span class="tts-cell-mini inline-flex items-center justify-center w-6 h-7 rounded font-black text-xs uppercase select-none">
-                                ${escapeHtml(ch)}
-                            </span>
-                        `;
-                    }
-
                     if (variant === 'blank') {
                         const blankSize = chars.length > 14
                             ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
@@ -1454,9 +1433,6 @@
                     }).toDestination();
                     endSynth.triggerAttackRelease("G3", "0.25", now);
                     endSynth.triggerAttackRelease("D3", "0.4", now + 0.22);
-                } else if (type === 'wrong') {
-                    const membrane = new Tone.MembraneSynth().toDestination();
-                    membrane.triggerAttackRelease("G1", "0.35");
                 } else if (type === 'reset') {
                     const synth = new Tone.Synth().toDestination();
                     synth.triggerAttackRelease("A4", "0.08");
@@ -2433,18 +2409,6 @@
             await fetchPlayers();
             updateUI();
             showToast("Semua skor di-reset ke 0", "info");
-        };
-
-        window.removePlayer = async function(targetPlayerId) {
-            await supabase.from('buzzer_buzzes').delete().eq('id', targetPlayerId);
-            const { error } = await supabase.from('buzzer_players').delete().eq('id', targetPlayerId);
-            if (error) {
-                console.error("Remove player error:", error);
-                showToast("Gagal mengeluarkan peserta.", "error");
-                return;
-            }
-            await Promise.all([fetchPlayers(), fetchBuzzes()]);
-            updateUI();
         };
 
         function updateUI() {
