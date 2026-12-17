@@ -72,8 +72,8 @@
             animation: tts-tile-in 0.25s ease-out backwards;
         }
         .tts-cell-blank {
-            background: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.98) 100%);
-            color: transparent;
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.35) 0%, rgba(15, 23, 42, 0.98) 100%);
+            color: #7dd3fc;
             border: 2px dashed #38bdf8;
             box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 0 #0f172a;
             animation: tts-tile-in 0.22s ease-out backwards;
@@ -244,7 +244,7 @@
 
                 <div id="screen-blank-wrapper" class="hidden pt-1">
                     <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
-                        <span>🔲 Pola Kotak Jawaban</span>
+                        <span>🔲 Pola Kotak Jawaban (Klu 1-2 Huruf Acak)</span>
                         <span id="screen-blank-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-mono">0 kotak</span>
                     </div>
                     <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-5 shadow-lg">
@@ -419,7 +419,7 @@
                         <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak</span>
                         <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
                             class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                            🔲 Kotak Kosong: ON
+                            🔲 Kotak Klu Acak: ON
                         </button>
                     </div>
                     <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
@@ -530,6 +530,7 @@
         const ADMIN_PASSWORD = "123456789";
         const SESSION_KEY = "lomba_yankes_badung_session_v1";
         const SONG_STORAGE_BUCKET = "tebak-lagu";
+        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
         let selectedTeam = "TIM RUJUKAN";
         let selectedQuestionCategory = "logic";
@@ -556,6 +557,9 @@
         let isSavingQA = false;
         let isQuestionInputDirty = false;
         let showBlankHint = true;
+        let songClueActive = false;
+        let clueSeedKey = "";
+        let cachedRandomClues = [];
         let audioUnlocked = false;
         let confettiAnimId = null;
 
@@ -564,6 +568,32 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function generateRandomLetterOrPair() {
+            const pickTwo = Math.random() < 0.5;
+            const first = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            if (!pickTwo) return first;
+            const second = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            return `${first}${second}`;
+        }
+
+        function ensureRandomCluesForBoxes(totalBoxes, keySeed) {
+            if (totalBoxes <= 0) {
+                cachedRandomClues = [];
+                clueSeedKey = "";
+                return [];
+            }
+            if (keySeed !== clueSeedKey || cachedRandomClues.length < totalBoxes) {
+                clueSeedKey = keySeed;
+                cachedRandomClues = Array.from({ length: Math.max(totalBoxes, 30) }, () => generateRandomLetterOrPair());
+            }
+            return cachedRandomClues.slice(0, totalBoxes);
+        }
+
+        function resetRandomClueCache() {
+            clueSeedKey = "";
+            cachedRandomClues = [];
+        }
 
         function isMp4Media(url, file = null) {
             if (file) {
@@ -858,16 +888,19 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const answerText = (document.getElementById('admin-answer-input')?.value || '').trim();
 
             if (!audioUrl) {
                 showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning");
                 return;
             }
 
+            resetRandomClueCache();
             await emitScreenSound('play_song', {
                 audioUrl,
                 startSec,
                 durationSec,
+                answerText,
                 hideBannerOnPlay: true
             });
 
@@ -923,6 +956,7 @@
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
 
+            resetRandomClueCache();
             await updateRoomColumns({
                 question_text: item.question_text,
                 revealed_answer: ''
@@ -936,6 +970,7 @@
                 audioUrl: item.audio_url,
                 startSec,
                 durationSec,
+                answerText: item.answer_text || '',
                 hideBannerOnPlay: true
             });
 
@@ -966,6 +1001,7 @@
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
 
+            songClueActive = false;
             await updateRoomColumns({
                 question_text: item.question_text,
                 revealed_answer: item.answer_text
@@ -1042,11 +1078,13 @@
             return '';
         }
 
-        function buildTtsBoxesHtml(text, variant = 'answer') {
+        function buildTtsBoxesHtml(text, variant = 'answer', clueSeed = '') {
             const clean = String(text || '').trim();
             if (!clean) return '';
 
             const words = clean.split(/\s+/);
+            const totalChars = Array.from(clean.replace(/\s+/g, '')).length;
+            const clues = variant === 'blank' ? ensureRandomCluesForBoxes(totalChars, clueSeed || clean) : [];
             let globalCharIndex = 0;
 
             return words.map(word => {
@@ -1056,15 +1094,19 @@
                     const delayMs = Math.min(idx * 25, 450);
 
                     if (variant === 'blank') {
+                        const clueLabel = clues[idx] || generateRandomLetterOrPair();
+                        const isTwoLetters = clueLabel.length >= 2;
                         const blankSize = chars.length > 14
-                            ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
-                            : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
+                            ? "w-9 h-9 sm:w-10 sm:h-10 text-xs sm:text-sm"
+                            : (isTwoLetters
+                                ? "w-10 h-11 sm:w-12 sm:h-14 text-sm sm:text-lg tracking-tight"
+                                : "w-9 h-11 sm:w-12 sm:h-14 text-base sm:text-xl");
 
                         return `
                             <span style="animation-delay:${delayMs}ms"
-                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black select-none"
-                                aria-label="Kotak huruf kosong">
-                                &nbsp;
+                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black uppercase select-none"
+                                aria-label="Kotak petunjuk huruf acak">
+                                ${escapeHtml(clueLabel)}
                             </span>
                         `;
                     }
@@ -1110,10 +1152,10 @@
             showBlankHint = !showBlankHint;
             const btn = document.getElementById('btn-toggle-blank-hint');
             if (btn) {
-                btn.innerText = showBlankHint ? "🔲 Kotak Kosong: ON" : "🔲 Kotak Kosong: OFF";
+                btn.innerText = showBlankHint ? "🔲 Kotak Klu Acak: ON" : "🔲 Kotak Klu Acak: OFF";
             }
             updateUI();
-            showToast(showBlankHint ? "Kotak kosong aktif" : "Kotak kosong nonaktif", "info");
+            showToast(showBlankHint ? "Kotak klu acak aktif" : "Kotak klu acak nonaktif", "info");
         };
 
         window.renderAdminAnswerPreview = function() {
@@ -1467,6 +1509,10 @@
             if (currentRole !== 'screen') return;
 
             if (payload.soundType === 'play_song') {
+                songClueActive = true;
+                clueSeedKey = `song_${stamp}`;
+                cachedRandomClues = Array.from({ length: 40 }, () => generateRandomLetterOrPair());
+                updateUI();
                 startScreenMediaSession(
                     payload.audioUrl,
                     payload.startSec,
@@ -1478,6 +1524,8 @@
             }
 
             if (payload.soundType === 'resume_song') {
+                songClueActive = false;
+                updateUI();
                 startScreenMediaSession(
                     payload.audioUrl,
                     payload.resumeFromSec,
@@ -1489,13 +1537,17 @@
             }
 
             if (payload.soundType === 'stop_song') {
+                songClueActive = false;
                 stopLocalScreenSongPlayback();
+                updateUI();
                 return;
             }
 
             playSound(payload.soundType);
 
             if (payload.soundType === 'correct') {
+                songClueActive = false;
+                updateUI();
                 triggerAnswerVisualEffect();
             } else if (payload.soundType === 'tettod') {
                 const msg = payload.teamName
@@ -1503,7 +1555,10 @@
                     : "❌ SALAH — Tettod!";
                 showToast(msg, "error");
             } else if (payload.soundType === 'reset') {
+                songClueActive = false;
+                resetRandomClueCache();
                 stopLocalScreenSongPlayback();
+                updateUI();
             }
         }
 
@@ -1736,6 +1791,8 @@
             document.getElementById('btn-leave').classList.add('hidden');
             document.getElementById('btn-enable-audio')?.classList.add('hidden');
             editingSavedQAId = null;
+            songClueActive = false;
+            resetRandomClueCache();
             lastWinnerId = null;
             lastQuestionText = null;
             lastRevealedAnswer = null;
@@ -2044,6 +2101,7 @@
                 return;
             }
 
+            resetRandomClueCache();
             const ok = await updateRoomColumns({
                 question_text: qText,
                 revealed_answer: ''
@@ -2065,6 +2123,7 @@
                 return;
             }
 
+            songClueActive = false;
             const ok = await updateRoomColumns({ revealed_answer: cleanAns, timer_ends_at: null });
             if (!ok) return;
 
@@ -2093,6 +2152,8 @@
             });
             if (!ok) return;
 
+            songClueActive = false;
+            resetRandomClueCache();
             await emitScreenSound('stop_song');
             lastQuestionText = '';
             lastRevealedAnswer = '';
@@ -2140,6 +2201,7 @@
                         playSound('question');
                     }
                     if (answerJustAppeared) {
+                        songClueActive = false;
                         playSound('correct');
                     }
                 }
@@ -2333,6 +2395,8 @@
                 return;
             }
 
+            songClueActive = false;
+            resetRandomClueCache();
             roomData.revealed_answer = '';
             roomData.timer_ends_at = null;
             lastWinnerId = null;
@@ -2437,13 +2501,14 @@
             const ansText = (roomData.revealed_answer || '').trim();
             const targetBlankAns = getActiveTargetAnswerForBlank();
 
-            if (!ansText && showBlankHint && targetBlankAns) {
-                const boxCount = Array.from(targetBlankAns.replace(/\s+/g, '')).length;
+            if (!ansText && (songClueActive || (showBlankHint && targetBlankAns))) {
+                const templateForShape = targetBlankAns || "TEBAK JUDUL LAGU";
+                const boxCount = Array.from(templateForShape.replace(/\s+/g, '')).length;
                 blankWrapper.classList.remove('hidden');
                 if (blankCountBadge) {
                     blankCountBadge.innerText = `${boxCount} kotak`;
                 }
-                blankTtsGrid.innerHTML = buildTtsBoxesHtml(targetBlankAns, 'blank');
+                blankTtsGrid.innerHTML = buildTtsBoxesHtml(templateForShape, 'blank', clueSeedKey || templateForShape);
             } else {
                 blankWrapper.classList.add('hidden');
                 blankTtsGrid.innerHTML = '';
