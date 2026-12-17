@@ -622,6 +622,8 @@
         let lastHandledSoundStamp = 0;
         let isSubmittingBuzz = false;
         let isSavingQA = false;
+        let isReorderingQA = false;
+        let supportsSortOrderColumn = true;
         let isQuestionInputDirty = false;
         let showBlankHint = true;
         let songClueActive = false;
@@ -636,6 +638,82 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function sortSavedQARecords(rows) {
+            return [...(rows || [])].sort((a, b) => {
+                const aOrder = Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : null;
+                const bOrder = Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null;
+                if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
+                    return aOrder - bOrder;
+                }
+                if (aOrder !== null && bOrder === null) return -1;
+                if (aOrder === null && bOrder !== null) return 1;
+                return (Number(b.created_at) || 0) - (Number(a.created_at) || 0);
+            });
+        }
+
+        window.moveSavedQA = async function(qaId, direction) {
+            if (isReorderingQA) return;
+            const orderedAll = sortSavedQARecords(savedQAList);
+            const scopeList = savedQAFilter === 'all'
+                ? orderedAll
+                : orderedAll.filter(x => normalizeCategory(x.category_type, x.id) === savedQAFilter);
+
+            const currentPos = scopeList.findIndex(x => x.id === qaId);
+            if (currentPos === -1) return;
+
+            const targetPos = currentPos + direction;
+            if (targetPos < 0 || targetPos >= scopeList.length) {
+                showToast(direction < 0 ? "Sudah di posisi paling atas." : "Sudah di posisi paling bawah.", "info");
+                return;
+            }
+
+            const movedItem = scopeList[currentPos];
+            const swapItem = scopeList[targetPos];
+
+            const nextScope = [...scopeList];
+            nextScope[currentPos] = swapItem;
+            nextScope[targetPos] = movedItem;
+
+            const scopeIds = new Set(nextScope.map(x => x.id));
+            let scopeIdx = 0;
+            const merged = orderedAll.map(item => {
+                if (scopeIds.has(item.id)) {
+                    const replacement = nextScope[scopeIdx++];
+                    return { ...replacement, sort_order: scopeIdx };
+                }
+                return item;
+            }).map((item, idx) => ({
+                ...item,
+                sort_order: Number.isFinite(Number(item.sort_order)) ? Number(item.sort_order) : (idx + 1) * 10
+            }));
+
+            isReorderingQA = true;
+            savedQAList = sortSavedQARecords(merged);
+            renderSavedQAList();
+
+            if (supportsSortOrderColumn) {
+                const updates = savedQAList.map((item, idx) => ({
+                    id: item.id,
+                    sort_order: idx + 1
+                }));
+
+                for (const u of updates) {
+                    const { error } = await supabase
+                        .from('buzzer_questions')
+                        .update({ sort_order: u.sort_order })
+                        .eq('id', u.id);
+
+                    if (error && /sort_order|column/i.test(error.message || '')) {
+                        supportsSortOrderColumn = false;
+                        break;
+                    }
+                }
+            }
+
+            isReorderingQA = false;
+            showToast(direction < 0 ? `⬆️ Soal digeser ke #${targetPos + 1}` : `⬇️ Soal digeser ke #${targetPos + 1}`, "success");
+        };
 
         function computeSplitParts(rawText) {
             const clean = String(rawText || '').trim();
@@ -805,7 +883,7 @@
         };
 
         function getFilteredBankList() {
-            const normalizedList = savedQAList.map(item => ({
+            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({
                 ...item,
                 category_type: normalizeCategory(item.category_type, item.id)
             }));
@@ -1248,8 +1326,44 @@
         };
 
         window.stopSongOnScreen = async function() {
+            if (adminPreviewTimeout) {
+                clearTimeout(adminPreviewTimeout);
+                adminPreviewTimeout = null;
+            }
+            if (adminPreviewMedia) {
+                try {
+                    adminPreviewMedia.pause();
+                } catch (e) {}
+                adminPreviewMedia = null;
+            }
+
+            if (currentRoom) {
+                await supabase
+                    .from('buzzer_buzzes')
+                    .delete()
+                    .eq('room_code', currentRoom);
+
+                await updateRoomColumns({
+                    status: 'open',
+                    question_text: '',
+                    revealed_answer: '',
+                    timer_ends_at: null
+                });
+            }
+
+            songClueActive = false;
+            resetRandomClueCache();
+            buzzesList = [];
+            lastWinnerId = null;
+            lastQuestionText = '';
+            lastRevealedAnswer = '';
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
             await emitScreenSound('stop_song');
-            showToast("⏹️ Lagu dihentikan", "info");
+            updateUI();
+            window.tickCountdownUI();
+            showToast("⏹️ Stop: Layar Utama dikosongkan", "info");
         };
 
         window.playSavedSongOnScreen = async function(qaId) {
@@ -1875,8 +1989,19 @@
             if (payload.soundType === 'stop_song') {
                 songClueActive = false;
                 songClueAnswerText = "";
+                roomData.question_text = '';
+                roomData.revealed_answer = '';
+                roomData.timer_ends_at = null;
+                roomData.status = 'open';
+                buzzesList = [];
+                lastWinnerId = null;
+                lastQuestionText = '';
+                lastRevealedAnswer = '';
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
                 stopLocalScreenSongPlayback();
                 updateUI();
+                window.tickCountdownUI();
                 return;
             }
 
@@ -2300,7 +2425,7 @@
             const countEl = document.getElementById('saved-qa-count');
             if (!listEl) return;
 
-            const normalizedList = savedQAList.map(item => ({
+            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({
                 ...item,
                 category_type: normalizeCategory(item.category_type, item.id)
             }));
@@ -2360,6 +2485,8 @@
                 const isSong = item.category_type === 'song';
                 const isNonLogic = item.category_type === 'non_logic';
                 const isActive = editingSavedQAId === item.id;
+                const isFirst = idx === 0;
+                const isLast = idx === filteredList.length - 1;
                 const badgeClass = isSong
                     ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
                     : isNonLogic
@@ -2394,10 +2521,22 @@
                                 ${getCategoryLabel(item.category_type)}
                             </span>
                         </div>
-                        <button type="button" onclick="deleteSavedQA('${item.id}')"
-                            class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
-                            Hapus
-                        </button>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="moveSavedQA('${item.id}', -1)" ${isFirst ? 'disabled' : ''}
+                                title="Geser ke atas"
+                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700 transition">
+                                ⬆️
+                            </button>
+                            <button type="button" onclick="moveSavedQA('${item.id}', 1)" ${isLast ? 'disabled' : ''}
+                                title="Geser ke bawah"
+                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700 transition">
+                                ⬇️
+                            </button>
+                            <button type="button" onclick="deleteSavedQA('${item.id}')"
+                                class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                                Hapus
+                            </button>
+                        </div>
                     </div>
 
                     <div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">
@@ -2520,7 +2659,7 @@
         };
 
         async function fetchSavedQA() {
-            if (!currentRoom) return;
+            if (!currentRoom || isReorderingQA) return;
             const { data, error } = await supabase
                 .from('buzzer_questions')
                 .select('*')
@@ -2528,7 +2667,7 @@
                 .order('created_at', { ascending: false });
 
             if (!error && data) {
-                savedQAList = data;
+                savedQAList = sortSavedQARecords(data);
             }
         }
 
@@ -2636,7 +2775,7 @@
             pollTimer = setInterval(async () => {
                 if (!currentRoom) return;
                 const tasks = [fetchRoom(false), fetchPlayers(), fetchBuzzes()];
-                if (currentRole === 'admin') tasks.push(fetchSavedQA());
+                if (currentRole === 'admin' && !isReorderingQA) tasks.push(fetchSavedQA());
                 await Promise.all(tasks);
                 updateUI();
             }, 2500);
@@ -2690,8 +2829,10 @@
                     'postgres_changes',
                     { event: '*', schema: 'public', table: 'buzzer_questions', filter: `room_code=eq.${currentRoom}` },
                     async () => {
-                        await fetchSavedQA();
-                        updateUI();
+                        if (!isReorderingQA) {
+                            await fetchSavedQA();
+                            updateUI();
+                        }
                     }
                 )
                 .subscribe((status) => {
