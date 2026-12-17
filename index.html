@@ -629,7 +629,7 @@
 
                 let clueCount = 1;
                 if (totalBoxes > 10) {
-                    clueCount = 3;
+                    clueCount = 4;
                 } else if (totalBoxes > 5) {
                     clueCount = 2;
                 } else {
@@ -1240,7 +1240,8 @@
 
             const val = input.value.trim();
             const letterCount = Array.from(val.replace(/\s+/g, '')).length;
-            countEl.innerText = `${letterCount} kotak`;
+            const clueCount = letterCount === 0 ? 0 : (letterCount > 10 ? 4 : (letterCount > 5 ? 2 : 1));
+            countEl.innerText = `${letterCount} kotak • ${clueCount} klu`;
         };
 
         function formatSecondsMMSS(totalSec) {
@@ -2593,9 +2594,10 @@
             if (!ansText && (songClueActive || (showBlankHint && targetBlankAns))) {
                 const templateForShape = targetBlankAns || "TEBAK JUDUL LAGU";
                 const boxCount = Array.from(templateForShape.replace(/\s+/g, '')).length;
+                const clueCount = boxCount === 0 ? 0 : (boxCount > 10 ? 4 : (boxCount > 5 ? 2 : 1));
                 blankWrapper.classList.remove('hidden');
                 if (blankCountBadge) {
-                    blankCountBadge.innerText = `${boxCount} kotak`;
+                    blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu`;
                 }
                 blankTtsGrid.innerHTML = buildTtsBoxesHtml(templateForShape, 'blank', clueSeedKey || templateForShape);
             } else {
