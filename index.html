@@ -29,7 +29,6 @@
             border: 1px solid rgba(251, 191, 36, 0.35);
             box-shadow: 0 18px 40px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(254, 240, 138, 0.12);
         }
-        /* Penyesuaian saat mode Layar Penuh aktif (TV / Layar Utama) */
         :fullscreen,
         :-webkit-full-screen {
             background:
@@ -382,7 +381,7 @@
             </div>
         </section>
 
-        <!-- VIEW 3: PANEL PANITIA / JURI (SIMPEL UNTUK HP) -->
+        <!-- VIEW 3: PANEL PANITIA / JURI (INPUT SOAL & BANK SOAL TERPISAH) -->
         <section id="view-admin" class="hidden w-full max-w-xl flex-col gap-3.5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex gap-2">
@@ -431,32 +430,99 @@
                 </div>
             </div>
 
+            <!-- MENU TERPISAH: TAB INPUT SOAL vs BANK SOAL -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
-                    <div class="flex items-center gap-1.5 flex-wrap justify-end">
-                        <button type="button" onclick="stepBankQuestion(-1)"
-                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
-                            ⬅️ Prev
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                    <button type="button" id="tab-admin-bank" onclick="switchAdminMenuTab('bank')"
+                        class="py-2.5 px-3 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5">
+                        <span>📚</span>
+                        <span>Bank Soal</span>
+                        <span id="tab-bank-count" class="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono">0</span>
+                    </button>
+                    <button type="button" id="tab-admin-input" onclick="switchAdminMenuTab('input')"
+                        class="py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
+                        <span>📝</span>
+                        <span id="tab-input-label">Input Soal</span>
+                    </button>
+                </div>
+
+                <!-- HALAMAN 1: BANK SOAL (SIMPEL & FOKUS SAAT JURI MENEKAN SOAL/JAWABAN) -->
+                <div id="admin-panel-bank" class="space-y-2.5">
+                    <!-- Strip Fokus Soal & Jawaban Aktif -->
+                    <div id="admin-active-focus-bar" class="bg-slate-950 border border-sky-500/35 rounded-xl p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="stepBankQuestion(-1)"
+                                    class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                    ◀️
+                                </button>
+                                <button type="button" onclick="stepBankQuestion(1)"
+                                    class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                    ▶️
+                                </button>
+                            </div>
+                        </div>
+                        <div id="admin-active-q-preview" class="text-xs font-bold text-white leading-snug line-clamp-2">
+                            Belum ada soal tayang.
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+                            <div id="admin-active-a-preview" class="text-[11px] font-mono font-bold text-emerald-300 truncate">
+                                Jawaban: -
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
+                                    class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-1 rounded-lg text-[11px]">
+                                    ✅ Jawab
+                                </button>
+                                <button type="button" onclick="hideAnswerOnScreen()"
+                                    class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-2 py-1 rounded-lg text-[11px] border border-slate-700">
+                                    🙈 Tutup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+                        <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
+                            Semua (0)
                         </button>
-                        <button type="button" onclick="stepBankQuestion(1)"
-                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
-                            Next ➡️
+                        <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🧠 (0)
                         </button>
-                        <button type="button" id="btn-toggle-input-form" onclick="toggleQuestionInputForm()"
-                            class="text-[11px] font-bold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
-                            🙈 Sembunyikan Form
+                        <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🎭 (0)
                         </button>
-                        <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
-                            ➕ Baru
+                        <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
+                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                            🎵 (0)
                         </button>
-                        <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
-                            Bersihkan
-                        </button>
+                    </div>
+
+                    <div id="admin-saved-qa-list" class="space-y-2 max-h-[540px] overflow-y-auto">
+                        <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                            Belum ada soal tersimpan.
+                        </div>
                     </div>
                 </div>
 
-                <div id="admin-input-form-body" class="space-y-3">
+                <!-- HALAMAN 2: INPUT / EDIT SOAL -->
+                <div id="admin-panel-input" class="hidden space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
+                                ➕ Baru
+                            </button>
+                            <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
+                                Bersihkan
+                            </button>
+                        </div>
+                    </div>
+
                     <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
                             class="py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
@@ -601,48 +667,6 @@
                         </button>
                     </div>
                 </div>
-
-                <div id="admin-bank-qa-section" class="pt-2 border-t border-slate-800 space-y-2.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">📚 Bank Soal</span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="stepBankQuestion(-1)"
-                                class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                ◀️
-                            </button>
-                            <button type="button" onclick="stepBankQuestion(1)"
-                                class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                ▶️
-                            </button>
-                            <span id="saved-qa-count" class="text-[11px] font-bold bg-slate-950 border border-slate-800 text-slate-300 px-2 py-0.5 rounded-full">0 soal</span>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-                        <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
-                            Semua (0)
-                        </button>
-                        <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🧠 (0)
-                        </button>
-                        <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🎭 (0)
-                        </button>
-                        <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🎵 (0)
-                        </button>
-                    </div>
-
-                    <div id="admin-saved-qa-list" class="space-y-2 max-h-[480px] overflow-y-auto">
-                        <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                            Belum ada soal tersimpan.
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
@@ -699,8 +723,8 @@
         let selectedTeam = "TIM RUJUKAN";
         let selectedQuestionCategory = "logic";
         let savedQAFilter = "all";
+        let activeAdminTab = "bank"; // 'bank' | 'input'
         let editingSavedQAId = null;
-        let isQuestionFormHidden = false;
         let splitChunks = [];
         let splitChunkIndex = 0;
         let currentRoom = "";
@@ -738,6 +762,57 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        window.switchAdminMenuTab = function(tabName) {
+            activeAdminTab = tabName === 'input' ? 'input' : 'bank';
+            const panelBank = document.getElementById('admin-panel-bank');
+            const panelInput = document.getElementById('admin-panel-input');
+            const tabBank = document.getElementById('tab-admin-bank');
+            const tabInput = document.getElementById('tab-admin-input');
+
+            if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
+            if (panelInput) panelInput.classList.toggle('hidden', activeAdminTab !== 'input');
+
+            if (tabBank) {
+                tabBank.className = activeAdminTab === 'bank'
+                    ? "py-2.5 px-3 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+            }
+            if (tabInput) {
+                tabInput.className = activeAdminTab === 'input'
+                    ? "py-2.5 px-3 rounded-lg text-xs font-black transition bg-sky-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+            }
+            updateFormModeBadge();
+        };
+
+        function updateActiveFocusStrip() {
+            const qPrev = document.getElementById('admin-active-q-preview');
+            const aPrev = document.getElementById('admin-active-a-preview');
+            const tabCount = document.getElementById('tab-bank-count');
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const liveAns = (roomData.revealed_answer || '').trim();
+            const liveQ = (roomData.question_text || '').trim();
+
+            if (qPrev) {
+                qPrev.innerText = liveQ || 'Belum ada soal tayang.';
+            }
+            if (aPrev) {
+                if (liveAns) {
+                    aPrev.innerText = `Tayang: ${liveAns.toUpperCase()}`;
+                    aPrev.className = "text-[11px] font-mono font-black text-emerald-300 truncate";
+                } else if (draftAns) {
+                    aPrev.innerText = `Siap: ${draftAns.toUpperCase()}`;
+                    aPrev.className = "text-[11px] font-mono font-bold text-amber-300 truncate";
+                } else {
+                    aPrev.innerText = "Jawaban: -";
+                    aPrev.className = "text-[11px] font-mono font-bold text-slate-400 truncate";
+                }
+            }
+            if (tabCount) {
+                tabCount.innerText = String(savedQAList.length);
+            }
+        }
 
         function setScreenSongStateClass(active) {
             const viewScreen = document.getElementById('view-screen');
@@ -990,6 +1065,7 @@
 
             await fetchSavedQA();
             renderSavedQAList();
+            switchAdminMenuTab('bank');
             showToast(`💾 ${savedCount} potongan soal tersimpan ke Bank Soal!`, "success");
         };
 
@@ -1023,44 +1099,9 @@
 
             const target = list[nextIdx];
             if (target) {
-                loadSavedQA(target.id, true);
+                loadSavedQA(target.id, true, false);
                 showToast(`Soal #${nextIdx + 1} / ${list.length}`, "info");
             }
-        };
-
-        function applyQuestionFormVisibility() {
-            const bodyEl = document.getElementById('admin-input-form-body');
-            const bankSection = document.getElementById('admin-bank-qa-section');
-            const toggleBtn = document.getElementById('btn-toggle-input-form');
-
-            if (bodyEl) {
-                if (isQuestionFormHidden) {
-                    bodyEl.classList.add('hidden');
-                } else {
-                    bodyEl.classList.remove('hidden');
-                }
-            }
-
-            if (bankSection) {
-                if (isQuestionFormHidden) {
-                    bankSection.classList.remove('pt-2', 'border-t', 'border-slate-800');
-                } else {
-                    bankSection.classList.add('pt-2', 'border-t', 'border-slate-800');
-                }
-            }
-
-            if (toggleBtn) {
-                toggleBtn.innerText = isQuestionFormHidden ? "📝 Tampilkan Form" : "🙈 Sembunyikan Form";
-                toggleBtn.className = isQuestionFormHidden
-                    ? "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white border border-amber-400/50 transition"
-                    : "text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition";
-            }
-        }
-
-        window.toggleQuestionInputForm = function(forceHidden = null) {
-            isQuestionFormHidden = typeof forceHidden === 'boolean' ? forceHidden : !isQuestionFormHidden;
-            applyQuestionFormVisibility();
-            showToast(isQuestionFormHidden ? "Form input disembunyikan" : "Form input ditampilkan", "info");
         };
 
         function ensureRevealedClueIndices(totalBoxes, keySeed) {
@@ -1125,26 +1166,26 @@
         function updateFormModeBadge() {
             const badge = document.getElementById('admin-form-mode-badge');
             const saveBtn = document.getElementById('btn-save-qa');
+            const tabLabel = document.getElementById('tab-input-label');
             if (editingSavedQAId) {
                 if (badge) {
                     badge.innerText = "✏️ Edit Soal";
                     badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400";
                 }
                 if (saveBtn) saveBtn.innerText = "💾 Perbarui";
+                if (tabLabel) tabLabel.innerText = "Edit Soal";
             } else {
                 if (badge) {
-                    badge.innerText = isQuestionFormHidden ? "Bank Soal (Form Disembunyikan)" : "Input Soal";
+                    badge.innerText = "Input Soal";
                     badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400";
                 }
                 if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
+                if (tabLabel) tabLabel.innerText = "Input Soal";
             }
         }
 
         window.prepareNewQuestionForm = function() {
-            if (isQuestionFormHidden) {
-                isQuestionFormHidden = false;
-                applyQuestionFormVisibility();
-            }
+            switchAdminMenuTab('input');
             editingSavedQAId = null;
             clearSplitChunks();
             updateFormModeBadge();
@@ -1726,6 +1767,7 @@
             const letterCount = Array.from(val.replace(/\s+/g, '')).length;
             const clueCount = letterCount === 0 ? 0 : (letterCount > 10 ? 4 : (letterCount > 5 ? 2 : 1));
             countEl.innerText = `${letterCount} kotak • ${clueCount} klu`;
+            updateActiveFocusStrip();
         };
 
         function formatSecondsMMSS(totalSec) {
@@ -2423,9 +2465,9 @@
                 document.webkitExitFullscreen?.();
             }
             editingSavedQAId = null;
-            isQuestionFormHidden = false;
+            activeAdminTab = 'bank';
             clearSplitChunks();
-            applyQuestionFormVisibility();
+            switchAdminMenuTab('bank');
             songClueActive = false;
             resetRandomClueCache();
             lastWinnerId = null;
@@ -2525,17 +2567,13 @@
             updateFormModeBadge();
             await fetchSavedQA();
             renderSavedQAList();
+            switchAdminMenuTab('bank');
             showToast(`Tersimpan ke ${getCategoryLabel(cat)}!`, "success");
         };
 
-        window.loadSavedQA = function(qaId, showNow = false) {
+        window.loadSavedQA = function(qaId, showNow = false, openEditTab = false) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
-
-            if (!showNow && isQuestionFormHidden) {
-                isQuestionFormHidden = false;
-                applyQuestionFormVisibility();
-            }
 
             editingSavedQAId = item.id;
             updateFormModeBadge();
@@ -2553,17 +2591,26 @@
             isQuestionInputDirty = false;
             renderAdminAnswerPreview();
 
+            if (openEditTab) {
+                switchAdminMenuTab('input');
+            } else {
+                switchAdminMenuTab('bank');
+            }
+
             if (showNow) {
                 publishQuestion();
             } else {
                 updateUI();
-                showToast("Soal dimuat ke form Edit.", "info");
+                showToast("Soal dimuat ke tab Edit.", "info");
             }
         };
 
         window.publishSavedAnswer = function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
+            editingSavedQAId = item.id;
+            const ansInput = document.getElementById('admin-answer-input');
+            if (ansInput) ansInput.value = item.answer_text || '';
             publishAnswer(item.answer_text);
         };
 
@@ -2591,7 +2638,6 @@
 
         function renderSavedQAList() {
             const listEl = document.getElementById('admin-saved-qa-list');
-            const countEl = document.getElementById('saved-qa-count');
             if (!listEl) return;
 
             const normalizedList = sortSavedQARecords(savedQAList).map(item => ({
@@ -2637,9 +2683,7 @@
                 ? normalizedList
                 : normalizedList.filter(x => x.category_type === savedQAFilter);
 
-            if (countEl) {
-                countEl.innerText = `${filteredList.length} soal`;
-            }
+            updateActiveFocusStrip();
 
             if (filteredList.length === 0) {
                 listEl.innerHTML = `
@@ -2650,10 +2694,12 @@
                 return;
             }
 
+            const liveQ = (roomData.question_text || '').trim().toLowerCase();
+
             listEl.innerHTML = filteredList.map((item, idx) => {
                 const isSong = item.category_type === 'song';
                 const isNonLogic = item.category_type === 'non_logic';
-                const isActive = editingSavedQAId === item.id;
+                const isLive = liveQ && item.question_text.trim().toLowerCase() === liveQ;
                 const isFirst = idx === 0;
                 const isLast = idx === filteredList.length - 1;
                 const badgeClass = isSong
@@ -2680,7 +2726,7 @@
                 ` : '';
 
                 return `
-                <div class="bg-slate-950 border ${isActive ? 'border-amber-400 ring-1 ring-amber-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
+                <div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
                             <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
@@ -2689,6 +2735,7 @@
                             <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${badgeClass}">
                                 ${getCategoryLabel(item.category_type)}
                             </span>
+                            ${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}
                         </div>
                         <div class="flex items-center gap-1">
                             <button type="button" onclick="moveSavedQA('${item.id}', -1)" ${isFirst ? 'disabled' : ''}
@@ -2719,11 +2766,11 @@
                     ${songRow}
 
                     <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="loadSavedQA('${item.id}', false)"
+                        <button type="button" onclick="loadSavedQA('${item.id}', false, true)"
                             class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">
                             ✏️ Edit
                         </button>
-                        <button type="button" onclick="loadSavedQA('${item.id}', true)"
+                        <button type="button" onclick="loadSavedQA('${item.id}', true, false)"
                             class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">
                             📢 Soal
                         </button>
@@ -3241,7 +3288,7 @@
                 qInput.value = roomData.question_text || '';
             }
 
-            applyQuestionFormVisibility();
+            switchAdminMenuTab(activeAdminTab);
             renderSplitBar();
             updateFormModeBadge();
             renderAdminAnswerPreview();
@@ -3368,7 +3415,7 @@
 
         selectTeam(selectedTeam);
         selectQuestionCategory(selectedQuestionCategory);
-        applyQuestionFormVisibility();
+        switchAdminMenuTab(activeAdminTab);
         renderSplitBar();
         updateFormModeBadge();
         renderAdminAnswerPreview();
