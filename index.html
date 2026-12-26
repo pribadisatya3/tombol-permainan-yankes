@@ -767,6 +767,31 @@
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
 
+        function getActiveSongMeta() {
+            const draftUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (draftUrl) {
+                return {
+                    audioUrl: draftUrl,
+                    startSec: Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10)),
+                    continueDurationSec: Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                };
+            }
+            const activeQ = (roomData.question_text || '').trim().toLowerCase();
+            if (activeQ) {
+                const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === activeQ && item.audio_url);
+                if (matched) {
+                    return {
+                        audioUrl: matched.audio_url,
+                        startSec: Math.max(0, Number(matched.audio_start_sec) || 0),
+                        prevDurationSec: Math.min(60, Math.max(1, Number(matched.audio_duration_sec) || 10)),
+                        continueDurationSec: Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                    };
+                }
+            }
+            return null;
+        }
+
         window.clearBuzzQueueOnly = function() {
             buzzOutcomes = {};
             activeEvalIndex = 0;
@@ -780,7 +805,8 @@
             renderAdminView();
         };
 
-        window.markBuzzWrongAndAdvance = async function(buzzId, index, penalty = 0) {
+        // LEMPAR = otomatis mengurangi nilai (default -50) & lempar ke penekan berikutnya
+        window.markBuzzWrongAndAdvance = async function(buzzId, index, penalty = -50) {
             const b = buzzesList[index];
             if (!b) return;
             buzzOutcomes[buzzId] = 'wrong';
@@ -789,11 +815,14 @@
             const nextUnresolved = buzzesList.findIndex((item, i) => i > index && !buzzOutcomes[item.id]);
             if (nextUnresolved !== -1) {
                 activeEvalIndex = nextUnresolved;
-                showToast(`⏭️ Giliran ke penekan #${nextUnresolved + 1} (${buzzesList[nextUnresolved].name})`, "info");
+                showToast(`⏭️ ${b.name} (${penalty}). Giliran ke #${nextUnresolved + 1} (${buzzesList[nextUnresolved].name})`, "info");
+            } else {
+                showToast(`❌ ${b.name} (${penalty}). Tidak ada penekan berikutnya.`, "warning");
             }
             renderAdminView();
         };
 
+        // TAMBAH NILAI = skor + jawaban benar tampil + video otomatis terputar + reset bel
         window.markBuzzCorrectAndScore = async function(buzzId, index, delta) {
             const b = buzzesList[index];
             if (!b) return;
@@ -825,9 +854,18 @@
             await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
             await emitScreenSound('correct');
 
+            const songMeta = getActiveSongMeta();
+            if (songMeta?.audioUrl) {
+                await emitScreenSound('resume_song', {
+                    audioUrl: songMeta.audioUrl,
+                    resumeFromSec: songMeta.startSec + songMeta.prevDurationSec,
+                    continueDurationSec: songMeta.continueDurationSec
+                });
+            }
+
             playersList = playersList
                 .map(p => p.id === b.id ? { ...p, score: newScore } : p)
-                .sort((a, bRow) => (bRow.score || 0) - (a.score || 0));
+                .sort((a, bRow) => (bRow.score || 0) - (aRow.score || 0));
 
             buzzesList = [];
             buzzOutcomes = {};
@@ -838,7 +876,12 @@
 
             updateUI();
             window.tickCountdownUI();
-            showToast(`✅ +${delta} untuk ${b.name}! Jawaban tampil & bel otomatis di-reset.`, "success");
+            showToast(
+                songMeta?.audioUrl
+                    ? `✅ +${delta} untuk ${b.name}! Jawaban tampil, video diputar & bel di-reset.`
+                    : `✅ +${delta} untuk ${b.name}! Jawaban tampil & bel di-reset.`,
+                "success"
+            );
         };
 
         window.adjustBuzzScoreOnly = async function(buzzId, index, delta) {
@@ -1292,14 +1335,41 @@
             showToast(`🎵 Lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
+        // LANJUT (Panel Input) = lanjut video + tampil jawaban + otomatis reset bel
         window.resumeSongOnScreen = async function(customContinueSec = null) {
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10)) || 20));
+            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10)) || 60));
             if (!audioUrl) return;
-            await emitScreenSound('resume_song', { audioUrl, resumeFromSec: startSec + prevDurationSec, continueDurationSec });
-            showToast(`🎬 Video lanjut dari detik ke-${startSec + prevDurationSec}!`, "success");
+
+            const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
+            songClueActive = false;
+            songClueAnswerText = "";
+
+            await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            const patch = { status: 'open', timer_ends_at: null };
+            if (activeAns) {
+                patch.revealed_answer = activeAns;
+                lastRevealedAnswer = activeAns;
+            }
+            await updateRoomColumns(patch);
+
+            buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            lastWinnerId = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            await emitScreenSound('resume_song', {
+                audioUrl,
+                resumeFromSec: startSec + prevDurationSec,
+                continueDurationSec
+            });
+            updateUI();
+            window.tickCountdownUI();
+            showToast(`🎬 Video lanjut dari detik ke-${startSec + prevDurationSec} & bel di-reset!`, "success");
         };
 
         window.stopSongOnScreen = async function() {
@@ -1338,16 +1408,42 @@
             await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', hideBannerOnPlay: true });
         };
 
+        // LANJUT (Kartu Bank Soal) = lanjut video + tampil jawaban + otomatis reset bel
         window.resumeSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item?.audio_url) return;
+
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
-            const continueDurationSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10) || 20));
+            const continueDurationSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
+
             songClueActive = false;
-            await updateRoomColumns({ question_text: item.question_text, revealed_answer: item.answer_text });
+            songClueAnswerText = "";
+
+            await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            await updateRoomColumns({
+                status: 'open',
+                question_text: item.question_text,
+                revealed_answer: item.answer_text,
+                timer_ends_at: null
+            });
+            lastRevealedAnswer = item.answer_text;
+
+            buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            lastWinnerId = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
             updateUI();
-            await emitScreenSound('resume_song', { audioUrl: item.audio_url, resumeFromSec: startSec + prevDurationSec, continueDurationSec });
+            window.tickCountdownUI();
+            await emitScreenSound('resume_song', {
+                audioUrl: item.audio_url,
+                resumeFromSec: startSec + prevDurationSec,
+                continueDurationSec
+            });
+            showToast("🎬 Video lanjut & bel otomatis di-reset!", "success");
         };
 
         window.previewSongLocallyOnAdmin = function() {
@@ -2064,13 +2160,9 @@
                                     ${outcomeBadge}
                                 </div>
                                 <div class="flex items-center gap-1" onclick="event.stopPropagation()">
-                                    <button onclick="markBuzzWrongAndAdvance('${b.id}', ${idx}, 0)"
-                                        class="bg-rose-800 hover:bg-rose-700 text-rose-100 font-black px-2 py-1 rounded-lg text-[11px]" title="Salah (Tettod) & lempar ke berikutnya">
-                                        ❌ Lempar
-                                    </button>
                                     <button onclick="markBuzzWrongAndAdvance('${b.id}', ${idx}, -50)"
-                                        class="bg-red-600 hover:bg-red-500 text-white font-black px-2 py-1 rounded-lg text-[11px]">
-                                        -50
+                                        class="bg-rose-800 hover:bg-rose-700 text-rose-100 font-black px-2 py-1 rounded-lg text-[11px]" title="Salah (-50, Tettod) & lempar ke berikutnya">
+                                        ❌ Lempar (-50)
                                     </button>
                                     <button onclick="adjustBuzzScoreOnly('${b.id}', ${idx}, -100)"
                                         class="bg-red-800 hover:bg-red-700 text-white font-black px-2 py-1 rounded-lg text-[11px]">
