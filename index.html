@@ -15,6 +15,22 @@
             color: #f8fafc;
             overflow-x: hidden;
         }
+        /* Penyesuaian saat mode Layar Penuh aktif */
+        :fullscreen main,
+        :-webkit-full-screen main {
+            max-width: 100% !important;
+            padding-left: 2.5rem !important;
+            padding-right: 2.5rem !important;
+        }
+        :fullscreen #view-screen,
+        :-webkit-full-screen #view-screen {
+            justify-content: center;
+            gap: 1.5rem;
+        }
+        :fullscreen #screen-scoreboard,
+        :-webkit-full-screen #screen-scoreboard {
+            gap: 1.5rem;
+        }
         @keyframes pulse-glow {
             0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(234, 179, 8, 0.5); }
             50% { transform: scale(1.02); box-shadow: 0 0 45px rgba(234, 179, 8, 0.85); }
@@ -148,6 +164,9 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-fullscreen" onclick="toggleFullscreen()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1.5 rounded-lg transition shadow">
+                ⛶ Layar Penuh
+            </button>
             <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-2.5 py-1.5 rounded-lg transition shadow animate-pulse">
                 🔇 Suara
             </button>
@@ -1854,6 +1873,55 @@
             }
         }
 
+        function updateFullscreenButtonVisibility() {
+            const btn = document.getElementById('btn-fullscreen');
+            if (!btn) return;
+            if (currentRole === 'screen') {
+                btn.classList.remove('hidden');
+                const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                btn.innerText = isFull ? '↙️ Keluar Penuh' : '⛶ Layar Penuh';
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        window.toggleFullscreen = async function() {
+            const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            try {
+                if (!isFull) {
+                    const el = document.documentElement;
+                    if (el.requestFullscreen) {
+                        await el.requestFullscreen();
+                    } else if (el.webkitRequestFullscreen) {
+                        await el.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        await document.webkitExitFullscreen();
+                    }
+                }
+            } catch (e) {
+                console.error("Fullscreen error:", e);
+                showToast("Gagal mengubah mode layar penuh.", "warning");
+            }
+            updateFullscreenButtonVisibility();
+        };
+
+        document.addEventListener('fullscreenchange', updateFullscreenButtonVisibility);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButtonVisibility);
+
+        document.addEventListener('keydown', (e) => {
+            if (currentRole === 'screen' && (e.key === 'f' || e.key === 'F')) {
+                const tag = (document.activeElement?.tagName || '').toLowerCase();
+                if (tag !== 'input' && tag !== 'textarea') {
+                    e.preventDefault();
+                    window.toggleFullscreen();
+                }
+            }
+        });
+
         async function unlockAudioContext() {
             try {
                 if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
@@ -2164,6 +2232,7 @@
             }
 
             updateAudioButtonVisibility();
+            updateFullscreenButtonVisibility();
             startLocalTimerLoop();
 
             await fetchInitialState();
@@ -2253,6 +2322,11 @@
             document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
             document.getElementById('btn-enable-audio')?.classList.add('hidden');
+            document.getElementById('btn-fullscreen')?.classList.add('hidden');
+            if (document.fullscreenElement || document.webkitFullscreenElement) {
+                document.exitFullscreen?.();
+                document.webkitExitFullscreen?.();
+            }
             editingSavedQAId = null;
             isQuestionFormHidden = false;
             clearSplitChunks();
