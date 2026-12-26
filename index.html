@@ -16,20 +16,29 @@
             overflow-x: hidden;
         }
         /* Penyesuaian saat mode Layar Penuh aktif */
+        :fullscreen,
+        :-webkit-full-screen {
+            background-color: #0f172a;
+        }
         :fullscreen main,
         :-webkit-full-screen main {
             max-width: 100% !important;
-            padding-left: 2.5rem !important;
-            padding-right: 2.5rem !important;
+            width: 100% !important;
+            padding: 1rem 2rem !important;
         }
         :fullscreen #view-screen,
         :-webkit-full-screen #view-screen {
-            justify-content: center;
-            gap: 1.5rem;
+            min-height: calc(100vh - 5rem);
+            justify-content: space-between;
+            gap: 0.9rem;
+        }
+        :fullscreen #view-screen.song-playing-active #screen-song-video,
+        :-webkit-full-screen #view-screen.song-playing-active #screen-song-video {
+            max-height: 24vh;
         }
         :fullscreen #screen-scoreboard,
         :-webkit-full-screen #screen-scoreboard {
-            gap: 1.5rem;
+            gap: 1rem;
         }
         @keyframes pulse-glow {
             0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(234, 179, 8, 0.5); }
@@ -224,17 +233,22 @@
         <!-- VIEW 2: LAYAR UTAMA -->
         <section id="view-screen" class="hidden w-full flex-col gap-5">
             <div id="screen-timer-banner" class="bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300">
-                <div class="flex items-center gap-3">
-                    <span class="text-3xl">⏱️</span>
-                    <div>
-                        <div class="text-xs font-bold uppercase tracking-widest text-amber-400">Hitung Mundur Waktu</div>
-                        <div id="screen-timer-label" class="text-sm text-slate-400 font-semibold">Menunggu timer dimulai oleh juri</div>
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="text-3xl shrink-0">⏱️</span>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Hitung Mundur Waktu</span>
+                            <span id="screen-song-stealth-badge" class="hidden text-[11px] font-black px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 animate-pulse">
+                                🎵 Lagu Diputar
+                            </span>
+                        </div>
+                        <div id="screen-timer-label" class="text-sm text-slate-400 font-semibold truncate">Menunggu timer dimulai oleh juri</div>
                     </div>
                 </div>
-                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider">00:15</div>
+                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider shrink-0">00:15</div>
             </div>
 
-            <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-5 shadow-2xl space-y-4">
+            <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3">
                 <div class="flex items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
                         <div class="flex items-end gap-1 h-9 px-3 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50">
@@ -254,10 +268,10 @@
                     </div>
                 </div>
 
-                <video id="screen-song-video" playsinline class="hidden w-full max-h-64 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
+                <video id="screen-song-video" playsinline class="hidden w-full max-h-56 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-8 shadow-2xl space-y-6">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
                 <div>
                     <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-400 mb-3">
                         <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-300 font-black">?</span>
@@ -273,7 +287,7 @@
                         <span>🔲 Pola Kotak Jawaban (Klu Huruf)</span>
                         <span id="screen-blank-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-mono">0 kotak</span>
                     </div>
-                    <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-5 shadow-lg">
+                    <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-4 shadow-lg">
                         <div id="screen-blank-tts-grid" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"></div>
                     </div>
                 </div>
@@ -282,21 +296,21 @@
                     <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 text-center">
                         🧩 Kotak Jawaban Benar 🧩
                     </div>
-                    <div id="screen-answer-box" class="bg-gradient-to-b from-emerald-950/90 to-slate-950 border-2 border-emerald-400/90 rounded-2xl px-4 py-6 shadow-xl">
+                    <div id="screen-answer-box" class="bg-gradient-to-b from-emerald-950/90 to-slate-950 border-2 border-emerald-400/90 rounded-2xl px-4 py-5 shadow-xl">
                         <div id="screen-answer-tts-grid" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"></div>
                     </div>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 text-center shadow-2xl">
-                <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-4">⚡ Menekan Tombol Lebih Cepat</div>
-                <div id="screen-winner-box" class="min-h-[96px] flex items-center justify-center">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-center shadow-2xl">
+                <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">⚡ Menekan Tombol Lebih Cepat</div>
+                <div id="screen-winner-box" class="min-h-[84px] flex items-center justify-center">
                     <p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl">
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Skor Tim</div>
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Skor Tim</div>
                 <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
             </div>
         </section>
@@ -657,6 +671,17 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function setScreenSongStateClass(active) {
+            const viewScreen = document.getElementById('view-screen');
+            const badge = document.getElementById('screen-song-stealth-badge');
+            if (viewScreen) {
+                viewScreen.classList.toggle('song-playing-active', Boolean(active));
+            }
+            if (badge) {
+                badge.classList.toggle('hidden', !active);
+            }
+        }
 
         function sortSavedQARecords(rows) {
             return [...(rows || [])].sort((a, b) => {
@@ -1204,6 +1229,7 @@
             }
             const banner = document.getElementById('screen-song-player-banner');
             if (banner) banner.classList.add('hidden');
+            setScreenSongStateClass(false);
         }
 
         function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = true) {
@@ -1260,6 +1286,7 @@
                 } catch (e) {}
 
                 mediaEl.play().then(() => {
+                    setScreenSongStateClass(true);
                     if (banner) {
                         if (shouldShowBannerAndVideo) {
                             banner.classList.remove('hidden');
@@ -1885,17 +1912,18 @@
             }
         }
 
-        window.toggleFullscreen = async function() {
+        window.toggleFullscreen = async function(forceEnter = null) {
             const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const shouldEnter = typeof forceEnter === 'boolean' ? forceEnter : !isFull;
             try {
-                if (!isFull) {
+                if (shouldEnter && !isFull) {
                     const el = document.documentElement;
                     if (el.requestFullscreen) {
                         await el.requestFullscreen();
                     } else if (el.webkitRequestFullscreen) {
                         await el.webkitRequestFullscreen();
                     }
-                } else {
+                } else if (!shouldEnter && isFull) {
                     if (document.exitFullscreen) {
                         await document.exitFullscreen();
                     } else if (document.webkitExitFullscreen) {
