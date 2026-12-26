@@ -11,14 +11,31 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
+            background:
+                radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+                radial-gradient(circle at 85% 16%, rgba(245, 158, 11, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.14), transparent 45%),
+                #070d1d;
             color: #f8fafc;
             overflow-x: hidden;
+        }
+        .stage-panel {
+            background: linear-gradient(155deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 15, 32, 0.96) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 20px 45px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .stage-spotlight {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.96) 55%, rgba(69, 39, 12, 0.45) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 18px 40px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(254, 240, 138, 0.12);
         }
         /* Penyesuaian saat mode Layar Penuh aktif (TV / Layar Utama) */
         :fullscreen,
         :-webkit-full-screen {
-            background-color: #0f172a;
+            background:
+                radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.16), transparent 36%),
+                radial-gradient(circle at 85% 16%, rgba(245, 158, 11, 0.16), transparent 38%),
+                #070d1d;
         }
         :fullscreen main,
         :-webkit-full-screen main {
@@ -79,8 +96,8 @@
             font-size: 1rem !important;
         }
         @keyframes pulse-glow {
-            0%, 100% { transform: scale(1); box-shadow: 0 0 25px rgba(234, 179, 8, 0.5); }
-            50% { transform: scale(1.02); box-shadow: 0 0 45px rgba(234, 179, 8, 0.85); }
+            0%, 100% { transform: scale(1); box-shadow: 0 0 26px rgba(251, 191, 36, 0.45), 0 12px 30px rgba(245, 158, 11, 0.25); }
+            50% { transform: scale(1.02); box-shadow: 0 0 48px rgba(251, 191, 36, 0.85), 0 16px 40px rgba(249, 115, 22, 0.35); }
         }
         @keyframes answer-pop-glow {
             0% {
@@ -128,28 +145,28 @@
             animation: answer-pop-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, answer-pulse 2.2s 0.6s infinite ease-in-out;
         }
         .tts-cell {
-            background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+            background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
             color: #0f172a;
-            border: 2px solid #94a3b8;
-            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 4px 0 #475569;
+            border: 2px solid #93c5fd;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 0 #1d4ed8;
             animation: tts-tile-in 0.25s ease-out backwards;
         }
         .tts-cell-blank {
-            background: linear-gradient(180deg, rgba(14, 116, 144, 0.22) 0%, rgba(15, 23, 42, 0.98) 100%);
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.25) 0%, rgba(15, 23, 42, 0.98) 100%);
             color: #7dd3fc;
             border: 2px dashed #38bdf8;
             box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 0 #0f172a;
             animation: tts-tile-in 0.22s ease-out backwards;
         }
         .tts-cell-clue {
-            background: linear-gradient(180deg, rgba(3, 105, 161, 0.85) 0%, rgba(12, 74, 110, 0.95) 100%);
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.9) 0%, rgba(12, 74, 110, 0.98) 100%);
             color: #e0f2fe;
             border: 2px solid #38bdf8;
-            box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.4), 0 4px 0 #0369a1;
+            box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.45), 0 4px 0 #0369a1;
             animation: tts-tile-in 0.25s ease-out backwards;
         }
         .tts-cell-answer {
-            background: linear-gradient(180deg, #ecfdf5 0%, #a7f3d0 100%);
+            background: linear-gradient(180deg, #ecfdf5 0%, #6ee7b7 100%);
             color: #064e3b;
             border: 2px solid #10b981;
             box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 5px 0 #047857, 0 0 18px rgba(16, 185, 129, 0.35);
@@ -200,11 +217,11 @@
         </div>
     </div>
 
-    <header class="bg-slate-900/90 border-b border-slate-800 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-40">
+    <header class="bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center gap-2 min-w-0">
             <span class="text-lg shrink-0">⚡</span>
-            <h1 class="font-black text-sm sm:text-lg tracking-tight text-amber-400 truncate">LOMBA YANKES BADUNG</h1>
-            <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+            <h1 class="font-black text-sm sm:text-lg tracking-tight bg-gradient-to-r from-amber-300 via-amber-400 to-sky-300 bg-clip-text text-transparent truncate">LOMBA YANKES BADUNG</h1>
+            <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-700/80">
                 <span id="rt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
                 <span id="rt-text">Menghubungkan</span>
             </span>
@@ -226,7 +243,7 @@
     <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 w-full max-w-5xl mx-auto">
 
         <!-- VIEW 1: LOBBY -->
-        <section id="view-lobby" class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6">
+        <section id="view-lobby" class="w-full max-w-sm stage-panel rounded-3xl p-6 shadow-2xl space-y-6">
             <div class="text-center">
                 <h2 class="text-2xl font-black">Masuk Lomba</h2>
                 <p class="text-slate-400 text-xs mt-1">Pilih tim peserta atau masuk sebagai panitia / layar utama</p>
@@ -270,20 +287,23 @@
 
         <!-- VIEW 2: LAYAR UTAMA -->
         <section id="view-screen" class="hidden w-full flex-col gap-5">
-            <div id="screen-timer-banner" class="bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="text-3xl shrink-0">⏱️</span>
+            <div id="screen-timer-banner" class="stage-panel border-2 border-amber-400/30 rounded-3xl px-6 py-4 flex items-center justify-between gap-4 transition-colors duration-300">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0">⏱️</div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Hitung Mundur Waktu</span>
+                            <span class="text-[11px] font-black uppercase tracking-widest text-amber-300">Hitung Mundur Waktu</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200">
+                                LIVE STAGE
+                            </span>
                             <span id="screen-song-stealth-badge" class="hidden text-[11px] font-black px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 animate-pulse">
                                 🎵 Lagu Diputar
                             </span>
                         </div>
-                        <div id="screen-timer-label" class="text-sm text-slate-400 font-semibold truncate">Menunggu timer dimulai oleh juri</div>
+                        <div id="screen-timer-label" class="text-sm text-slate-300 font-semibold truncate">Menunggu timer dimulai oleh juri</div>
                     </div>
                 </div>
-                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider shrink-0">00:15</div>
+                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider shrink-0 drop-shadow">00:15</div>
             </div>
 
             <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3">
@@ -309,14 +329,17 @@
                 <video id="screen-song-video" playsinline class="hidden w-full max-h-56 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-2xl space-y-5">
+            <div class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5">
                 <div>
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-400 mb-3">
-                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-sky-500/20 border border-sky-400/50 text-sky-300 font-black">?</span>
-                        <span>Pertanyaan / Petunjuk TTS / Tebak Lagu</span>
+                    <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 font-black">?</span>
+                            <span>Pertanyaan / Petunjuk TTS / Tebak Lagu</span>
+                        </div>
+                        <span class="hidden sm:inline text-[10px] font-semibold tracking-wider text-slate-400">BIDANG YANKES BADUNG</span>
                     </div>
-                    <div id="screen-question-box" class="min-h-[84px] flex items-center justify-center text-center bg-slate-950/80 border-2 border-slate-800 rounded-2xl px-5 py-4">
-                        <p class="text-slate-400 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>
+                    <div id="screen-question-box" class="min-h-[84px] flex items-center justify-center text-center bg-gradient-to-b from-slate-950/90 to-slate-900/90 border border-sky-500/25 rounded-2xl px-5 py-4">
+                        <p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>
                     </div>
                 </div>
 
@@ -340,15 +363,21 @@
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 text-center shadow-2xl">
-                <div class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-3">⚡ Menekan Tombol Lebih Cepat</div>
+            <div class="stage-spotlight rounded-3xl p-5 sm:p-6 text-center">
+                <div class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-300 mb-3 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30">
+                    <span>⚡</span>
+                    <span>Spotlight Penekan Tercepat</span>
+                </div>
                 <div id="screen-winner-box" class="min-h-[84px] flex items-center justify-center">
                     <p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>
                 </div>
             </div>
 
-            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl">
-                <div class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">Skor Tim</div>
+            <div class="stage-panel rounded-3xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-black uppercase tracking-widest text-amber-300">🏆 Papan Skor Tim</span>
+                    <span class="text-[11px] font-semibold text-slate-400">Urutan Peringkat Real-Time</span>
+                </div>
                 <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
             </div>
         </section>
@@ -1732,8 +1761,8 @@
                     banner.classList.remove('hidden');
                     screenDisplay.innerText = standbyText;
                     screenLabel.innerText = "Menunggu timer dimulai oleh juri";
-                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-slate-300 tracking-wider";
-                    banner.className = "bg-slate-900 border-2 border-slate-700 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4 transition-colors duration-300";
+                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider drop-shadow";
+                    banner.className = "stage-panel border-2 border-amber-400/30 rounded-3xl px-6 py-4 flex items-center justify-between gap-4 transition-colors duration-300";
                 }
                 return;
             }
@@ -1755,15 +1784,15 @@
                 if (remainingSec > 0) {
                     screenLabel.innerText = remainingSec <= 5 ? "Sisa waktu semakin menipis!" : "Waktu menjawab sedang berjalan";
                     screenDisplay.className = remainingSec <= 5
-                        ? "font-mono font-black text-4xl sm:text-5xl text-red-400 tracking-wider animate-pulse"
-                        : "font-mono font-black text-4xl sm:text-5xl text-amber-400 tracking-wider";
+                        ? "font-mono font-black text-4xl sm:text-5xl text-rose-400 tracking-wider animate-pulse"
+                        : "font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider drop-shadow";
                     banner.className = remainingSec <= 5
-                        ? "bg-slate-900 border-2 border-red-500 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4"
-                        : "bg-slate-900 border-2 border-amber-400/70 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4";
+                        ? "stage-panel border-2 border-rose-500 rounded-3xl px-6 py-4 flex items-center justify-between gap-4"
+                        : "stage-panel border-2 border-amber-400/80 rounded-3xl px-6 py-4 flex items-center justify-between gap-4";
                 } else {
                     screenLabel.innerText = "Waktu habis!";
-                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-red-400 tracking-wider";
-                    banner.className = "bg-slate-900 border-2 border-red-500 rounded-3xl px-6 py-4 shadow-2xl flex items-center justify-between gap-4";
+                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-rose-400 tracking-wider";
+                    banner.className = "stage-panel border-2 border-rose-500 rounded-3xl px-6 py-4 flex items-center justify-between gap-4";
                 }
             }
 
@@ -3126,7 +3155,7 @@
             if (qText) {
                 questionBox.innerHTML = buildQuestionTtsHtml(qText);
             } else {
-                questionBox.innerHTML = `<p class="text-slate-400 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
+                questionBox.innerHTML = `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
             }
 
             const ansText = (roomData.revealed_answer || '').trim();
@@ -3157,7 +3186,8 @@
             if (buzzesList.length > 0) {
                 const fastest = buzzesList[0];
                 winnerBox.innerHTML = `
-                    <div class="winner-glow bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 px-8 py-5 rounded-3xl shadow-2xl max-w-2xl w-full">
+                    <div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-8 py-4 rounded-3xl max-w-2xl w-full border-2 border-amber-100/80">
+                        <div class="text-[11px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div>
                         <div class="text-3xl sm:text-5xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
                     </div>
                 `;
@@ -3174,12 +3204,32 @@
                 };
             });
 
+            const sortedScores = [...teamRows].sort((a, b) => b.score - a.score);
+            const rankMap = new Map();
+            let currentRank = 1;
+            sortedScores.forEach((row, idx) => {
+                if (idx > 0 && row.score < sortedScores[idx - 1].score) {
+                    currentRank = idx + 1;
+                }
+                rankMap.set(row.name, currentRank);
+            });
+
             scoreboard.innerHTML = teamRows.map(team => {
                 const isFastest = buzzesList.length > 0 && (buzzesList[0].name === team.name || buzzesList[0].id === team.id);
+                const rank = rankMap.get(team.name) || 3;
+                const rankBadge = rank === 1
+                    ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200">🥇 #1</span>`
+                    : rank === 2
+                        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/50 text-slate-200">🥈 #2</span>`
+                        : `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-950/70 border border-orange-500/40 text-orange-200">🥉 #3</span>`;
+
                 return `
-                    <div class="bg-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/30' : 'border-slate-800'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300">
-                        <span class="font-black text-xl text-white truncate">${escapeHtml(team.name)}</span>
-                        <span class="text-4xl font-black ${team.score < 0 ? 'text-red-400' : 'text-amber-400'} ml-3">${team.score}</span>
+                    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-lg shadow-amber-500/15' : 'border-slate-700/80'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300">
+                        <div class="min-w-0 space-y-1">
+                            ${rankBadge}
+                            <span class="font-black text-xl text-white truncate block">${escapeHtml(team.name)}</span>
+                        </div>
+                        <span class="text-4xl font-black ${team.score < 0 ? 'text-rose-400' : 'text-amber-300'} ml-3 tabular-nums">${team.score}</span>
                     </div>
                 `;
             }).join('');
