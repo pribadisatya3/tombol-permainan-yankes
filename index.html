@@ -736,7 +736,7 @@
         let roomData = { status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null };
         let playersList = [];
         let buzzesList = [];
-        let buzzOutcomes = {}; // { [buzzId]: 'wrong' | 'correct' | 'pass' }
+        let buzzOutcomes = {};
         let activeEvalIndex = 0;
         let savedQAList = [];
         let realtimeChannel = null;
@@ -797,10 +797,48 @@
         window.markBuzzCorrectAndScore = async function(buzzId, index, delta) {
             const b = buzzesList[index];
             if (!b) return;
-            buzzOutcomes[buzzId] = 'correct';
-            activeEvalIndex = index;
-            await window.updatePlayerScore(b.id, delta);
-            renderAdminView();
+
+            const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
+            const player = playersList.find(p => p.id === b.id);
+            if (!player) return;
+
+            const newScore = (player.score || 0) + delta;
+            const { error: scoreErr } = await supabase
+                .from('buzzer_players')
+                .update({ score: newScore })
+                .eq('id', b.id);
+
+            if (scoreErr) {
+                showToast("Gagal memperbarui skor.", "error");
+                return;
+            }
+
+            const roomPatch = { status: 'open', timer_ends_at: null };
+            if (activeAns) {
+                roomPatch.revealed_answer = activeAns;
+                lastRevealedAnswer = activeAns;
+            }
+            songClueActive = false;
+            songClueAnswerText = "";
+            await updateRoomColumns(roomPatch);
+
+            await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            await emitScreenSound('correct');
+
+            playersList = playersList
+                .map(p => p.id === b.id ? { ...p, score: newScore } : p)
+                .sort((a, bRow) => (bRow.score || 0) - (a.score || 0));
+
+            buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            lastWinnerId = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            updateUI();
+            window.tickCountdownUI();
+            showToast(`✅ +${delta} untuk ${b.name}! Jawaban tampil & bel otomatis di-reset.`, "success");
         };
 
         window.adjustBuzzScoreOnly = async function(buzzId, index, delta) {
@@ -1273,17 +1311,10 @@
             }
             songClueActive = false;
             resetRandomClueCache();
-            buzzesList = [];
-            buzzOutcomes = {};
-            activeEvalIndex = 0;
-            lastWinnerId = null;
-            lastQuestionText = '';
-            lastRevealedAnswer = '';
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
+            buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
+            lastWinnerId = null; lastQuestionText = ''; lastRevealedAnswer = ''; lastTickSecond = null; timerExpiredPlayed = false;
             await emitScreenSound('stop_song');
-            updateUI();
-            window.tickCountdownUI();
+            updateUI(); window.tickCountdownUI();
         };
 
         window.playSavedSongOnScreen = async function(qaId) {
