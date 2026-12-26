@@ -381,7 +381,7 @@
             </div>
         </section>
 
-        <!-- VIEW 3: PANEL PANITIA / JURI (INPUT SOAL & BANK SOAL TERPISAH) -->
+        <!-- VIEW 3: PANEL PANITIA / JURI -->
         <section id="view-admin" class="hidden w-full max-w-xl flex-col gap-3.5">
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex gap-2">
@@ -394,7 +394,12 @@
                 </div>
 
                 <div>
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Penekan Bel</div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Antrean Penekan Bel & Penilaian</span>
+                        <button type="button" onclick="clearBuzzQueueOnly()" class="text-[10px] font-bold text-slate-400 hover:text-amber-300">
+                            Bersihkan Status
+                        </button>
+                    </div>
                     <div id="admin-buzz-list" class="space-y-2">
                         <div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
                             Belum ada yang menekan tombol
@@ -430,7 +435,7 @@
                 </div>
             </div>
 
-            <!-- MENU TERPISAH: TAB INPUT SOAL vs BANK SOAL -->
+            <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT SOAL -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
                     <button type="button" id="tab-admin-bank" onclick="switchAdminMenuTab('bank')"
@@ -446,9 +451,7 @@
                     </button>
                 </div>
 
-                <!-- HALAMAN 1: BANK SOAL (SIMPEL & FOKUS SAAT JURI MENEKAN SOAL/JAWABAN) -->
                 <div id="admin-panel-bank" class="space-y-2.5">
-                    <!-- Strip Fokus Soal & Jawaban Aktif -->
                     <div id="admin-active-focus-bar" class="bg-slate-950 border border-sky-500/35 rounded-xl p-3 space-y-2">
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
@@ -509,7 +512,6 @@
                     </div>
                 </div>
 
-                <!-- HALAMAN 2: INPUT / EDIT SOAL -->
                 <div id="admin-panel-input" class="hidden space-y-3">
                     <div class="flex items-center justify-between gap-2">
                         <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
@@ -723,7 +725,7 @@
         let selectedTeam = "TIM RUJUKAN";
         let selectedQuestionCategory = "logic";
         let savedQAFilter = "all";
-        let activeAdminTab = "bank"; // 'bank' | 'input'
+        let activeAdminTab = "bank";
         let editingSavedQAId = null;
         let splitChunks = [];
         let splitChunkIndex = 0;
@@ -734,6 +736,8 @@
         let roomData = { status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null };
         let playersList = [];
         let buzzesList = [];
+        let buzzOutcomes = {}; // { [buzzId]: 'wrong' | 'correct' | 'pass' }
+        let activeEvalIndex = 0;
         let savedQAList = [];
         let realtimeChannel = null;
         let pollTimer = null;
@@ -762,6 +766,50 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        window.clearBuzzQueueOnly = function() {
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            renderAdminView();
+            showToast("Status penilaian antrean direset.", "info");
+        };
+
+        window.focusBuzzEvaluator = function(index) {
+            if (index < 0 || index >= buzzesList.length) return;
+            activeEvalIndex = index;
+            renderAdminView();
+        };
+
+        window.markBuzzWrongAndAdvance = async function(buzzId, index, penalty = 0) {
+            const b = buzzesList[index];
+            if (!b) return;
+            buzzOutcomes[buzzId] = 'wrong';
+            await window.markWrongAnswer(b.id, penalty);
+
+            const nextUnresolved = buzzesList.findIndex((item, i) => i > index && !buzzOutcomes[item.id]);
+            if (nextUnresolved !== -1) {
+                activeEvalIndex = nextUnresolved;
+                showToast(`⏭️ Giliran ke penekan #${nextUnresolved + 1} (${buzzesList[nextUnresolved].name})`, "info");
+            }
+            renderAdminView();
+        };
+
+        window.markBuzzCorrectAndScore = async function(buzzId, index, delta) {
+            const b = buzzesList[index];
+            if (!b) return;
+            buzzOutcomes[buzzId] = 'correct';
+            activeEvalIndex = index;
+            await window.updatePlayerScore(b.id, delta);
+            renderAdminView();
+        };
+
+        window.adjustBuzzScoreOnly = async function(buzzId, index, delta) {
+            const b = buzzesList[index];
+            if (!b) return;
+            activeEvalIndex = index;
+            await window.updatePlayerScore(b.id, delta);
+            renderAdminView();
+        };
 
         window.switchAdminMenuTab = function(tabName) {
             activeAdminTab = tabName === 'input' ? 'input' : 'bank';
@@ -794,9 +842,7 @@
             const liveAns = (roomData.revealed_answer || '').trim();
             const liveQ = (roomData.question_text || '').trim();
 
-            if (qPrev) {
-                qPrev.innerText = liveQ || 'Belum ada soal tayang.';
-            }
+            if (qPrev) qPrev.innerText = liveQ || 'Belum ada soal tayang.';
             if (aPrev) {
                 if (liveAns) {
                     aPrev.innerText = `Tayang: ${liveAns.toUpperCase()}`;
@@ -809,29 +855,21 @@
                     aPrev.className = "text-[11px] font-mono font-bold text-slate-400 truncate";
                 }
             }
-            if (tabCount) {
-                tabCount.innerText = String(savedQAList.length);
-            }
+            if (tabCount) tabCount.innerText = String(savedQAList.length);
         }
 
         function setScreenSongStateClass(active) {
             const viewScreen = document.getElementById('view-screen');
             const badge = document.getElementById('screen-song-stealth-badge');
-            if (viewScreen) {
-                viewScreen.classList.toggle('song-playing-active', Boolean(active));
-            }
-            if (badge) {
-                badge.classList.toggle('hidden', !active);
-            }
+            if (viewScreen) viewScreen.classList.toggle('song-playing-active', Boolean(active));
+            if (badge) badge.classList.toggle('hidden', !active);
         }
 
         function sortSavedQARecords(rows) {
             return [...(rows || [])].sort((a, b) => {
                 const aOrder = Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : null;
                 const bOrder = Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null;
-                if (aOrder !== null && bOrder !== null && aOrder !== bOrder) {
-                    return aOrder - bOrder;
-                }
+                if (aOrder !== null && bOrder !== null && aOrder !== bOrder) return aOrder - bOrder;
                 if (aOrder !== null && bOrder === null) return -1;
                 if (aOrder === null && bOrder !== null) return 1;
                 return (Number(b.created_at) || 0) - (Number(a.created_at) || 0);
@@ -847,7 +885,6 @@
 
             const currentPos = scopeList.findIndex(x => x.id === qaId);
             if (currentPos === -1) return;
-
             const targetPos = currentPos + direction;
             if (targetPos < 0 || targetPos >= scopeList.length) {
                 showToast(direction < 0 ? "Sudah di posisi paling atas." : "Sudah di posisi paling bawah.", "info");
@@ -856,7 +893,6 @@
 
             const movedItem = scopeList[currentPos];
             const swapItem = scopeList[targetPos];
-
             const nextScope = [...scopeList];
             nextScope[currentPos] = swapItem;
             nextScope[targetPos] = movedItem;
@@ -879,17 +915,11 @@
             renderSavedQAList();
 
             if (supportsSortOrderColumn) {
-                const updates = savedQAList.map((item, idx) => ({
-                    id: item.id,
-                    sort_order: idx + 1
-                }));
-
-                for (const u of updates) {
+                for (let i = 0; i < savedQAList.length; i++) {
                     const { error } = await supabase
                         .from('buzzer_questions')
-                        .update({ sort_order: u.sort_order })
-                        .eq('id', u.id);
-
+                        .update({ sort_order: i + 1 })
+                        .eq('id', savedQAList[i].id);
                     if (error && /sort_order|column/i.test(error.message || '')) {
                         supportsSortOrderColumn = false;
                         break;
@@ -904,18 +934,12 @@
         function computeSplitParts(rawText) {
             const clean = String(rawText || '').trim();
             if (!clean) return [];
-
             if (clean.includes('\n')) {
                 const lines = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
                 if (lines.length > 1) return lines;
             }
-
-            const sentenceParts = clean
-                .split(/(?<=[.?!;])\s+|\s+—\s+|\s+\|\s+/)
-                .map(s => s.trim())
-                .filter(Boolean);
+            const sentenceParts = clean.split(/(?<=[.?!;])\s+|\s+—\s+|\s+\|\s+/).map(s => s.trim()).filter(Boolean);
             if (sentenceParts.length > 1) return sentenceParts;
-
             if (clean.length > 75) {
                 const words = clean.split(/\s+/);
                 const groups = [];
@@ -932,13 +956,11 @@
                 if (current) groups.push(current);
                 if (groups.length > 1) return groups;
             }
-
             const words = clean.split(/\s+/);
             if (words.length >= 4) {
                 const mid = Math.ceil(words.length / 2);
                 return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter(Boolean);
             }
-
             return [clean];
         }
 
@@ -947,12 +969,10 @@
             const counter = document.getElementById('admin-split-counter');
             const preview = document.getElementById('admin-split-preview-text');
             if (!bar || !counter || !preview) return;
-
             if (!splitChunks.length) {
                 bar.classList.add('hidden');
                 return;
             }
-
             splitChunkIndex = Math.max(0, Math.min(splitChunkIndex, splitChunks.length - 1));
             bar.classList.remove('hidden');
             counter.innerText = `Bagian ${splitChunkIndex + 1} / ${splitChunks.length}`;
@@ -963,16 +983,10 @@
             const qInput = document.getElementById('admin-question-input');
             const textToSplit = sourceText !== null ? String(sourceText) : (qInput?.value || '');
             const parts = computeSplitParts(textToSplit);
-
             if (!parts.length) {
                 showToast("Ketik pertanyaan terlebih dahulu sebelum di-split.", "warning");
                 return;
             }
-
-            if (parts.length === 1) {
-                showToast("Pertanyaan terlalu pendek untuk dipecah menjadi beberapa bagian.", "info");
-            }
-
             splitChunks = parts;
             splitChunkIndex = 0;
             if (qInput) {
@@ -981,18 +995,13 @@
             }
             renderSplitBar();
             renderAdminAnswerPreview();
-
-            if (autoPublishFirst) {
-                publishQuestion();
-            } else {
-                showToast(`✂️ Terpecah jadi ${splitChunks.length} bagian. Geser dengan ◀️ / ▶️`, "success");
-            }
+            if (autoPublishFirst) publishQuestion();
+            else showToast(`✂️ Terpecah jadi ${splitChunks.length} bagian.`, "success");
         };
 
         window.stepSplitChunk = function(delta, publishImmediately = true) {
             if (!splitChunks.length) return;
-            const nextIdx = (splitChunkIndex + delta + splitChunks.length) % splitChunks.length;
-            splitChunkIndex = nextIdx;
+            splitChunkIndex = (splitChunkIndex + delta + splitChunks.length) % splitChunks.length;
             const qInput = document.getElementById('admin-question-input');
             if (qInput) {
                 qInput.value = splitChunks[splitChunkIndex];
@@ -1000,9 +1009,7 @@
             }
             renderSplitBar();
             renderAdminAnswerPreview();
-            if (publishImmediately) {
-                publishQuestion();
-            }
+            if (publishImmediately) publishQuestion();
         };
 
         window.clearSplitChunks = function() {
@@ -1012,61 +1019,35 @@
         };
 
         window.saveAllSplitChunksToBank = async function() {
-            if (!splitChunks.length) {
-                showToast("Tidak ada potongan split untuk disimpan.", "warning");
-                return;
-            }
+            if (!splitChunks.length) return;
             const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
             if (!aText) {
-                showToast("Isi jawaban terlebih dahulu sebelum menyimpan semua potongan.", "warning");
+                showToast("Isi jawaban terlebih dahulu.", "warning");
                 return;
             }
-
             const cat = selectedQuestionCategory;
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const audioStartSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const audioDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-
             let savedCount = 0;
             for (let i = 0; i < splitChunks.length; i++) {
                 const partText = splitChunks[i].trim();
                 if (!partText) continue;
                 const now = Date.now() + i;
                 const recordId = `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 6)}`;
-                const basePayload = {
-                    id: recordId,
-                    room_code: currentRoom || DEFAULT_ROOM_CODE,
-                    question_text: partText,
-                    answer_text: aText,
-                    created_at: now,
-                    updated_at: now
-                };
-                const extendedPayload = {
-                    ...basePayload,
-                    category_type: cat,
-                    audio_url: cat === 'song' && audioUrl ? audioUrl : null,
-                    audio_start_sec: cat === 'song' ? audioStartSec : 0,
-                    audio_duration_sec: cat === 'song' ? audioDurationSec : 10
-                };
-
-                let { error } = await supabase
-                    .from('buzzer_questions')
-                    .upsert(extendedPayload, { onConflict: 'id' });
-
+                const basePayload = { id: recordId, room_code: currentRoom || DEFAULT_ROOM_CODE, question_text: partText, answer_text: aText, created_at: now, updated_at: now };
+                const extendedPayload = { ...basePayload, category_type: cat, audio_url: cat === 'song' && audioUrl ? audioUrl : null, audio_start_sec: cat === 'song' ? audioStartSec : 0, audio_duration_sec: cat === 'song' ? audioDurationSec : 10 };
+                let { error } = await supabase.from('buzzer_questions').upsert(extendedPayload, { onConflict: 'id' });
                 if (error && /category_type|audio_url|audio_start_sec|audio_duration_sec|column/i.test(error.message || '')) {
-                    const retry = await supabase
-                        .from('buzzer_questions')
-                        .upsert(basePayload, { onConflict: 'id' });
+                    const retry = await supabase.from('buzzer_questions').upsert(basePayload, { onConflict: 'id' });
                     error = retry.error;
                 }
-
                 if (!error) savedCount++;
             }
-
             await fetchSavedQA();
             renderSavedQAList();
             switchAdminMenuTab('bank');
-            showToast(`💾 ${savedCount} potongan soal tersimpan ke Bank Soal!`, "success");
+            showToast(`💾 ${savedCount} potongan soal tersimpan!`, "success");
         };
 
         function getFilteredBankList() {
@@ -1074,34 +1055,16 @@
                 ...item,
                 category_type: normalizeCategory(item.category_type, item.id)
             }));
-            return savedQAFilter === 'all'
-                ? normalizedList
-                : normalizedList.filter(x => x.category_type === savedQAFilter);
+            return savedQAFilter === 'all' ? normalizedList : normalizedList.filter(x => x.category_type === savedQAFilter);
         }
 
         window.stepBankQuestion = function(delta) {
             const list = getFilteredBankList();
-            if (!list.length) {
-                showToast("Belum ada soal di Bank Soal untuk digeser.", "warning");
-                return;
-            }
-
-            const currentIdx = editingSavedQAId
-                ? list.findIndex(item => item.id === editingSavedQAId)
-                : -1;
-
-            let nextIdx = 0;
-            if (currentIdx === -1) {
-                nextIdx = delta >= 0 ? 0 : list.length - 1;
-            } else {
-                nextIdx = (currentIdx + delta + list.length) % list.length;
-            }
-
+            if (!list.length) return;
+            const currentIdx = editingSavedQAId ? list.findIndex(item => item.id === editingSavedQAId) : -1;
+            const nextIdx = currentIdx === -1 ? (delta >= 0 ? 0 : list.length - 1) : (currentIdx + delta + list.length) % list.length;
             const target = list[nextIdx];
-            if (target) {
-                loadSavedQA(target.id, true, false);
-                showToast(`Soal #${nextIdx + 1} / ${list.length}`, "info");
-            }
+            if (target) loadSavedQA(target.id, true, false);
         };
 
         function ensureRevealedClueIndices(totalBoxes, keySeed) {
@@ -1112,16 +1075,7 @@
             }
             if (keySeed !== clueSeedKey || cachedRandomClues.length === 0) {
                 clueSeedKey = keySeed;
-
-                let clueCount = 1;
-                if (totalBoxes > 10) {
-                    clueCount = 4;
-                } else if (totalBoxes > 5) {
-                    clueCount = 2;
-                } else {
-                    clueCount = 1;
-                }
-
+                const clueCount = totalBoxes > 10 ? 4 : (totalBoxes > 5 ? 2 : 1);
                 const allIndices = Array.from({ length: totalBoxes }, (_, i) => i);
                 for (let i = allIndices.length - 1; i > 0; i--) {
                     const j = Math.floor(Math.random() * (i + 1));
@@ -1144,8 +1098,7 @@
                 const fType = (file.type || '').toLowerCase();
                 return fName.endsWith('.mp4') || fType === 'video/mp4';
             }
-            const cleanUrl = String(url || '').split('?')[0].toLowerCase();
-            return cleanUrl.endsWith('.mp4');
+            return String(url || '').split('?')[0].toLowerCase().endsWith('.mp4');
         }
 
         function normalizeCategory(rawCat, idStr = '') {
@@ -1168,17 +1121,11 @@
             const saveBtn = document.getElementById('btn-save-qa');
             const tabLabel = document.getElementById('tab-input-label');
             if (editingSavedQAId) {
-                if (badge) {
-                    badge.innerText = "✏️ Edit Soal";
-                    badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400";
-                }
+                if (badge) { badge.innerText = "✏️ Edit Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400"; }
                 if (saveBtn) saveBtn.innerText = "💾 Perbarui";
                 if (tabLabel) tabLabel.innerText = "Edit Soal";
             } else {
-                if (badge) {
-                    badge.innerText = "Input Soal";
-                    badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400";
-                }
+                if (badge) { badge.innerText = "Input Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
                 if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
                 if (tabLabel) tabLabel.innerText = "Input Soal";
             }
@@ -1189,66 +1136,27 @@
             editingSavedQAId = null;
             clearSplitChunks();
             updateFormModeBadge();
-            const qInput = document.getElementById('admin-question-input');
-            const aInput = document.getElementById('admin-answer-input');
-            const uInput = document.getElementById('admin-song-url-input');
-            const fInput = document.getElementById('admin-song-file-input');
-            const sInput = document.getElementById('admin-song-start-sec');
-            const dInput = document.getElementById('admin-song-duration-sec');
-            const cInput = document.getElementById('admin-song-continue-sec');
-
-            if (qInput) {
-                qInput.value = selectedQuestionCategory === 'song'
-                    ? "🎵 Tebak judul lagu dari potongan MP4 berikut!"
-                    : "";
-            }
-            if (aInput) aInput.value = "";
-            if (uInput) uInput.value = "";
-            if (fInput) fInput.value = "";
-            if (sInput) sInput.value = "0";
-            if (dInput) dInput.value = "10";
-            if (cInput) cInput.value = "20";
+            document.getElementById('admin-question-input').value = selectedQuestionCategory === 'song' ? "🎵 Tebak judul lagu dari potongan MP4 berikut!" : "";
+            document.getElementById('admin-answer-input').value = "";
+            document.getElementById('admin-song-url-input').value = "";
+            document.getElementById('admin-song-file-input').value = "";
+            document.getElementById('admin-song-start-sec').value = "0";
+            document.getElementById('admin-song-duration-sec').value = "10";
+            document.getElementById('admin-song-continue-sec').value = "20";
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
-            showToast("Form siap untuk soal baru.", "info");
         };
 
         window.selectQuestionCategory = function(cat) {
             selectedQuestionCategory = ['logic', 'non_logic', 'song'].includes(cat) ? cat : 'logic';
-
             const logicBtn = document.getElementById('btn-cat-logic');
             const nonLogicBtn = document.getElementById('btn-cat-non_logic');
             const songBtn = document.getElementById('btn-cat-song');
             const songPanel = document.getElementById('admin-song-panel');
-
-            if (logicBtn) {
-                logicBtn.className = selectedQuestionCategory === 'logic'
-                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow"
-                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
-            }
-            if (nonLogicBtn) {
-                nonLogicBtn.className = selectedQuestionCategory === 'non_logic'
-                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow"
-                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
-            }
-            if (songBtn) {
-                songBtn.className = selectedQuestionCategory === 'song'
-                    ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-cyan-600 border-cyan-400 text-white shadow"
-                    : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
-            }
-
-            if (songPanel) {
-                if (selectedQuestionCategory === 'song') {
-                    songPanel.classList.remove('hidden');
-                    const qInput = document.getElementById('admin-question-input');
-                    if (qInput && !qInput.value.trim()) {
-                        qInput.value = "🎵 Tebak judul lagu dari potongan MP4 berikut!";
-                        isQuestionInputDirty = true;
-                    }
-                } else {
-                    songPanel.classList.add('hidden');
-                }
-            }
+            if (logicBtn) logicBtn.className = selectedQuestionCategory === 'logic' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (nonLogicBtn) nonLogicBtn.className = selectedQuestionCategory === 'non_logic' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (songBtn) songBtn.className = selectedQuestionCategory === 'song' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-cyan-600 border-cyan-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (songPanel) songPanel.classList.toggle('hidden', selectedQuestionCategory !== 'song');
         };
 
         window.setSavedQAFilter = function(filterKey) {
@@ -1260,81 +1168,34 @@
             const url = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const badge = document.getElementById('admin-song-status-badge');
             if (!badge) return;
-            if (url) {
-                badge.innerText = isMp4Media(url) ? "✅ MP4 siap" : "✅ Audio siap";
-                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300";
-            } else {
-                badge.innerText = "Belum ada file";
-                badge.className = "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
-            }
+            badge.innerText = url ? (isMp4Media(url) ? "✅ MP4 siap" : "✅ Audio siap") : "Belum ada file";
+            badge.className = url ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300" : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
         };
 
         window.handleSongFileUpload = async function(event) {
             const file = event?.target?.files?.[0];
             if (!file) return;
-
             const progressEl = document.getElementById('admin-song-upload-progress');
             if (progressEl) progressEl.classList.remove('hidden');
-
             const isMp4 = isMp4Media('', file);
-            const ext = isMp4
-                ? 'mp4'
-                : ((file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3');
+            const ext = isMp4 ? 'mp4' : ((file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3');
             const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'lagu';
             const filePath = `${currentRoom || DEFAULT_ROOM_CODE}/${Date.now()}_${cleanBase}.${ext}`;
-
-            const { error: uploadErr } = await supabase.storage
-                .from(SONG_STORAGE_BUCKET)
-                .upload(filePath, file, {
-                    cacheControl: '3600',
-                    upsert: true,
-                    contentType: isMp4 ? 'video/mp4' : (file.type || 'audio/mpeg')
-                });
-
+            const { error: uploadErr } = await supabase.storage.from(SONG_STORAGE_BUCKET).upload(filePath, file, { cacheControl: '3600', upsert: true, contentType: isMp4 ? 'video/mp4' : (file.type || 'audio/mpeg') });
             if (progressEl) progressEl.classList.add('hidden');
-
-            if (uploadErr) {
-                console.error("Song upload error:", uploadErr);
-                showToast(`Gagal upload: ${uploadErr.message}`, "error");
-                return;
-            }
-
-            const { data: publicData } = supabase.storage
-                .from(SONG_STORAGE_BUCKET)
-                .getPublicUrl(filePath);
-
-            const urlInput = document.getElementById('admin-song-url-input');
-            if (urlInput) urlInput.value = publicData?.publicUrl || '';
+            if (uploadErr) { showToast(`Gagal upload: ${uploadErr.message}`, "error"); return; }
+            const { data: publicData } = supabase.storage.from(SONG_STORAGE_BUCKET).getPublicUrl(filePath);
+            document.getElementById('admin-song-url-input').value = publicData?.publicUrl || '';
             window.syncSongBadgeFromUrl();
             showToast(`File ${isMp4 ? 'MP4' : 'lagu'} tersimpan!`, "success");
         };
 
         function stopLocalScreenSongPlayback() {
-            if (songStopTimeout) {
-                clearTimeout(songStopTimeout);
-                songStopTimeout = null;
-            }
-            if (songCountdownInterval) {
-                clearInterval(songCountdownInterval);
-                songCountdownInterval = null;
-            }
-            if (activeMediaElement) {
-                try {
-                    activeMediaElement.pause();
-                    activeMediaElement.removeAttribute('src');
-                    activeMediaElement.load();
-                } catch (e) {}
-                activeMediaElement = null;
-            }
+            if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
+            if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
+            if (activeMediaElement) { try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {} activeMediaElement = null; }
             const videoEl = document.getElementById('screen-song-video');
-            if (videoEl) {
-                try {
-                    videoEl.pause();
-                    videoEl.removeAttribute('src');
-                    videoEl.load();
-                } catch (e) {}
-                videoEl.classList.add('hidden');
-            }
+            if (videoEl) { try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {} videoEl.classList.add('hidden'); }
             const banner = document.getElementById('screen-song-player-banner');
             if (banner) banner.classList.add('hidden');
             setScreenSongStateClass(false);
@@ -1342,40 +1203,19 @@
 
         function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = true) {
             if (currentRole !== 'screen' || !audioUrl) return;
-
             stopLocalScreenSongPlayback();
-
             const safeStart = Math.max(0, Number(startSec) || 0);
             const safeDuration = Math.min(180, Math.max(1, Number(durationSec) || 10));
             const isMp4 = isMp4Media(audioUrl);
             const shouldShowBannerAndVideo = isContinued ? true : !Boolean(hideBannerOnPlay);
-
             const banner = document.getElementById('screen-song-player-banner');
-            const modeLabel = document.getElementById('screen-song-mode-label');
-            const subLabel = document.getElementById('screen-song-sub-label');
             const countdownEl = document.getElementById('screen-song-countdown');
             const videoEl = document.getElementById('screen-song-video');
-
-            if (modeLabel) {
-                modeLabel.innerText = isContinued
-                    ? "🎬 Lanjutan Video Lagu Sedang Diputar"
-                    : "🎵 Sesi Tebak Lagu Sedang Berjalan";
-            }
-            if (subLabel) {
-                subLabel.innerText = isContinued
-                    ? `Melanjutkan video mulai detik ke-${safeStart}`
-                    : "Dengarkan potongan lagu baik-baik & tekan bel!";
-            }
-
             let mediaEl;
             if (isMp4 && videoEl) {
                 videoEl.src = audioUrl;
                 videoEl.crossOrigin = "anonymous";
-                if (shouldShowBannerAndVideo) {
-                    videoEl.classList.remove('hidden');
-                } else {
-                    videoEl.classList.add('hidden');
-                }
+                videoEl.classList.toggle('hidden', !shouldShowBannerAndVideo);
                 mediaEl = videoEl;
             } else {
                 if (videoEl) videoEl.classList.add('hidden');
@@ -1383,55 +1223,24 @@
                 audio.crossOrigin = "anonymous";
                 mediaEl = audio;
             }
-
             activeMediaElement = mediaEl;
-
             const beginTimedPlay = () => {
-                try {
-                    if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) {
-                        mediaEl.currentTime = safeStart;
-                    }
-                } catch (e) {}
-
+                try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
                 mediaEl.play().then(() => {
                     setScreenSongStateClass(true);
-                    if (banner) {
-                        if (shouldShowBannerAndVideo) {
-                            banner.classList.remove('hidden');
-                        } else {
-                            banner.classList.add('hidden');
-                        }
-                    }
+                    if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
                     const endAt = Date.now() + safeDuration * 1000;
                     if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
-
                     songCountdownInterval = setInterval(() => {
                         const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
                         if (countdownEl) countdownEl.innerText = `${rem}d`;
-                        if (rem <= 0) {
-                            stopLocalScreenSongPlayback();
-                        }
+                        if (rem <= 0) stopLocalScreenSongPlayback();
                     }, 200);
-
-                    songStopTimeout = setTimeout(() => {
-                        stopLocalScreenSongPlayback();
-                    }, safeDuration * 1000);
-                }).catch(err => {
-                    console.error("Screen media play blocked:", err);
-                    updateAudioButtonVisibility();
-                    showToast("Klik tombol 'Suara' di pojok kanan atas agar lagu berbunyi!", "warning");
-                });
+                    songStopTimeout = setTimeout(stopLocalScreenSongPlayback, safeDuration * 1000);
+                }).catch(() => { updateAudioButtonVisibility(); });
             };
-
-            if (mediaEl.readyState >= 1) {
-                beginTimedPlay();
-            } else {
-                mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
-                mediaEl.addEventListener('error', () => {
-                    stopLocalScreenSongPlayback();
-                    showToast("Gagal memuat file lagu/MP4 di Layar Utama.", "error");
-                }, { once: true });
-            }
+            if (mediaEl.readyState >= 1) beginTimedPlay();
+            else mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
         }
 
         window.playCurrentSongOnScreen = async function() {
@@ -1439,21 +1248,9 @@
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
             const answerText = (document.getElementById('admin-answer-input')?.value || '').trim();
-
-            if (!audioUrl) {
-                showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning");
-                return;
-            }
-
+            if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
             resetRandomClueCache();
-            await emitScreenSound('play_song', {
-                audioUrl,
-                startSec,
-                durationSec,
-                answerText,
-                hideBannerOnPlay: true
-            });
-
+            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, hideBannerOnPlay: true });
             showToast(`🎵 Lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
@@ -1461,78 +1258,41 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-            const configuredContinueSec = customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10);
-            const continueDurationSec = Math.min(180, Math.max(1, configuredContinueSec || 20));
-
-            if (!audioUrl) {
-                showToast("Tidak ada file lagu aktif untuk dilanjutkan.", "warning");
-                return;
-            }
-
-            const resumeFromSec = startSec + prevDurationSec;
-            await emitScreenSound('resume_song', {
-                audioUrl,
-                resumeFromSec,
-                continueDurationSec
-            });
-
-            showToast(`🎬 Video lanjut dari detik ke-${resumeFromSec}!`, "success");
+            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10)) || 20));
+            if (!audioUrl) return;
+            await emitScreenSound('resume_song', { audioUrl, resumeFromSec: startSec + prevDurationSec, continueDurationSec });
+            showToast(`🎬 Video lanjut dari detik ke-${startSec + prevDurationSec}!`, "success");
         };
 
         window.stopSongOnScreen = async function() {
-            if (adminPreviewTimeout) {
-                clearTimeout(adminPreviewTimeout);
-                adminPreviewTimeout = null;
-            }
-            if (adminPreviewMedia) {
-                try {
-                    adminPreviewMedia.pause();
-                } catch (e) {}
-                adminPreviewMedia = null;
-            }
-
+            if (adminPreviewTimeout) { clearTimeout(adminPreviewTimeout); adminPreviewTimeout = null; }
+            if (adminPreviewMedia) { try { adminPreviewMedia.pause(); } catch (e) {} adminPreviewMedia = null; }
             if (currentRoom) {
-                await supabase
-                    .from('buzzer_buzzes')
-                    .delete()
-                    .eq('room_code', currentRoom);
-
-                await updateRoomColumns({
-                    status: 'open',
-                    question_text: '',
-                    revealed_answer: '',
-                    timer_ends_at: null
-                });
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                await updateRoomColumns({ status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null });
             }
-
             songClueActive = false;
             resetRandomClueCache();
             buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
             lastWinnerId = null;
             lastQuestionText = '';
             lastRevealedAnswer = '';
             lastTickSecond = null;
             timerExpiredPlayed = false;
-
             await emitScreenSound('stop_song');
             updateUI();
             window.tickCountdownUI();
-            showToast("⏹️ Stop: Layar Utama dikosongkan", "info");
         };
 
         window.playSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
-            if (!item || !item.audio_url) {
-                showToast("Soal ini belum memiliki file lagu/MP4.", "warning");
-                return;
-            }
-
+            if (!item?.audio_url) return;
             editingSavedQAId = item.id;
             updateFormModeBadge();
-
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
-
             selectQuestionCategory('song');
             document.getElementById('admin-question-input').value = item.question_text;
             document.getElementById('admin-answer-input').value = item.answer_text;
@@ -1541,129 +1301,49 @@
             document.getElementById('admin-song-duration-sec').value = String(durationSec);
             window.syncSongBadgeFromUrl();
             renderAdminAnswerPreview();
-
             resetRandomClueCache();
-            await updateRoomColumns({
-                question_text: item.question_text,
-                revealed_answer: ''
-            });
-            lastQuestionText = item.question_text;
-            lastRevealedAnswer = '';
-            isQuestionInputDirty = false;
+            await updateRoomColumns({ question_text: item.question_text, revealed_answer: '' });
             updateUI();
-
-            await emitScreenSound('play_song', {
-                audioUrl: item.audio_url,
-                startSec,
-                durationSec,
-                answerText: item.answer_text || '',
-                hideBannerOnPlay: true
-            });
-
-            showToast(`🎵 Soal tampil & lagu diputar ${durationSec}d`, "success");
+            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', hideBannerOnPlay: true });
         };
 
         window.resumeSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
-            if (!item || !item.audio_url) {
-                showToast("Soal ini belum memiliki file lagu/MP4.", "warning");
-                return;
-            }
-
-            editingSavedQAId = item.id;
-            updateFormModeBadge();
-
+            if (!item?.audio_url) return;
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
-            const resumeFromSec = startSec + prevDurationSec;
             const continueDurationSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '20', 10) || 20));
-
-            selectQuestionCategory('song');
-            document.getElementById('admin-question-input').value = item.question_text;
-            document.getElementById('admin-answer-input').value = item.answer_text;
-            document.getElementById('admin-song-url-input').value = item.audio_url;
-            document.getElementById('admin-song-start-sec').value = String(startSec);
-            document.getElementById('admin-song-duration-sec').value = String(prevDurationSec);
-            window.syncSongBadgeFromUrl();
-            renderAdminAnswerPreview();
-
             songClueActive = false;
-            songClueAnswerText = "";
-            await updateRoomColumns({
-                question_text: item.question_text,
-                revealed_answer: item.answer_text
-            });
-            lastQuestionText = item.question_text;
-            lastRevealedAnswer = item.answer_text;
-            isQuestionInputDirty = false;
+            await updateRoomColumns({ question_text: item.question_text, revealed_answer: item.answer_text });
             updateUI();
-
-            await emitScreenSound('resume_song', {
-                audioUrl: item.audio_url,
-                resumeFromSec,
-                continueDurationSec
-            });
-
-            showToast(`🎬 Jawaban tampil & video lanjut dari detik ke-${resumeFromSec}!`, "success");
+            await emitScreenSound('resume_song', { audioUrl: item.audio_url, resumeFromSec: startSec + prevDurationSec, continueDurationSec });
         };
 
         window.previewSongLocallyOnAdmin = function() {
-            if (adminPreviewTimeout) {
-                clearTimeout(adminPreviewTimeout);
-                adminPreviewTimeout = null;
-            }
-            if (adminPreviewMedia) {
-                adminPreviewMedia.pause();
-                adminPreviewMedia = null;
-                showToast("Pratinjau dihentikan", "info");
-                return;
-            }
-
+            if (adminPreviewTimeout) { clearTimeout(adminPreviewTimeout); adminPreviewTimeout = null; }
+            if (adminPreviewMedia) { adminPreviewMedia.pause(); adminPreviewMedia = null; return; }
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (!audioUrl) return;
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-
-            if (!audioUrl) {
-                showToast("Unggah atau isi URL lagu terlebih dahulu.", "warning");
-                return;
-            }
-
             const media = isMp4Media(audioUrl) ? document.createElement('video') : new Audio();
             media.src = audioUrl;
             adminPreviewMedia = media;
-
             media.addEventListener('loadedmetadata', () => {
-                try {
-                    if (startSec > 0 && startSec < media.duration) media.currentTime = startSec;
-                } catch (e) {}
+                try { if (startSec > 0 && startSec < media.duration) media.currentTime = startSec; } catch (e) {}
                 media.play().then(() => {
-                    showToast(`🎧 Pratinjau ${durationSec}d di HP/Laptop Juri...`, "info");
-                    adminPreviewTimeout = setTimeout(() => {
-                        if (adminPreviewMedia) {
-                            adminPreviewMedia.pause();
-                            adminPreviewMedia = null;
-                        }
-                    }, durationSec * 1000);
-                }).catch(() => {
-                    adminPreviewMedia = null;
-                    showToast("Gagal memutar pratinjau.", "error");
-                });
+                    adminPreviewTimeout = setTimeout(() => { adminPreviewMedia?.pause(); adminPreviewMedia = null; }, durationSec * 1000);
+                }).catch(() => { adminPreviewMedia = null; });
             }, { once: true });
         };
 
         function getActiveTargetAnswerForBlank() {
             const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
             if (draftAns) return draftAns;
-
-            if (songClueActive && (songClueAnswerText || '').trim()) {
-                return songClueAnswerText.trim();
-            }
-
+            if (songClueActive && (songClueAnswerText || '').trim()) return songClueAnswerText.trim();
             const activeQ = (roomData.question_text || '').trim();
             if (activeQ) {
-                const matched = savedQAList.find(
-                    item => item.question_text.trim().toLowerCase() === activeQ.toLowerCase()
-                );
+                const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === activeQ.toLowerCase());
                 if (matched?.answer_text) return matched.answer_text.trim();
             }
             return '';
@@ -1672,57 +1352,24 @@
         function buildTtsBoxesHtml(text, variant = 'answer', clueSeed = '') {
             const clean = String(text || '').trim();
             if (!clean) return '';
-
             const words = clean.split(/\s+/);
             const totalChars = Array.from(clean.replace(/\s+/g, '')).length;
-            const revealedIndices = variant === 'blank'
-                ? ensureRevealedClueIndices(totalChars, clueSeed || clean)
-                : [];
+            const revealedIndices = variant === 'blank' ? ensureRevealedClueIndices(totalChars, clueSeed || clean) : [];
             let globalCharIndex = 0;
-
             return words.map(word => {
                 const chars = Array.from(word);
                 const tiles = chars.map(ch => {
                     const idx = globalCharIndex++;
                     const delayMs = Math.min(idx * 25, 450);
-
+                    const sizeClass = chars.length > 14 ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg" : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
                     if (variant === 'blank') {
                         const isClue = revealedIndices.includes(idx);
-                        const blankSize = chars.length > 14
-                            ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
-                            : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
-
-                        if (isClue) {
-                            return `
-                                <span style="animation-delay:${delayMs}ms"
-                                    class="tts-cell-clue ${blankSize} inline-flex items-center justify-center rounded-lg font-black uppercase select-none"
-                                    aria-label="Kotak petunjuk huruf">
-                                    ${escapeHtml(ch)}
-                                </span>
-                            `;
-                        }
-
-                        return `
-                            <span style="animation-delay:${delayMs}ms"
-                                class="tts-cell-blank ${blankSize} inline-flex items-center justify-center rounded-lg font-black select-none"
-                                aria-label="Kotak huruf kosong">
-                                &nbsp;
-                            </span>
-                        `;
+                        return isClue
+                            ? `<span style="animation-delay:${delayMs}ms" class="tts-cell-clue ${sizeClass} inline-flex items-center justify-center rounded-lg font-black uppercase select-none">${escapeHtml(ch)}</span>`
+                            : `<span style="animation-delay:${delayMs}ms" class="tts-cell-blank ${sizeClass} inline-flex items-center justify-center rounded-lg font-black select-none">&nbsp;</span>`;
                     }
-
-                    const sizeClass = chars.length > 14
-                        ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg"
-                        : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
-
-                    return `
-                        <span style="animation-delay:${delayMs}ms"
-                            class="tts-cell-answer ${sizeClass} inline-flex items-center justify-center rounded-lg font-black uppercase select-none">
-                            ${escapeHtml(ch)}
-                        </span>
-                    `;
+                    return `<span style="animation-delay:${delayMs}ms" class="tts-cell-answer ${sizeClass} inline-flex items-center justify-center rounded-lg font-black uppercase select-none">${escapeHtml(ch)}</span>`;
                 }).join('');
-
                 return `<div class="inline-flex items-center gap-1 sm:gap-1.5">${tiles}</div>`;
             }).join('');
         }
@@ -1730,39 +1377,20 @@
         function buildQuestionTtsHtml(questionText) {
             const clean = String(questionText || '').trim();
             if (!clean) return '';
-
-            const lines = clean.split(/\n+/);
-            return `
-                <div class="w-full space-y-2.5 text-left">
-                    ${lines.map((line, lineIdx) => `
-                        <div class="flex items-start gap-2.5">
-                            <span class="tts-cell shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-black text-xs sm:text-sm inline-flex items-center justify-center mt-0.5">
-                                ${lineIdx + 1}
-                            </span>
-                            <p class="text-white text-lg sm:text-2xl font-extrabold leading-snug break-words flex-1">
-                                ${escapeHtml(line)}
-                            </p>
-                        </div>
-                    `).join('')}
-                </div>
-            `;
+            return `<div class="w-full space-y-2.5 text-left">${clean.split(/\n+/).map((line, idx) => `<div class="flex items-start gap-2.5"><span class="tts-cell shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-black text-xs sm:text-sm inline-flex items-center justify-center mt-0.5">${idx + 1}</span><p class="text-white text-lg sm:text-2xl font-extrabold leading-snug break-words flex-1">${escapeHtml(line)}</p></div>`).join('')}</div>`;
         }
 
         window.toggleBlankHintOnScreen = function() {
             showBlankHint = !showBlankHint;
             const btn = document.getElementById('btn-toggle-blank-hint');
-            if (btn) {
-                btn.innerText = showBlankHint ? "🔲 Kotak Klu: ON" : "🔲 Kotak Klu: OFF";
-            }
+            if (btn) btn.innerText = showBlankHint ? "🔲 Kotak Klu: ON" : "🔲 Kotak Klu: OFF";
             updateUI();
-            showToast(showBlankHint ? "Kotak klu aktif" : "Kotak klu nonaktif", "info");
         };
 
         window.renderAdminAnswerPreview = function() {
             const input = document.getElementById('admin-answer-input');
             const countEl = document.getElementById('admin-answer-char-count');
             if (!input || !countEl) return;
-
             const val = input.value.trim();
             const letterCount = Array.from(val.replace(/\s+/g, '')).length;
             const clueCount = letterCount === 0 ? 0 : (letterCount > 10 ? 4 : (letterCount > 5 ? 2 : 1));
@@ -1772,9 +1400,7 @@
 
         function formatSecondsMMSS(totalSec) {
             const safe = Math.max(0, Math.floor(totalSec));
-            const mins = Math.floor(safe / 60);
-            const secs = safe % 60;
-            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
         }
 
         function getConfiguredSeconds() {
@@ -1787,68 +1413,28 @@
             const screenDisplay = document.getElementById('screen-timer-display');
             const screenLabel = document.getElementById('screen-timer-label');
             const adminDisplay = document.getElementById('admin-timer-countdown');
-
             const endMs = Number(roomData.timer_ends_at || 0);
             if (!endMs) {
                 lastTickSecond = null;
                 timerExpiredPlayed = false;
                 const standbyText = formatSecondsMMSS(getConfiguredSeconds());
-
-                if (adminDisplay) {
-                    adminDisplay.innerText = standbyText;
-                    adminDisplay.className = "font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg";
-                }
-
+                if (adminDisplay) adminDisplay.innerText = standbyText;
                 if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
-                    banner.classList.remove('hidden');
                     screenDisplay.innerText = standbyText;
                     screenLabel.innerText = "Menunggu timer dimulai oleh juri";
-                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider drop-shadow";
-                    banner.className = "stage-panel border-2 border-amber-400/30 rounded-3xl px-6 py-4 flex items-center justify-between gap-4 transition-colors duration-300";
                 }
                 return;
             }
-
-            const remainingMs = endMs - Date.now();
-            const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+            const remainingSec = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
             const formatted = formatSecondsMMSS(remainingSec);
-
-            if (adminDisplay) {
-                adminDisplay.innerText = formatted;
-                adminDisplay.className = remainingSec <= 5
-                    ? "font-mono font-black text-base text-red-400 bg-red-950/60 border border-red-500/60 px-2.5 py-0.5 rounded-lg animate-pulse"
-                    : "font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg";
-            }
-
+            if (adminDisplay) adminDisplay.innerText = formatted;
             if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
-                banner.classList.remove('hidden');
                 screenDisplay.innerText = formatted;
-                if (remainingSec > 0) {
-                    screenLabel.innerText = remainingSec <= 5 ? "Sisa waktu semakin menipis!" : "Waktu menjawab sedang berjalan";
-                    screenDisplay.className = remainingSec <= 5
-                        ? "font-mono font-black text-4xl sm:text-5xl text-rose-400 tracking-wider animate-pulse"
-                        : "font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider drop-shadow";
-                    banner.className = remainingSec <= 5
-                        ? "stage-panel border-2 border-rose-500 rounded-3xl px-6 py-4 flex items-center justify-between gap-4"
-                        : "stage-panel border-2 border-amber-400/80 rounded-3xl px-6 py-4 flex items-center justify-between gap-4";
-                } else {
-                    screenLabel.innerText = "Waktu habis!";
-                    screenDisplay.className = "font-mono font-black text-4xl sm:text-5xl text-rose-400 tracking-wider";
-                    banner.className = "stage-panel border-2 border-rose-500 rounded-3xl px-6 py-4 flex items-center justify-between gap-4";
-                }
+                screenLabel.innerText = remainingSec > 0 ? "Waktu menjawab sedang berjalan" : "Waktu habis!";
             }
-
             if (currentRole === 'screen') {
-                if (remainingSec > 0) {
-                    if (remainingSec !== lastTickSecond) {
-                        lastTickSecond = remainingSec;
-                        playSound('tick');
-                    }
-                } else if (!timerExpiredPlayed && lastTickSecond !== null) {
-                    timerExpiredPlayed = true;
-                    lastTickSecond = 0;
-                    playSound('timesup');
-                }
+                if (remainingSec > 0 && remainingSec !== lastTickSecond) { lastTickSecond = remainingSec; playSound('tick'); }
+                else if (remainingSec === 0 && !timerExpiredPlayed && lastTickSecond !== null) { timerExpiredPlayed = true; lastTickSecond = 0; playSound('timesup'); }
             }
         };
 
@@ -1858,155 +1444,70 @@
             window.tickCountdownUI();
         }
 
-        window.setTimerPreset = function(sec) {
-            const input = document.getElementById('admin-timer-seconds');
-            if (input) input.value = String(sec);
-            window.tickCountdownUI();
-        };
-
+        window.setTimerPreset = function(sec) { document.getElementById('admin-timer-seconds').value = String(sec); window.tickCountdownUI(); };
         window.startCountdownTimer = async function() {
             const sec = getConfiguredSeconds();
-            if (!Number.isFinite(sec) || sec <= 0) {
-                showToast("Masukkan detik yang valid.", "warning");
-                return;
-            }
-
-            const endsAt = Date.now() + sec * 1000;
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
-
-            const ok = await updateRoomColumns({ timer_ends_at: endsAt });
-            if (!ok) return;
-
-            window.tickCountdownUI();
-            showToast(`Timer ${sec}d dimulai`, "success");
+            if (await updateRoomColumns({ timer_ends_at: Date.now() + sec * 1000 })) { window.tickCountdownUI(); showToast(`Timer ${sec}d dimulai`, "success"); }
         };
-
         window.stopCountdownTimer = async function() {
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
-
-            const ok = await updateRoomColumns({ timer_ends_at: null });
-            if (!ok) return;
-
-            window.tickCountdownUI();
-            showToast("Timer dihentikan", "info");
+            if (await updateRoomColumns({ timer_ends_at: null })) { window.tickCountdownUI(); showToast("Timer dihentikan", "info"); }
         };
 
         function triggerAnswerVisualEffect() {
             if (currentRole !== 'screen') return;
             const answerBox = document.getElementById('screen-answer-box');
-            if (answerBox) {
-                answerBox.classList.remove('answer-reveal-anim');
-                void answerBox.offsetWidth;
-                answerBox.classList.add('answer-reveal-anim');
-            }
+            if (answerBox) { answerBox.classList.remove('answer-reveal-anim'); void answerBox.offsetWidth; answerBox.classList.add('answer-reveal-anim'); }
             launchConfettiBurst();
         }
 
         function launchConfettiBurst() {
             if (currentRole !== 'screen') return;
             const canvas = document.getElementById('confetti-canvas');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return;
-
+            const ctx = canvas?.getContext('2d');
+            if (!canvas || !ctx) return;
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
             canvas.classList.remove('hidden');
-
-            if (confettiAnimId) {
-                cancelAnimationFrame(confettiAnimId);
-                confettiAnimId = null;
-            }
-
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
             const colors = ['#34d399', '#fbbf24', '#38bdf8', '#f472b6', '#a78bfa'];
-            const particles = Array.from({ length: 65 }, () => ({
-                x: Math.random() * canvas.width,
-                y: -15 - Math.random() * 140,
-                w: 7 + Math.random() * 7,
-                h: 5 + Math.random() * 5,
-                vx: (Math.random() - 0.5) * 4.5,
-                vy: 2.5 + Math.random() * 4.2,
-                rot: Math.random() * Math.PI * 2,
-                vRot: (Math.random() - 0.5) * 0.2,
-                color: colors[Math.floor(Math.random() * colors.length)],
-                alpha: 1
-            }));
-
+            const particles = Array.from({ length: 65 }, () => ({ x: Math.random() * canvas.width, y: -15 - Math.random() * 140, w: 7 + Math.random() * 7, h: 5 + Math.random() * 5, vx: (Math.random() - 0.5) * 4.5, vy: 2.5 + Math.random() * 4.2, rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.2, color: colors[Math.floor(Math.random() * colors.length)], alpha: 1 }));
             const startTime = performance.now();
             const duration = 1800;
-
             function frame(now) {
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
-
                 let activeCount = 0;
                 for (const p of particles) {
-                    p.x += p.vx;
-                    p.y += p.vy;
-                    p.rot += p.vRot;
-                    if (elapsed > duration * 0.65) {
-                        p.alpha = Math.max(0, 1 - (elapsed - duration * 0.65) / (duration * 0.35));
-                    }
+                    p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
+                    if (elapsed > duration * 0.65) p.alpha = Math.max(0, 1 - (elapsed - duration * 0.65) / (duration * 0.35));
                     if (p.alpha > 0 && p.y < canvas.height + 20) {
-                        activeCount++;
-                        ctx.save();
-                        ctx.globalAlpha = p.alpha;
-                        ctx.translate(p.x, p.y);
-                        ctx.rotate(p.rot);
-                        ctx.fillStyle = p.color;
-                        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-                        ctx.restore();
+                        activeCount++; ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
                     }
                 }
-
-                if (elapsed < duration && activeCount > 0) {
-                    confettiAnimId = requestAnimationFrame(frame);
-                } else {
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    canvas.classList.add('hidden');
-                    confettiAnimId = null;
-                }
+                if (elapsed < duration && activeCount > 0) confettiAnimId = requestAnimationFrame(frame);
+                else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.classList.add('hidden'); confettiAnimId = null; }
             }
-
             confettiAnimId = requestAnimationFrame(frame);
         }
 
         function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function setConnectionStatus(state) {
             const dot = document.getElementById('rt-dot');
             const text = document.getElementById('rt-text');
             if (!dot || !text) return;
-            if (state === 'live') {
-                dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-                text.innerText = "Realtime Aktif";
-            } else if (state === 'error') {
-                dot.className = "w-2 h-2 rounded-full bg-red-400";
-                text.innerText = "Koneksi Terputus";
-            } else {
-                dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-                text.innerText = "Sinkronisasi...";
-            }
+            if (state === 'live') { dot.className = "w-2 h-2 rounded-full bg-emerald-400"; text.innerText = "Realtime Aktif"; }
+            else if (state === 'error') { dot.className = "w-2 h-2 rounded-full bg-red-400"; text.innerText = "Koneksi Terputus"; }
+            else { dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse"; text.innerText = "Sinkronisasi..."; }
         }
 
         function updateAudioButtonVisibility() {
             const btn = document.getElementById('btn-enable-audio');
             if (!btn) return;
             const isRunning = typeof Tone !== 'undefined' && Tone.context.state === 'running';
-            if (currentRole === 'screen' && !isRunning) {
-                btn.classList.remove('hidden');
-            } else {
-                btn.classList.add('hidden');
-            }
+            btn.classList.toggle('hidden', !(currentRole === 'screen' && !isRunning));
         }
 
         function updateFullscreenButtonVisibility() {
@@ -2021,304 +1522,129 @@
             }
         }
 
-        window.toggleFullscreen = async function(forceEnter = null) {
+        window.toggleFullscreen = async function() {
             const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-            const shouldEnter = typeof forceEnter === 'boolean' ? forceEnter : !isFull;
-            try {
-                if (shouldEnter && !isFull) {
-                    const el = document.documentElement;
-                    if (el.requestFullscreen) {
-                        await el.requestFullscreen();
-                    } else if (el.webkitRequestFullscreen) {
-                        await el.webkitRequestFullscreen();
-                    }
-                } else if (!shouldEnter && isFull) {
-                    if (document.exitFullscreen) {
-                        await document.exitFullscreen();
-                    } else if (document.webkitExitFullscreen) {
-                        await document.webkitExitFullscreen();
-                    }
-                }
-            } catch (e) {
-                console.error("Fullscreen error:", e);
-                showToast("Gagal mengubah mode layar penuh.", "warning");
-            }
+            if (!isFull) await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+            else await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
             updateFullscreenButtonVisibility();
         };
 
         document.addEventListener('fullscreenchange', updateFullscreenButtonVisibility);
         document.addEventListener('webkitfullscreenchange', updateFullscreenButtonVisibility);
 
-        document.addEventListener('keydown', (e) => {
-            if (currentRole === 'screen' && (e.key === 'f' || e.key === 'F')) {
-                const tag = (document.activeElement?.tagName || '').toLowerCase();
-                if (tag !== 'input' && tag !== 'textarea') {
-                    e.preventDefault();
-                    window.toggleFullscreen();
-                }
-            }
-        });
-
         async function unlockAudioContext() {
-            try {
-                if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') {
-                    await Tone.start();
-                }
-                audioUnlocked = typeof Tone !== 'undefined' && Tone.context.state === 'running';
-            } catch (e) {}
+            try { if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') await Tone.start(); audioUnlocked = Tone.context.state === 'running'; } catch (e) {}
             updateAudioButtonVisibility();
         }
 
         window.manualUnlockAudio = async function() {
             await unlockAudioContext();
-            if (audioUnlocked && currentRole === 'screen') {
-                playSound('reset');
-                showToast("Suara Layar Utama aktif!", "success");
-            }
+            if (audioUnlocked && currentRole === 'screen') { playSound('reset'); showToast("Suara Layar Utama aktif!", "success"); }
         };
 
         function playSound(type) {
             if (currentRole !== 'screen') return;
             try {
-                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') {
-                    updateAudioButtonVisibility();
-                    return;
-                }
-                audioUnlocked = true;
-                updateAudioButtonVisibility();
-
+                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') { updateAudioButtonVisibility(); return; }
                 const now = Tone.now();
-                if (type === 'buzz') {
-                    const poly = new Tone.PolySynth(Tone.Synth).toDestination();
-                    poly.triggerAttackRelease(["C4", "E4", "G4", "C5"], "0.35");
-                } else if (type === 'question') {
-                    const synth = new Tone.Synth({
-                        oscillator: { type: "triangle" },
-                        envelope: { attack: 0.01, decay: 0.2, sustain: 0.1, release: 0.4 }
-                    }).toDestination();
-                    synth.triggerAttackRelease("G4", "0.14", now);
-                    synth.triggerAttackRelease("D5", "0.3", now + 0.14);
-                } else if (type === 'correct') {
-                    const synth = new Tone.Synth({
-                        oscillator: { type: "triangle" },
-                        envelope: { attack: 0.01, decay: 0.15, sustain: 0.1, release: 0.35 }
-                    }).toDestination();
-                    synth.triggerAttackRelease("C5", "0.1", now);
-                    synth.triggerAttackRelease("E5", "0.1", now + 0.1);
-                    synth.triggerAttackRelease("G5", "0.1", now + 0.2);
-                    synth.triggerAttackRelease("C6", "0.3", now + 0.3);
-                } else if (type === 'tettod') {
-                    const synth = new Tone.Synth({
-                        oscillator: { type: "sawtooth" },
-                        envelope: { attack: 0.008, decay: 0.16, sustain: 0.08, release: 0.22 }
-                    }).toDestination();
-                    synth.triggerAttackRelease("A3", "0.14", now);
-                    synth.triggerAttackRelease("Eb3", "0.34", now + 0.15);
-                } else if (type === 'tick') {
-                    const tickSynth = new Tone.Synth({
-                        oscillator: { type: "sine" },
-                        envelope: { attack: 0.005, decay: 0.045, sustain: 0, release: 0.04 }
-                    }).toDestination();
-                    tickSynth.triggerAttackRelease("A5", "0.045", now);
-                } else if (type === 'timesup') {
-                    const endSynth = new Tone.Synth({
-                        oscillator: { type: "sawtooth" },
-                        envelope: { attack: 0.01, decay: 0.25, sustain: 0.1, release: 0.3 }
-                    }).toDestination();
-                    endSynth.triggerAttackRelease("G3", "0.25", now);
-                    endSynth.triggerAttackRelease("D3", "0.4", now + 0.22);
-                } else if (type === 'reset') {
-                    const synth = new Tone.Synth().toDestination();
-                    synth.triggerAttackRelease("A4", "0.08");
-                }
+                if (type === 'buzz') new Tone.PolySynth(Tone.Synth).toDestination().triggerAttackRelease(["C4", "E4", "G4", "C5"], "0.35");
+                else if (type === 'question') { const s = new Tone.Synth().toDestination(); s.triggerAttackRelease("G4", "0.14", now); s.triggerAttackRelease("D5", "0.3", now + 0.14); }
+                else if (type === 'correct') { const s = new Tone.Synth().toDestination(); s.triggerAttackRelease("C5", "0.1", now); s.triggerAttackRelease("E5", "0.1", now + 0.1); s.triggerAttackRelease("G5", "0.1", now + 0.2); s.triggerAttackRelease("C6", "0.3", now + 0.3); }
+                else if (type === 'tettod') { const s = new Tone.Synth({ oscillator: { type: "sawtooth" } }).toDestination(); s.triggerAttackRelease("A3", "0.14", now); s.triggerAttackRelease("Eb3", "0.34", now + 0.15); }
+                else if (type === 'tick') new Tone.Synth({ oscillator: { type: "sine" } }).toDestination().triggerAttackRelease("A5", "0.045", now);
+                else if (type === 'timesup') { const s = new Tone.Synth({ oscillator: { type: "sawtooth" } }).toDestination(); s.triggerAttackRelease("G3", "0.25", now); s.triggerAttackRelease("D3", "0.4", now + 0.22); }
+                else if (type === 'reset') new Tone.Synth().toDestination().triggerAttackRelease("A4", "0.08");
             } catch (e) {}
         }
 
         async function emitScreenSound(soundType, payload = {}) {
-            const stamp = Date.now();
             if (!realtimeChannel || !currentRoom) return;
-            try {
-                await realtimeChannel.send({
-                    type: 'broadcast',
-                    event: 'screen_sound',
-                    payload: {
-                        soundType,
-                        stamp,
-                        ...payload
-                    }
-                });
-            } catch (e) {
-                console.error("Broadcast sound error:", e);
-            }
+            try { await realtimeChannel.send({ type: 'broadcast', event: 'screen_sound', payload: { soundType, stamp: Date.now(), ...payload } }); } catch (e) {}
         }
 
         function handleIncomingScreenSound(payload) {
-            if (!payload || !payload.soundType) return;
+            if (!payload?.soundType) return;
             const stamp = Number(payload.stamp || 0);
             if (stamp && stamp <= lastHandledSoundStamp) return;
             if (stamp) lastHandledSoundStamp = stamp;
-
             if (currentRole !== 'screen') return;
-
             if (payload.soundType === 'play_song') {
                 songClueActive = true;
                 songClueAnswerText = String(payload.answerText || '').trim();
-                const seedBase = songClueAnswerText || (roomData.question_text || '').trim() || `song_${stamp}`;
-                clueSeedKey = `play_${seedBase}_${stamp}`;
+                clueSeedKey = `play_${songClueAnswerText || (roomData.question_text || '').trim()}_${stamp}`;
                 cachedRandomClues = [];
                 updateUI();
-                startScreenMediaSession(
-                    payload.audioUrl,
-                    payload.startSec,
-                    payload.durationSec,
-                    false,
-                    payload.hideBannerOnPlay !== false
-                );
+                startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, payload.hideBannerOnPlay !== false);
                 return;
             }
-
             if (payload.soundType === 'resume_song') {
                 songClueActive = false;
-                songClueAnswerText = "";
                 updateUI();
-                startScreenMediaSession(
-                    payload.audioUrl,
-                    payload.resumeFromSec,
-                    payload.continueDurationSec,
-                    true,
-                    false
-                );
+                startScreenMediaSession(payload.audioUrl, payload.resumeFromSec, payload.continueDurationSec, true, false);
                 return;
             }
-
             if (payload.soundType === 'stop_song') {
                 songClueActive = false;
-                songClueAnswerText = "";
-                roomData.question_text = '';
-                roomData.revealed_answer = '';
-                roomData.timer_ends_at = null;
-                roomData.status = 'open';
-                buzzesList = [];
-                lastWinnerId = null;
-                lastQuestionText = '';
-                lastRevealedAnswer = '';
-                lastTickSecond = null;
-                timerExpiredPlayed = false;
+                roomData.question_text = ''; roomData.revealed_answer = ''; roomData.timer_ends_at = null; roomData.status = 'open';
+                buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
                 stopLocalScreenSongPlayback();
-                updateUI();
-                window.tickCountdownUI();
+                updateUI(); window.tickCountdownUI();
                 return;
             }
-
             playSound(payload.soundType);
-
-            if (payload.soundType === 'correct') {
-                songClueActive = false;
-                songClueAnswerText = "";
-                updateUI();
-                triggerAnswerVisualEffect();
-            } else if (payload.soundType === 'tettod') {
-                const msg = payload.teamName
-                    ? `❌ SALAH! ${payload.teamName} — Tettod!`
-                    : "❌ SALAH — Tettod!";
-                showToast(msg, "error");
-            } else if (payload.soundType === 'reset') {
-                songClueActive = false;
-                resetRandomClueCache();
-                stopLocalScreenSongPlayback();
-                updateUI();
-            }
+            if (payload.soundType === 'correct') { songClueActive = false; updateUI(); triggerAnswerVisualEffect(); }
+            else if (payload.soundType === 'tettod') showToast(payload.teamName ? `❌ SALAH! ${payload.teamName} — Tettod!` : "❌ SALAH — Tettod!", "error");
+            else if (payload.soundType === 'reset') { songClueActive = false; resetRandomClueCache(); stopLocalScreenSongPlayback(); updateUI(); }
         }
 
         window.markWrongAnswer = async function(targetPlayerId = null, penalty = 0) {
             const activeBuzzer = targetPlayerId
                 ? playersList.find(p => p.id === targetPlayerId) || { id: targetPlayerId, name: targetPlayerId, score: 0 }
-                : (buzzesList.length > 0
-                    ? playersList.find(p => p.id === buzzesList[0].id) || { id: buzzesList[0].id, name: buzzesList[0].name, score: 0 }
-                    : null);
+                : (buzzesList.length > 0 ? playersList.find(p => p.id === buzzesList[0].id) || { id: buzzesList[0].id, name: buzzesList[0].name, score: 0 } : null);
 
-            await emitScreenSound('tettod', {
-                teamName: activeBuzzer?.name || '',
-                penalty
-            });
+            await emitScreenSound('tettod', { teamName: activeBuzzer?.name || '', penalty });
 
             if (!activeBuzzer) {
                 showToast("❌ SALAH (Suara di Layar Utama)", "error");
-                updateUI();
                 return;
             }
 
             if (penalty !== 0) {
                 const newScore = (activeBuzzer.score || 0) + penalty;
-                const { error } = await supabase
-                    .from('buzzer_players')
-                    .update({ score: newScore })
-                    .eq('id', activeBuzzer.id);
-
-                if (error) {
-                    console.error("Wrong answer score error:", error);
-                    showToast("Gagal memperbarui skor.", "error");
-                    return;
-                }
-
-                const existsInList = playersList.some(p => p.id === activeBuzzer.id);
-                playersList = (existsInList
+                const { error } = await supabase.from('buzzer_players').update({ score: newScore }).eq('id', activeBuzzer.id);
+                if (error) { showToast("Gagal memperbarui skor.", "error"); return; }
+                playersList = (playersList.some(p => p.id === activeBuzzer.id)
                     ? playersList.map(p => p.id === activeBuzzer.id ? { ...p, score: newScore } : p)
-                    : [...playersList, { ...activeBuzzer, score: newScore }])
-                    .sort((a, b) => (b.score || 0) - (a.score || 0));
-
+                    : [...playersList, { ...activeBuzzer, score: newScore }]).sort((a, b) => (b.score || 0) - (a.score || 0));
                 showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty})`, "error");
             } else {
                 showToast(`❌ SALAH! ${activeBuzzer.name}`, "error");
             }
-
             updateUI();
         };
 
         window.showToast = function(msg, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
-            const colors = {
-                info: 'bg-slate-800 border-slate-700 text-white',
-                success: 'bg-emerald-900 border-emerald-500 text-emerald-100',
-                error: 'bg-red-900 border-red-500 text-red-100',
-                warning: 'bg-amber-900 border-amber-500 text-amber-100'
-            };
+            const colors = { info: 'bg-slate-800 border-slate-700 text-white', success: 'bg-emerald-900 border-emerald-500 text-emerald-100', error: 'bg-red-900 border-red-500 text-red-100', warning: 'bg-amber-900 border-amber-500 text-amber-100' };
             toast.className = `${colors[type]} border px-3.5 py-2 rounded-xl shadow-xl text-xs font-bold transition-all duration-300`;
             toast.innerText = msg;
             container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 2200);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2200);
         };
 
         window.openAdminPasswordModal = function() {
             const modal = document.getElementById('admin-password-modal');
             const input = document.getElementById('input-admin-password');
-            input.value = "";
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            input.value = ""; modal.classList.remove('hidden'); modal.classList.add('flex');
             setTimeout(() => input.focus(), 50);
         };
-
         window.closeAdminPasswordModal = function() {
             const modal = document.getElementById('admin-password-modal');
-            const input = document.getElementById('input-admin-password');
-            input.value = "";
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
         };
-
         window.confirmAdminPassword = async function() {
-            const input = document.getElementById('input-admin-password');
-            const entered = input.value;
-            if (entered !== ADMIN_PASSWORD) {
-                showToast("Password panitia salah!", "error");
-                input.value = "";
-                input.focus();
-                return;
-            }
+            if (document.getElementById('input-admin-password').value !== ADMIN_PASSWORD) { showToast("Password panitia salah!", "error"); return; }
             closeAdminPasswordModal();
             await joinAs('admin');
         };
@@ -2328,172 +1654,55 @@
             selectedTeam = teamName;
             TEAM_OPTIONS.forEach(t => {
                 const btn = document.getElementById(`btn-team-${t}`);
-                if (!btn) return;
-                if (t === teamName) {
-                    btn.className = "team-select-btn bg-emerald-600 border border-emerald-400 text-white font-black py-3 px-3 rounded-xl transition text-sm shadow";
-                } else {
-                    btn.className = "team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-3 rounded-xl transition text-sm";
-                }
+                if (btn) btn.className = t === teamName ? "team-select-btn bg-emerald-600 border border-emerald-400 text-white font-black py-3 px-3 rounded-xl transition text-sm shadow" : "team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-3 rounded-xl transition text-sm";
             });
         };
 
         async function enterRoomView(role, roomCode, pId = "", pName = "", isRestore = false) {
-            currentRoom = roomCode;
-            currentRole = role;
-            playerId = pId;
-            playerName = pName;
-
-            if (role === 'player') {
-                document.getElementById('player-display-name').innerText = playerName;
-            }
-
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-                room: currentRoom,
-                role: currentRole,
-                playerId,
-                playerName
-            }));
-
+            currentRoom = roomCode; currentRole = role; playerId = pId; playerName = pName;
+            if (role === 'player') document.getElementById('player-display-name').innerText = playerName;
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({ room: currentRoom, role: currentRole, playerId, playerName }));
             document.getElementById('view-lobby').classList.add('hidden');
             document.getElementById('rt-indicator')?.classList.remove('hidden');
             document.getElementById('btn-leave').classList.remove('hidden');
-
-            ['screen', 'admin', 'player'].forEach(v => {
-                document.getElementById(`view-${v}`).classList.add('hidden');
-                document.getElementById(`view-${v}`).classList.remove('flex');
-            });
-
+            ['screen', 'admin', 'player'].forEach(v => { document.getElementById(`view-${v}`).classList.add('hidden'); document.getElementById(`view-${v}`).classList.remove('flex'); });
             document.getElementById(`view-${role}`).classList.remove('hidden');
-            if (role === 'player' || role === 'screen' || role === 'admin') {
-                document.getElementById(`view-${role}`).classList.add('flex');
-            }
-
-            updateAudioButtonVisibility();
-            updateFullscreenButtonVisibility();
-            startLocalTimerLoop();
-
-            await fetchInitialState();
-            startListening();
-            startFallbackPolling();
-
-            if (isRestore) {
-                showToast("Sesi dipulihkan", "info");
-            }
+            document.getElementById(`view-${role}`).classList.add('flex');
+            updateAudioButtonVisibility(); updateFullscreenButtonVisibility(); startLocalTimerLoop();
+            await fetchInitialState(); startListening(); startFallbackPolling();
+            if (isRestore) showToast("Sesi dipulihkan", "info");
         }
 
         window.joinAs = async function(role) {
-            if (role === 'screen') {
-                await unlockAudioContext();
-            }
+            if (role === 'screen') await unlockAudioContext();
             const roomCode = DEFAULT_ROOM_CODE;
-            let pId = "";
-            let pName = "";
-
+            let pId = "", pName = "";
+            if (role === 'player') { pName = selectedTeam; pId = `${roomCode}_${selectedTeam.replace(/\s+/g, '_')}`; }
+            const { error: roomErr } = await supabase.from('buzzer_rooms').upsert({ room_code: roomCode, status: 'open', created_at: Date.now() }, { onConflict: 'room_code', ignoreDuplicates: true });
+            if (roomErr) { showToast(`Gagal terhubung: ${roomErr.message}`, "error"); return; }
             if (role === 'player') {
-                pName = selectedTeam;
-                pId = `${roomCode}_${selectedTeam.replace(/\s+/g, '_')}`;
+                const { error: playerErr } = await supabase.from('buzzer_players').upsert({ id: pId, room_code: roomCode, name: pName, score: 0, joined_at: Date.now() }, { onConflict: 'id', ignoreDuplicates: true });
+                if (playerErr) { showToast(`Gagal mendaftarkan tim: ${playerErr.message}`, "error"); return; }
             }
-
-            const { error: roomErr } = await supabase
-                .from('buzzer_rooms')
-                .upsert(
-                    { room_code: roomCode, status: 'open', created_at: Date.now() },
-                    { onConflict: 'room_code', ignoreDuplicates: true }
-                );
-
-            if (roomErr) {
-                console.error("Room error:", roomErr);
-                showToast(`Gagal terhubung: ${roomErr.message}`, "error");
-                return;
-            }
-
-            if (role === 'player') {
-                const { error: playerErr } = await supabase
-                    .from('buzzer_players')
-                    .upsert(
-                        {
-                            id: pId,
-                            room_code: roomCode,
-                            name: pName,
-                            score: 0,
-                            joined_at: Date.now()
-                        },
-                        { onConflict: 'id', ignoreDuplicates: true }
-                    );
-
-                if (playerErr) {
-                    console.error("Player error:", playerErr);
-                    showToast(`Gagal mendaftarkan tim: ${playerErr.message}`, "error");
-                    return;
-                }
-            }
-
             await enterRoomView(role, roomCode, pId, pName, false);
         };
 
         window.leaveRoom = async function() {
             stopLocalScreenSongPlayback();
-            if (adminPreviewMedia) {
-                adminPreviewMedia.pause();
-                adminPreviewMedia = null;
-            }
             sessionStorage.removeItem(SESSION_KEY);
-            if (pollTimer) {
-                clearInterval(pollTimer);
-                pollTimer = null;
-            }
-            if (timerInterval) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-            }
-            if (realtimeChannel) {
-                await supabase.removeChannel(realtimeChannel);
-                realtimeChannel = null;
-            }
-
-            ['screen', 'admin', 'player'].forEach(v => {
-                document.getElementById(`view-${v}`).classList.add('hidden');
-                document.getElementById(`view-${v}`).classList.remove('flex');
-            });
+            if (pollTimer) clearInterval(pollTimer);
+            if (timerInterval) clearInterval(timerInterval);
+            if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+            ['screen', 'admin', 'player'].forEach(v => { document.getElementById(`view-${v}`).classList.add('hidden'); document.getElementById(`view-${v}`).classList.remove('flex'); });
             document.getElementById('view-lobby').classList.remove('hidden');
             document.getElementById('rt-indicator')?.classList.add('hidden');
             document.getElementById('btn-leave').classList.add('hidden');
-            document.getElementById('btn-enable-audio')?.classList.add('hidden');
-            document.getElementById('btn-fullscreen')?.classList.add('hidden');
-            if (document.fullscreenElement || document.webkitFullscreenElement) {
-                document.exitFullscreen?.();
-                document.webkitExitFullscreen?.();
-            }
-            editingSavedQAId = null;
-            activeAdminTab = 'bank';
-            clearSplitChunks();
-            switchAdminMenuTab('bank');
-            songClueActive = false;
-            resetRandomClueCache();
-            lastWinnerId = null;
-            lastQuestionText = null;
-            lastRevealedAnswer = null;
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
-            lastHandledSoundStamp = 0;
-            isQuestionInputDirty = false;
-            currentRoom = "";
-            currentRole = "";
-            playerId = "";
-            playerName = "";
+            buzzOutcomes = {}; activeEvalIndex = 0; currentRoom = ""; currentRole = "";
         };
 
         async function updateRoomColumns(patch) {
-            const { error } = await supabase
-                .from('buzzer_rooms')
-                .update(patch)
-                .eq('room_code', currentRoom);
-
-            if (error) {
-                console.error("Room update error:", error);
-                showToast(`Gagal memperbarui ruangan: ${error.message}`, "error");
-                return false;
-            }
+            const { error } = await supabase.from('buzzer_rooms').update(patch).eq('room_code', currentRoom);
+            if (error) { showToast(`Gagal memperbarui ruangan: ${error.message}`, "error"); return false; }
             roomData = { ...roomData, ...patch };
             return true;
         }
@@ -2506,484 +1715,165 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const audioStartSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const audioDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-
-            if (!qText || !aText) {
-                showToast("Isi pertanyaan dan jawaban terlebih dahulu.", "warning");
-                return;
-            }
-
-            if (cat === 'song' && !audioUrl) {
-                showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning");
-                return;
-            }
-
+            if (!qText || !aText) { showToast("Isi pertanyaan dan jawaban terlebih dahulu.", "warning"); return; }
             isSavingQA = true;
             const now = Date.now();
-            const existing = editingSavedQAId
-                ? savedQAList.find(item => item.id === editingSavedQAId)
-                : null;
-
-            const recordId = existing
-                ? existing.id
-                : `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 7)}`;
-
-            const basePayload = {
-                id: recordId,
-                room_code: currentRoom || DEFAULT_ROOM_CODE,
-                question_text: qText,
-                answer_text: aText,
-                created_at: existing ? existing.created_at : now,
-                updated_at: now
-            };
-
-            const extendedPayload = {
-                ...basePayload,
-                category_type: cat,
-                audio_url: cat === 'song' ? audioUrl : null,
-                audio_start_sec: cat === 'song' ? audioStartSec : 0,
-                audio_duration_sec: cat === 'song' ? audioDurationSec : 10
-            };
-
-            let { error } = await supabase
-                .from('buzzer_questions')
-                .upsert(extendedPayload, { onConflict: 'id' });
-
+            const existing = editingSavedQAId ? savedQAList.find(item => item.id === editingSavedQAId) : null;
+            const recordId = existing ? existing.id : `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 7)}`;
+            const basePayload = { id: recordId, room_code: currentRoom || DEFAULT_ROOM_CODE, question_text: qText, answer_text: aText, created_at: existing ? existing.created_at : now, updated_at: now };
+            const extendedPayload = { ...basePayload, category_type: cat, audio_url: cat === 'song' ? audioUrl : null, audio_start_sec: cat === 'song' ? audioStartSec : 0, audio_duration_sec: cat === 'song' ? audioDurationSec : 10 };
+            let { error } = await supabase.from('buzzer_questions').upsert(extendedPayload, { onConflict: 'id' });
             if (error && /category_type|audio_url|audio_start_sec|audio_duration_sec|column/i.test(error.message || '')) {
-                const retry = await supabase
-                    .from('buzzer_questions')
-                    .upsert(basePayload, { onConflict: 'id' });
+                const retry = await supabase.from('buzzer_questions').upsert(basePayload, { onConflict: 'id' });
                 error = retry.error;
             }
-
             isSavingQA = false;
-
-            if (error) {
-                console.error("Save QA error:", error);
-                showToast(`Gagal menyimpan: ${error.message}`, "error");
-                return;
-            }
-
-            editingSavedQAId = null;
-            updateFormModeBadge();
-            await fetchSavedQA();
-            renderSavedQAList();
-            switchAdminMenuTab('bank');
+            if (error) { showToast(`Gagal menyimpan: ${error.message}`, "error"); return; }
+            editingSavedQAId = null; updateFormModeBadge();
+            await fetchSavedQA(); renderSavedQAList(); switchAdminMenuTab('bank');
             showToast(`Tersimpan ke ${getCategoryLabel(cat)}!`, "success");
         };
 
         window.loadSavedQA = function(qaId, showNow = false, openEditTab = false) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
-
-            editingSavedQAId = item.id;
-            updateFormModeBadge();
-
-            const cat = normalizeCategory(item.category_type, item.id);
-            selectQuestionCategory(cat);
-
+            editingSavedQAId = item.id; updateFormModeBadge();
+            selectQuestionCategory(normalizeCategory(item.category_type, item.id));
             document.getElementById('admin-question-input').value = item.question_text;
             document.getElementById('admin-answer-input').value = item.answer_text;
             document.getElementById('admin-song-url-input').value = item.audio_url || '';
             document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
             document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
             window.syncSongBadgeFromUrl();
-
             isQuestionInputDirty = false;
             renderAdminAnswerPreview();
-
-            if (openEditTab) {
-                switchAdminMenuTab('input');
-            } else {
-                switchAdminMenuTab('bank');
-            }
-
-            if (showNow) {
-                publishQuestion();
-            } else {
-                updateUI();
-                showToast("Soal dimuat ke tab Edit.", "info");
-            }
+            switchAdminMenuTab(openEditTab ? 'input' : 'bank');
+            if (showNow) publishQuestion(); else updateUI();
         };
 
         window.publishSavedAnswer = function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item) return;
             editingSavedQAId = item.id;
-            const ansInput = document.getElementById('admin-answer-input');
-            if (ansInput) ansInput.value = item.answer_text || '';
+            document.getElementById('admin-answer-input').value = item.answer_text || '';
             publishAnswer(item.answer_text);
         };
 
         window.deleteSavedQA = async function(qaId) {
-            const { error } = await supabase
-                .from('buzzer_questions')
-                .delete()
-                .eq('id', qaId);
-
-            if (error) {
-                console.error("Delete QA error:", error);
-                showToast(`Gagal menghapus: ${error.message}`, "error");
-                return;
-            }
-
-            if (editingSavedQAId === qaId) {
-                editingSavedQAId = null;
-                updateFormModeBadge();
-            }
-
-            await fetchSavedQA();
-            renderSavedQAList();
-            showToast("Soal dihapus.", "info");
+            const { error } = await supabase.from('buzzer_questions').delete().eq('id', qaId);
+            if (error) { showToast(`Gagal menghapus: ${error.message}`, "error"); return; }
+            await fetchSavedQA(); renderSavedQAList(); showToast("Soal dihapus.", "info");
         };
 
         function renderSavedQAList() {
             const listEl = document.getElementById('admin-saved-qa-list');
             if (!listEl) return;
-
-            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({
-                ...item,
-                category_type: normalizeCategory(item.category_type, item.id)
-            }));
-
+            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({ ...item, category_type: normalizeCategory(item.category_type, item.id) }));
             const logicCount = normalizedList.filter(x => x.category_type === 'logic').length;
             const nonLogicCount = normalizedList.filter(x => x.category_type === 'non_logic').length;
             const songCount = normalizedList.filter(x => x.category_type === 'song').length;
-
             const btnAll = document.getElementById('filter-qa-all');
             const btnLogic = document.getElementById('filter-qa-logic');
             const btnNonLogic = document.getElementById('filter-qa-non_logic');
             const btnSong = document.getElementById('filter-qa-song');
-
-            if (btnAll) {
-                btnAll.innerText = `Semua (${normalizedList.length})`;
-                btnAll.className = savedQAFilter === 'all'
-                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white"
-                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
-            }
-            if (btnLogic) {
-                btnLogic.innerText = `🧠 (${logicCount})`;
-                btnLogic.className = savedQAFilter === 'logic'
-                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white"
-                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
-            }
-            if (btnNonLogic) {
-                btnNonLogic.innerText = `🎭 (${nonLogicCount})`;
-                btnNonLogic.className = savedQAFilter === 'non_logic'
-                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white"
-                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
-            }
-            if (btnSong) {
-                btnSong.innerText = `🎵 (${songCount})`;
-                btnSong.className = savedQAFilter === 'song'
-                    ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white"
-                    : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300";
-            }
-
-            const filteredList = savedQAFilter === 'all'
-                ? normalizedList
-                : normalizedList.filter(x => x.category_type === savedQAFilter);
-
+            if (btnAll) { btnAll.innerText = `Semua (${normalizedList.length})`; btnAll.className = savedQAFilter === 'all' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnLogic) { btnLogic.innerText = `🧠 (${logicCount})`; btnLogic.className = savedQAFilter === 'logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnNonLogic) { btnNonLogic.innerText = `🎭 (${nonLogicCount})`; btnNonLogic.className = savedQAFilter === 'non_logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnSong) { btnSong.innerText = `🎵 (${songCount})`; btnSong.className = savedQAFilter === 'song' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            const filteredList = savedQAFilter === 'all' ? normalizedList : normalizedList.filter(x => x.category_type === savedQAFilter);
             updateActiveFocusStrip();
-
-            if (filteredList.length === 0) {
-                listEl.innerHTML = `
-                    <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                        Belum ada soal pada kategori ini.
-                    </div>
-                `;
-                return;
-            }
-
+            if (!filteredList.length) { listEl.innerHTML = `<div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada soal pada kategori ini.</div>`; return; }
             const liveQ = (roomData.question_text || '').trim().toLowerCase();
-
             listEl.innerHTML = filteredList.map((item, idx) => {
                 const isSong = item.category_type === 'song';
-                const isNonLogic = item.category_type === 'non_logic';
                 const isLive = liveQ && item.question_text.trim().toLowerCase() === liveQ;
-                const isFirst = idx === 0;
-                const isLast = idx === filteredList.length - 1;
-                const badgeClass = isSong
-                    ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
-                    : isNonLogic
-                        ? "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30"
-                        : "bg-violet-500/15 text-violet-300 border-violet-500/30";
-
-                const songRow = isSong ? `
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="playSavedSongOnScreen('${item.id}')"
-                            class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px] transition">
-                            ▶️ Putar (${item.audio_duration_sec || 10}d)
-                        </button>
-                        <button type="button" onclick="resumeSavedSongOnScreen('${item.id}')"
-                            class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-lg text-[11px] transition">
-                            🎬 Lanjut
-                        </button>
-                        <button type="button" onclick="stopSongOnScreen()"
-                            class="bg-slate-800 hover:bg-slate-700 text-cyan-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700 transition">
-                            ⏹️ Stop
-                        </button>
-                    </div>
-                ` : '';
-
-                return `
-                <div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">
-                                #${idx + 1}
-                            </span>
-                            <span class="text-[10px] font-black px-2 py-0.5 rounded-full border ${badgeClass}">
-                                ${getCategoryLabel(item.category_type)}
-                            </span>
-                            ${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}
-                        </div>
-                        <div class="flex items-center gap-1">
-                            <button type="button" onclick="moveSavedQA('${item.id}', -1)" ${isFirst ? 'disabled' : ''}
-                                title="Geser ke atas"
-                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700 transition">
-                                ⬆️
-                            </button>
-                            <button type="button" onclick="moveSavedQA('${item.id}', 1)" ${isLast ? 'disabled' : ''}
-                                title="Geser ke bawah"
-                                class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700 transition">
-                                ⬇️
-                            </button>
-                            <button type="button" onclick="deleteSavedQA('${item.id}')"
-                                class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
-                                Hapus
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">
-                        ${escapeHtml(item.question_text)}
-                    </div>
-
-                    <div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">
-                        Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span>
-                    </div>
-
-                    ${songRow}
-
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" onclick="loadSavedQA('${item.id}', false, true)"
-                            class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">
-                            ✏️ Edit
-                        </button>
-                        <button type="button" onclick="loadSavedQA('${item.id}', true, false)"
-                            class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">
-                            📢 Soal
-                        </button>
-                        <button type="button" onclick="publishSavedAnswer('${item.id}')"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">
-                            ✅ Jawab
-                        </button>
-                    </div>
-
-                    <div class="grid grid-cols-2 gap-1.5">
-                        <button type="button" onclick="markWrongAnswer(null, 0)"
-                            class="bg-rose-700 hover:bg-rose-600 text-white font-black py-1.5 px-2 rounded-lg text-[11px]">
-                            ❌ SALAH (Tettod)
-                        </button>
-                        <button type="button" onclick="markWrongAnswer(null, -50)"
-                            class="bg-red-600 hover:bg-red-500 text-white font-black py-1.5 px-2 rounded-lg text-[11px]">
-                            ❌ SALAH (-50)
-                        </button>
-                    </div>
-                </div>
-            `;
+                const songRow = isSong ? `<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="playSavedSongOnScreen('${item.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">▶️ Putar (${item.audio_duration_sec || 10}d)</button><button type="button" onclick="resumeSavedSongOnScreen('${item.id}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">🎬 Lanjut</button><button type="button" onclick="stopSongOnScreen()" class="bg-slate-800 hover:bg-slate-700 text-cyan-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">⏹️ Stop</button></div>` : '';
+                return `<div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">#${idx + 1}</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">${getCategoryLabel(item.category_type)}</span>${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}</div><div class="flex items-center gap-1"><button type="button" onclick="moveSavedQA('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬆️</button><button type="button" onclick="moveSavedQA('${item.id}', 1)" ${idx === filteredList.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬇️</button><button type="button" onclick="deleteSavedQA('${item.id}')" class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">Hapus</button></div></div><div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">${escapeHtml(item.question_text)}</div><div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span></div>${songRow}<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="loadSavedQA('${item.id}', false, true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">✏️ Edit</button><button type="button" onclick="loadSavedQA('${item.id}', true, false)" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">📢 Soal</button><button type="button" onclick="publishSavedAnswer('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">✅ Jawab</button></div></div>`;
             }).join('');
         }
 
         window.publishQuestion = async function() {
-            const input = document.getElementById('admin-question-input');
-            const qText = (input?.value || '').trim();
-            if (!qText) {
-                showToast("Isi teks pertanyaan terlebih dahulu.", "warning");
-                return;
-            }
-
+            const qText = (document.getElementById('admin-question-input')?.value || '').trim();
+            if (!qText) { showToast("Isi teks pertanyaan terlebih dahulu.", "warning"); return; }
             resetRandomClueCache();
-            const ok = await updateRoomColumns({
-                question_text: qText,
-                revealed_answer: ''
-            });
-            if (!ok) return;
-
-            lastQuestionText = qText;
-            lastRevealedAnswer = '';
-            isQuestionInputDirty = false;
-            await emitScreenSound('question');
-            updateUI();
-            showToast("Pertanyaan tampil di Layar Utama", "success");
+            if (await updateRoomColumns({ question_text: qText, revealed_answer: '' })) {
+                lastQuestionText = qText; lastRevealedAnswer = ''; isQuestionInputDirty = false;
+                await emitScreenSound('question'); updateUI(); showToast("Pertanyaan tampil di Layar Utama", "success");
+            }
         };
 
         window.publishAnswer = async function(answerText) {
             const cleanAns = String(answerText || '').trim();
-            if (!cleanAns) {
-                showToast("Masukkan jawaban terlebih dahulu.", "warning");
-                return;
-            }
-
+            if (!cleanAns) { showToast("Masukkan jawaban terlebih dahulu.", "warning"); return; }
             songClueActive = false;
-            songClueAnswerText = "";
-            const ok = await updateRoomColumns({ revealed_answer: cleanAns, timer_ends_at: null });
-            if (!ok) return;
-
-            lastRevealedAnswer = cleanAns;
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
-            await emitScreenSound('correct');
-            updateUI();
-            window.tickCountdownUI();
-            showToast("Jawaban tampil di Layar Utama", "success");
+            if (await updateRoomColumns({ revealed_answer: cleanAns, timer_ends_at: null })) {
+                lastRevealedAnswer = cleanAns;
+                await emitScreenSound('correct'); updateUI(); window.tickCountdownUI(); showToast("Jawaban tampil di Layar Utama", "success");
+            }
         };
 
         window.hideAnswerOnScreen = async function() {
-            const ok = await updateRoomColumns({ revealed_answer: '' });
-            if (!ok) return;
-            lastRevealedAnswer = '';
-            updateUI();
-            showToast("Jawaban disembunyikan", "info");
+            if (await updateRoomColumns({ revealed_answer: '' })) { lastRevealedAnswer = ''; updateUI(); showToast("Jawaban disembunyikan", "info"); }
         };
 
         window.clearQuestionAndAnswer = async function() {
-            const ok = await updateRoomColumns({
-                question_text: '',
-                revealed_answer: '',
-                timer_ends_at: null
-            });
-            if (!ok) return;
-
-            songClueActive = false;
-            clearSplitChunks();
-            resetRandomClueCache();
-            await emitScreenSound('stop_song');
-            lastQuestionText = '';
-            lastRevealedAnswer = '';
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
-            const qInput = document.getElementById('admin-question-input');
-            const aInput = document.getElementById('admin-answer-input');
-            if (qInput) qInput.value = '';
-            if (aInput) aInput.value = '';
-            isQuestionInputDirty = false;
-            renderAdminAnswerPreview();
-            updateUI();
-            window.tickCountdownUI();
-            showToast("Layar dibersihkan", "info");
+            if (await updateRoomColumns({ question_text: '', revealed_answer: '', timer_ends_at: null })) {
+                songClueActive = false; clearSplitChunks(); resetRandomClueCache(); await emitScreenSound('stop_song');
+                document.getElementById('admin-question-input').value = ''; document.getElementById('admin-answer-input').value = '';
+                isQuestionInputDirty = false; renderAdminAnswerPreview(); updateUI(); window.tickCountdownUI();
+            }
         };
 
         async function fetchSavedQA() {
             if (!currentRoom || isReorderingQA) return;
-            const { data, error } = await supabase
-                .from('buzzer_questions')
-                .select('*')
-                .eq('room_code', currentRoom)
-                .order('created_at', { ascending: false });
-
-            if (!error && data) {
-                savedQAList = sortSavedQARecords(data);
-            }
+            const { data, error } = await supabase.from('buzzer_questions').select('*').eq('room_code', currentRoom).order('created_at', { ascending: false });
+            if (!error && data) savedQAList = sortSavedQARecords(data);
         }
 
         async function fetchRoom(isInitial = false) {
             if (!currentRoom) return;
-            const { data, error } = await supabase
-                .from('buzzer_rooms')
-                .select('*')
-                .eq('room_code', currentRoom)
-                .maybeSingle();
-
+            const { data, error } = await supabase.from('buzzer_rooms').select('*').eq('room_code', currentRoom).maybeSingle();
             if (!error && data) {
                 const newQ = (data.question_text || '').trim();
                 const newAns = (data.revealed_answer || '').trim();
                 const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
-
                 if (!isInitial && currentRole === 'screen') {
-                    if (newQ && newQ !== lastQuestionText) {
-                        playSound('question');
-                    }
-                    if (answerJustAppeared) {
-                        songClueActive = false;
-                        songClueAnswerText = "";
-                        playSound('correct');
-                    }
+                    if (newQ && newQ !== lastQuestionText) playSound('question');
+                    if (answerJustAppeared) { songClueActive = false; playSound('correct'); }
                 }
-
-                lastQuestionText = newQ;
-                lastRevealedAnswer = newAns;
-
-                const prevEnd = Number(roomData.timer_ends_at || 0);
-                const nextEnd = Number(data.timer_ends_at || 0);
-                if (nextEnd !== prevEnd) {
-                    lastTickSecond = null;
-                    timerExpiredPlayed = false;
-                }
-
-                roomData = {
-                    status: data.status || 'open',
-                    question_text: data.question_text || '',
-                    revealed_answer: data.revealed_answer || '',
-                    timer_ends_at: data.timer_ends_at ?? null
-                };
-
+                lastQuestionText = newQ; lastRevealedAnswer = newAns;
+                roomData = { status: data.status || 'open', question_text: data.question_text || '', revealed_answer: data.revealed_answer || '', timer_ends_at: data.timer_ends_at ?? null };
                 window.tickCountdownUI();
-
-                if (answerJustAppeared && currentRole === 'screen') {
-                    updateUI();
-                    triggerAnswerVisualEffect();
-                }
+                if (answerJustAppeared && currentRole === 'screen') { updateUI(); triggerAnswerVisualEffect(); }
             }
         }
 
         async function fetchPlayers() {
             if (!currentRoom) return;
-            const { data, error } = await supabase
-                .from('buzzer_players')
-                .select('*')
-                .eq('room_code', currentRoom)
-                .order('score', { ascending: false });
-
-            if (!error && data) {
-                playersList = data;
-            }
+            const { data, error } = await supabase.from('buzzer_players').select('*').eq('room_code', currentRoom).order('score', { ascending: false });
+            if (!error && data) playersList = data;
         }
 
         async function fetchBuzzes() {
             if (!currentRoom) return;
-            const { data, error } = await supabase
-                .from('buzzer_buzzes')
-                .select('*')
-                .eq('room_code', currentRoom)
-                .order('timestamp', { ascending: true });
-
+            const { data, error } = await supabase.from('buzzer_buzzes').select('*').eq('room_code', currentRoom).order('timestamp', { ascending: true });
             if (!error && data) {
                 buzzesList = data;
-                if (buzzesList.length > 0) {
-                    const firstBuzzer = buzzesList[0];
-                    if (firstBuzzer.id !== lastWinnerId) {
-                        lastWinnerId = firstBuzzer.id;
-                        if (currentRole === 'screen') {
-                            playSound('buzz');
-                        }
-                    }
-                } else {
-                    lastWinnerId = null;
-                }
+                const activeIds = new Set(buzzesList.map(b => b.id));
+                Object.keys(buzzOutcomes).forEach(k => { if (!activeIds.has(k)) delete buzzOutcomes[k]; });
+                if (activeEvalIndex >= buzzesList.length) activeEvalIndex = 0;
+                if (buzzesList.length > 0 && buzzesList[0].id !== lastWinnerId) {
+                    lastWinnerId = buzzesList[0].id;
+                    if (currentRole === 'screen') playSound('buzz');
+                } else if (buzzesList.length === 0) lastWinnerId = null;
             }
         }
 
         async function fetchInitialState() {
             await Promise.all([fetchRoom(true), fetchPlayers(), fetchBuzzes(), fetchSavedQA()]);
             const qInput = document.getElementById('admin-question-input');
-            if (qInput && roomData.question_text) {
-                qInput.value = roomData.question_text;
-                isQuestionInputDirty = false;
-            }
-            renderAdminAnswerPreview();
-            updateUI();
-            window.tickCountdownUI();
+            if (qInput && roomData.question_text) { qInput.value = roomData.question_text; isQuestionInputDirty = false; }
+            renderAdminAnswerPreview(); updateUI(); window.tickCountdownUI();
         }
 
         function startFallbackPolling() {
@@ -2992,65 +1882,19 @@
                 if (!currentRoom) return;
                 const tasks = [fetchRoom(false), fetchPlayers(), fetchBuzzes()];
                 if (currentRole === 'admin' && !isReorderingQA) tasks.push(fetchSavedQA());
-                await Promise.all(tasks);
-                updateUI();
+                await Promise.all(tasks); updateUI();
             }, 2500);
         }
 
         function startListening() {
-            if (realtimeChannel) {
-                supabase.removeChannel(realtimeChannel);
-            }
-
+            if (realtimeChannel) supabase.removeChannel(realtimeChannel);
             setConnectionStatus('syncing');
-
-            realtimeChannel = supabase
-                .channel(`room_${currentRoom}`, {
-                    config: {
-                        broadcast: { self: true, ack: true }
-                    }
-                })
-                .on(
-                    'broadcast',
-                    { event: 'screen_sound' },
-                    ({ payload }) => {
-                        handleIncomingScreenSound(payload);
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'buzzer_rooms', filter: `room_code=eq.${currentRoom}` },
-                    async () => {
-                        await fetchRoom(false);
-                        updateUI();
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'buzzer_players', filter: `room_code=eq.${currentRoom}` },
-                    async () => {
-                        await fetchPlayers();
-                        updateUI();
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'buzzer_buzzes', filter: `room_code=eq.${currentRoom}` },
-                    async () => {
-                        await fetchBuzzes();
-                        updateUI();
-                    }
-                )
-                .on(
-                    'postgres_changes',
-                    { event: '*', schema: 'public', table: 'buzzer_questions', filter: `room_code=eq.${currentRoom}` },
-                    async () => {
-                        if (!isReorderingQA) {
-                            await fetchSavedQA();
-                            updateUI();
-                        }
-                    }
-                )
+            realtimeChannel = supabase.channel(`room_${currentRoom}`, { config: { broadcast: { self: true, ack: true } } })
+                .on('broadcast', { event: 'screen_sound' }, ({ payload }) => handleIncomingScreenSound(payload))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_rooms', filter: `room_code=eq.${currentRoom}` }, async () => { await fetchRoom(false); updateUI(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_players', filter: `room_code=eq.${currentRoom}` }, async () => { await fetchPlayers(); updateUI(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_buzzes', filter: `room_code=eq.${currentRoom}` }, async () => { await fetchBuzzes(); updateUI(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_questions', filter: `room_code=eq.${currentRoom}` }, async () => { if (!isReorderingQA) { await fetchSavedQA(); updateUI(); } })
                 .subscribe((status) => {
                     if (status === 'SUBSCRIBED') setConnectionStatus('live');
                     else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConnectionStatus('error');
@@ -3058,128 +1902,46 @@
         }
 
         window.pressBuzzer = async function() {
-            if (isSubmittingBuzz) return;
-            if (roomData.status === 'locked') return;
-            if (buzzesList.some(b => b.id === playerId)) return;
-
+            if (isSubmittingBuzz || roomData.status === 'locked' || buzzesList.some(b => b.id === playerId)) return;
             isSubmittingBuzz = true;
-
-            const { error } = await supabase
-                .from('buzzer_buzzes')
-                .insert({
-                    id: playerId,
-                    room_code: currentRoom,
-                    name: playerName,
-                    timestamp: Date.now()
-                });
-
+            const { error } = await supabase.from('buzzer_buzzes').insert({ id: playerId, room_code: currentRoom, name: playerName, timestamp: Date.now() });
             isSubmittingBuzz = false;
-
-            if (error) {
-                console.error("Buzz error:", error);
-                showToast(`Gagal mengirim: ${error.message}`, "error");
-                return;
-            }
-
-            await fetchBuzzes();
-            updateUI();
+            if (error) { showToast(`Gagal mengirim: ${error.message}`, "error"); return; }
+            await fetchBuzzes(); updateUI();
         };
 
         window.resetBuzzer = async function() {
-            const { error: delErr } = await supabase
-                .from('buzzer_buzzes')
-                .delete()
-                .eq('room_code', currentRoom);
-
-            const { error: updErr } = await supabase
-                .from('buzzer_rooms')
-                .update({ status: 'open', revealed_answer: '', timer_ends_at: null })
-                .eq('room_code', currentRoom);
-
-            if (delErr || updErr) {
-                console.error("Reset error:", delErr || updErr);
-                showToast("Gagal me-reset tombol.", "error");
-                return;
-            }
-
-            songClueActive = false;
-            resetRandomClueCache();
-            roomData.revealed_answer = '';
-            roomData.timer_ends_at = null;
-            lastWinnerId = null;
-            lastRevealedAnswer = '';
-            lastTickSecond = null;
-            timerExpiredPlayed = false;
+            const { error: delErr } = await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            const { error: updErr } = await supabase.from('buzzer_rooms').update({ status: 'open', revealed_answer: '', timer_ends_at: null }).eq('room_code', currentRoom);
+            if (delErr || updErr) { showToast("Gagal me-reset tombol.", "error"); return; }
+            songClueActive = false; buzzOutcomes = {}; activeEvalIndex = 0; resetRandomClueCache();
+            roomData.revealed_answer = ''; roomData.timer_ends_at = null; lastWinnerId = null; lastRevealedAnswer = '';
             await emitScreenSound('reset');
             await Promise.all([fetchRoom(false), fetchBuzzes()]);
-            updateUI();
-            window.tickCountdownUI();
-            showToast("Bel di-reset!", "success");
+            updateUI(); window.tickCountdownUI(); showToast("Bel di-reset!", "success");
         };
 
         window.toggleLockBuzzer = async function() {
             const newStatus = roomData.status === 'locked' ? 'open' : 'locked';
-            const { error } = await supabase
-                .from('buzzer_rooms')
-                .update({ status: newStatus })
-                .eq('room_code', currentRoom);
-
-            if (error) {
-                console.error("Lock error:", error);
-                showToast("Gagal mengubah status kunci.", "error");
-                return;
-            }
-
-            await fetchRoom(false);
-            updateUI();
+            const { error } = await supabase.from('buzzer_rooms').update({ status: newStatus }).eq('room_code', currentRoom);
+            if (!error) { await fetchRoom(false); updateUI(); }
         };
 
         window.updatePlayerScore = async function(targetPlayerId, delta) {
             const player = playersList.find(p => p.id === targetPlayerId);
             if (!player) return;
-
             const newScore = (player.score || 0) + delta;
-            const { error } = await supabase
-                .from('buzzer_players')
-                .update({ score: newScore })
-                .eq('id', targetPlayerId);
-
-            if (error) {
-                console.error("Update score error:", error);
-                showToast("Gagal memperbarui skor.", "error");
-                return;
-            }
-
-            if (delta > 0) {
-                await emitScreenSound('correct');
-                showToast(`+${delta} untuk ${player.name}`, "success");
-            } else {
-                await emitScreenSound('tettod', { teamName: player.name, penalty: delta });
-                showToast(`${delta} untuk ${player.name}`, "warning");
-            }
-
-            playersList = playersList
-                .map(p => p.id === targetPlayerId ? { ...p, score: newScore } : p)
-                .sort((a, b) => (b.score || 0) - (a.score || 0));
-
+            const { error } = await supabase.from('buzzer_players').update({ score: newScore }).eq('id', targetPlayerId);
+            if (error) { showToast("Gagal memperbarui skor.", "error"); return; }
+            if (delta > 0) { await emitScreenSound('correct'); showToast(`+${delta} untuk ${player.name}`, "success"); }
+            else { await emitScreenSound('tettod', { teamName: player.name, penalty: delta }); showToast(`${delta} untuk ${player.name}`, "warning"); }
+            playersList = playersList.map(p => p.id === targetPlayerId ? { ...p, score: newScore } : p).sort((a, b) => (b.score || 0) - (a.score || 0));
             updateUI();
         };
 
         window.resetAllScores = async function() {
-            const { error } = await supabase
-                .from('buzzer_players')
-                .update({ score: 0 })
-                .eq('room_code', currentRoom);
-
-            if (error) {
-                console.error("Reset all scores error:", error);
-                showToast("Gagal me-reset skor.", "error");
-                return;
-            }
-
-            await fetchPlayers();
-            updateUI();
-            showToast("Semua skor di-reset ke 0", "info");
+            const { error } = await supabase.from('buzzer_players').update({ score: 0 }).eq('room_code', currentRoom);
+            if (!error) { await fetchPlayers(); updateUI(); showToast("Semua skor di-reset ke 0", "info"); }
         };
 
         function updateUI() {
@@ -3197,140 +1959,95 @@
             const answerTtsGrid = document.getElementById('screen-answer-tts-grid');
             const winnerBox = document.getElementById('screen-winner-box');
             const scoreboard = document.getElementById('screen-scoreboard');
-
             const qText = (roomData.question_text || '').trim();
-            if (qText) {
-                questionBox.innerHTML = buildQuestionTtsHtml(qText);
-            } else {
-                questionBox.innerHTML = `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
-            }
-
+            questionBox.innerHTML = qText ? buildQuestionTtsHtml(qText) : `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
             const ansText = (roomData.revealed_answer || '').trim();
             const targetBlankAns = getActiveTargetAnswerForBlank();
-
             if (!ansText && (songClueActive || (showBlankHint && targetBlankAns))) {
-                const templateForShape = targetBlankAns || "TEBAK JUDUL LAGU";
-                const boxCount = Array.from(templateForShape.replace(/\s+/g, '')).length;
+                const template = targetBlankAns || "TEBAK JUDUL LAGU";
+                const boxCount = Array.from(template.replace(/\s+/g, '')).length;
                 const clueCount = boxCount === 0 ? 0 : (boxCount > 10 ? 4 : (boxCount > 5 ? 2 : 1));
                 blankWrapper.classList.remove('hidden');
-                if (blankCountBadge) {
-                    blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu`;
-                }
-                blankTtsGrid.innerHTML = buildTtsBoxesHtml(templateForShape, 'blank', clueSeedKey || templateForShape);
-            } else {
-                blankWrapper.classList.add('hidden');
-                blankTtsGrid.innerHTML = '';
-            }
-
-            if (ansText) {
-                answerWrapper.classList.remove('hidden');
-                answerTtsGrid.innerHTML = buildTtsBoxesHtml(ansText, 'answer');
-            } else {
-                answerWrapper.classList.add('hidden');
-                answerTtsGrid.innerHTML = '';
-            }
-
+                if (blankCountBadge) blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu`;
+                blankTtsGrid.innerHTML = buildTtsBoxesHtml(template, 'blank', clueSeedKey || template);
+            } else { blankWrapper.classList.add('hidden'); blankTtsGrid.innerHTML = ''; }
+            if (ansText) { answerWrapper.classList.remove('hidden'); answerTtsGrid.innerHTML = buildTtsBoxesHtml(ansText, 'answer'); }
+            else { answerWrapper.classList.add('hidden'); answerTtsGrid.innerHTML = ''; }
             if (buzzesList.length > 0) {
                 const fastest = buzzesList[0];
-                winnerBox.innerHTML = `
-                    <div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-8 py-4 rounded-3xl max-w-2xl w-full border-2 border-amber-100/80">
-                        <div class="text-[11px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div>
-                        <div class="text-3xl sm:text-5xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div>
-                    </div>
-                `;
-            } else {
-                winnerBox.innerHTML = `<p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>`;
-            }
-
+                winnerBox.innerHTML = `<div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-8 py-4 rounded-3xl max-w-2xl w-full border-2 border-amber-100/80"><div class="text-[11px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div><div class="text-3xl sm:text-5xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div></div>`;
+            } else winnerBox.innerHTML = `<p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>`;
             const teamRows = TEAM_OPTIONS.map(teamName => {
                 const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
-                return {
-                    id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`,
-                    name: teamName,
-                    score: found?.score ?? 0
-                };
+                return { id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`, name: teamName, score: found?.score ?? 0 };
             });
-
             const sortedScores = [...teamRows].sort((a, b) => b.score - a.score);
             const rankMap = new Map();
             let currentRank = 1;
-            sortedScores.forEach((row, idx) => {
-                if (idx > 0 && row.score < sortedScores[idx - 1].score) {
-                    currentRank = idx + 1;
-                }
-                rankMap.set(row.name, currentRank);
-            });
-
+            sortedScores.forEach((row, idx) => { if (idx > 0 && row.score < sortedScores[idx - 1].score) currentRank = idx + 1; rankMap.set(row.name, currentRank); });
             scoreboard.innerHTML = teamRows.map(team => {
                 const isFastest = buzzesList.length > 0 && (buzzesList[0].name === team.name || buzzesList[0].id === team.id);
                 const rank = rankMap.get(team.name) || 3;
-                const rankBadge = rank === 1
-                    ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200">🥇 #1</span>`
-                    : rank === 2
-                        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/50 text-slate-200">🥈 #2</span>`
-                        : `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-950/70 border border-orange-500/40 text-orange-200">🥉 #3</span>`;
-
-                return `
-                    <div class="bg-gradient-to-b from-slate-900 to-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-lg shadow-amber-500/15' : 'border-slate-700/80'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300">
-                        <div class="min-w-0 space-y-1">
-                            ${rankBadge}
-                            <span class="font-black text-xl text-white truncate block">${escapeHtml(team.name)}</span>
-                        </div>
-                        <span class="text-4xl font-black ${team.score < 0 ? 'text-rose-400' : 'text-amber-300'} ml-3 tabular-nums">${team.score}</span>
-                    </div>
-                `;
+                const rankBadge = rank === 1 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200">🥇 #1</span>` : rank === 2 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/50 text-slate-200">🥈 #2</span>` : `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-950/70 border border-orange-500/40 text-orange-200">🥉 #3</span>`;
+                return `<div class="bg-gradient-to-b from-slate-900 to-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-lg shadow-amber-500/15' : 'border-slate-700/80'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300"><div class="min-w-0 space-y-1">${rankBadge}<span class="font-black text-xl text-white truncate block">${escapeHtml(team.name)}</span></div><span class="text-4xl font-black ${team.score < 0 ? 'text-rose-400' : 'text-amber-300'} ml-3 tabular-nums">${team.score}</span></div>`;
             }).join('');
         }
 
         function renderAdminView() {
             const qInput = document.getElementById('admin-question-input');
-            if (qInput && !isQuestionInputDirty && qInput.value !== (roomData.question_text || '')) {
-                qInput.value = roomData.question_text || '';
-            }
-
+            if (qInput && !isQuestionInputDirty && qInput.value !== (roomData.question_text || '')) qInput.value = roomData.question_text || '';
             switchAdminMenuTab(activeAdminTab);
-            renderSplitBar();
-            updateFormModeBadge();
-            renderAdminAnswerPreview();
-            renderSavedQAList();
-
-            const btnLock = document.getElementById('btn-lock-buzzer');
-            btnLock.innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
+            renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview(); renderSavedQAList();
+            document.getElementById('btn-lock-buzzer').innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
 
             const buzzListEl = document.getElementById('admin-buzz-list');
             const scoreSteps = [100, 200, 300, 400, 500];
-
             if (buzzesList.length === 0) {
-                buzzListEl.innerHTML = `
-                    <div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                        Belum ada yang menekan tombol
-                    </div>
-                `;
+                buzzListEl.innerHTML = `<div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada yang menekan tombol</div>`;
             } else {
                 const baseTime = buzzesList[0].timestamp;
                 buzzListEl.innerHTML = buzzesList.map((b, idx) => {
                     const isFirst = idx === 0;
+                    const isActiveEval = idx === activeEvalIndex;
+                    const outcome = buzzOutcomes[b.id] || '';
                     const diff = isFirst ? '#1 TERCEPAT' : `#${idx + 1} (+${((b.timestamp - baseTime) / 1000).toFixed(2)}d)`;
+                    const outcomeBadge = outcome === 'wrong'
+                        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">❌ SALAH</span>`
+                        : outcome === 'correct'
+                            ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ BENAR</span>`
+                            : '';
+
                     const plusButtons = scoreSteps.map(pts => `
-                        <button onclick="updatePlayerScore('${b.id}', ${pts})"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-2 rounded-lg text-xs transition">
+                        <button onclick="markBuzzCorrectAndScore('${b.id}', ${idx}, ${pts})"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2 py-1.5 rounded-lg text-[11px] transition">
                             +${pts}
                         </button>
                     `).join('');
 
                     return `
-                        <div class="p-3 rounded-xl border ${isFirst ? 'bg-amber-500/15 border-amber-500' : 'bg-slate-950 border-slate-800'} space-y-2">
+                        <div onclick="focusBuzzEvaluator(${idx})" class="p-3 rounded-xl border cursor-pointer transition ${isActiveEval ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/40' : (isFirst ? 'bg-slate-950 border-amber-500/50' : 'bg-slate-950 border-slate-800')} space-y-2">
                             <div class="flex items-center justify-between gap-2">
-                                <div>
-                                    <span class="text-[10px] font-bold ${isFirst ? 'text-amber-400' : 'text-slate-400'} block">${diff}</span>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[10px] font-black ${isFirst ? 'text-amber-400' : 'text-sky-300'}">${diff}</span>
                                     <span class="font-black text-base text-white">${escapeHtml(b.name)}</span>
+                                    ${outcomeBadge}
                                 </div>
-                                <button onclick="updatePlayerScore('${b.id}', -50)"
-                                    class="bg-red-600 hover:bg-red-500 text-white font-black px-3 py-1.5 rounded-lg text-xs">
-                                    -50
-                                </button>
+                                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                    <button onclick="markBuzzWrongAndAdvance('${b.id}', ${idx}, 0)"
+                                        class="bg-rose-800 hover:bg-rose-700 text-rose-100 font-black px-2 py-1 rounded-lg text-[11px]" title="Salah (Tettod) & lempar ke berikutnya">
+                                        ❌ Lempar
+                                    </button>
+                                    <button onclick="markBuzzWrongAndAdvance('${b.id}', ${idx}, -50)"
+                                        class="bg-red-600 hover:bg-red-500 text-white font-black px-2 py-1 rounded-lg text-[11px]">
+                                        -50
+                                    </button>
+                                    <button onclick="adjustBuzzScoreOnly('${b.id}', ${idx}, -100)"
+                                        class="bg-red-800 hover:bg-red-700 text-white font-black px-2 py-1 rounded-lg text-[11px]">
+                                        -100
+                                    </button>
+                                </div>
                             </div>
-                            <div class="flex flex-wrap gap-1.5">
+                            <div class="flex flex-wrap gap-1.5" onclick="event.stopPropagation()">
                                 ${plusButtons}
                             </div>
                         </div>
@@ -3341,13 +2058,8 @@
             const adminPlayersEl = document.getElementById('admin-players-list');
             const teamRows = TEAM_OPTIONS.map(teamName => {
                 const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
-                return {
-                    id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`,
-                    name: teamName,
-                    score: found?.score ?? 0
-                };
+                return { id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`, name: teamName, score: found?.score ?? 0 };
             });
-
             adminPlayersEl.innerHTML = teamRows.map(p => `
                 <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
@@ -3358,6 +2070,7 @@
                         <button onclick="updatePlayerScore('${p.id}', 100)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+100</button>
                         <button onclick="updatePlayerScore('${p.id}', 200)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+200</button>
                         <button onclick="updatePlayerScore('${p.id}', -50)" class="bg-slate-800 hover:bg-red-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">-50</button>
+                        <button onclick="updatePlayerScore('${p.id}', -100)" class="bg-slate-800 hover:bg-red-700 text-white font-bold px-2 py-1.5 rounded-lg text-xs">-100</button>
                     </div>
                 </div>
             `).join('');
@@ -3365,71 +2078,39 @@
 
         function renderPlayerView() {
             const me = playersList.find(p => p.id === playerId);
-            if (me) {
-                document.getElementById('player-display-score').innerText = me.score;
-            }
-
+            if (me) document.getElementById('player-display-score').innerText = me.score;
             const btn = document.getElementById('btn-main-buzzer');
             const btnText = document.getElementById('buzzer-btn-text');
             const statusMsg = document.getElementById('player-status-msg');
-
             const myBuzzIndex = buzzesList.findIndex(b => b.id === playerId);
-
             if (roomData.status === 'locked') {
-                btn.disabled = true;
-                btnText.innerText = "TERKUNCI";
-                statusMsg.className = "font-bold text-base text-red-400";
-                statusMsg.innerText = "🔒 Tombol dikunci panitia. Tunggu aba-aba!";
+                btn.disabled = true; btnText.innerText = "TERKUNCI";
+                statusMsg.className = "font-bold text-base text-red-400"; statusMsg.innerText = "🔒 Tombol dikunci panitia. Tunggu aba-aba!";
             } else if (myBuzzIndex !== -1) {
-                btn.disabled = true;
-                btnText.innerText = `#${myBuzzIndex + 1}`;
-                if (myBuzzIndex === 0) {
-                    statusMsg.className = "font-bold text-base text-amber-400";
-                    statusMsg.innerText = "⚡ ANDA TERCEPAT (#1)! Silakan jawab!";
-                } else {
-                    statusMsg.className = "font-bold text-base text-slate-300";
-                    statusMsg.innerText = `Anda urutan ke-${myBuzzIndex + 1}.`;
-                }
+                btn.disabled = true; btnText.innerText = `#${myBuzzIndex + 1}`;
+                statusMsg.className = myBuzzIndex === 0 ? "font-bold text-base text-amber-400" : "font-bold text-base text-slate-300";
+                statusMsg.innerText = myBuzzIndex === 0 ? "⚡ ANDA TERCEPAT (#1)! Silakan jawab!" : `Anda urutan ke-${myBuzzIndex + 1}.`;
             } else if (buzzesList.length > 0) {
-                btn.disabled = false;
-                btnText.innerText = "TEKAN!";
-                statusMsg.className = "font-bold text-base text-amber-400";
-                statusMsg.innerText = `⚡ ${buzzesList[0].name} menekan duluan!`;
+                btn.disabled = false; btnText.innerText = "TEKAN!";
+                statusMsg.className = "font-bold text-base text-amber-400"; statusMsg.innerText = `⚡ ${buzzesList[0].name} menekan duluan!`;
             } else {
-                btn.disabled = false;
-                btnText.innerText = "TEKAN!";
-                statusMsg.className = "font-bold text-base text-emerald-400";
-                statusMsg.innerText = "🟢 Siap! Tekan tombol secepatnya!";
+                btn.disabled = false; btnText.innerText = "TEKAN!";
+                statusMsg.className = "font-bold text-base text-emerald-400"; statusMsg.innerText = "🟢 Siap! Tekan tombol secepatnya!";
             }
         }
 
-        document.getElementById('admin-question-input')?.addEventListener('input', () => {
-            isQuestionInputDirty = true;
-        });
+        document.getElementById('admin-question-input')?.addEventListener('input', () => { isQuestionInputDirty = true; });
+        document.addEventListener('pointerdown', () => { if (!audioUnlocked && currentRole === 'screen') unlockAudioContext(); }, { passive: true });
 
-        document.addEventListener('pointerdown', () => {
-            if (!audioUnlocked && currentRole === 'screen') {
-                unlockAudioContext();
-            }
-        }, { passive: true });
-
-        selectTeam(selectedTeam);
-        selectQuestionCategory(selectedQuestionCategory);
-        switchAdminMenuTab(activeAdminTab);
-        renderSplitBar();
-        updateFormModeBadge();
-        renderAdminAnswerPreview();
+        selectTeam(selectedTeam); selectQuestionCategory(selectedQuestionCategory); switchAdminMenuTab(activeAdminTab);
+        renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview();
 
         const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
         if (savedSessionRaw) {
             try {
                 const saved = JSON.parse(savedSessionRaw);
-                if (saved && saved.room && saved.role) {
-                    enterRoomView(saved.role, saved.room, saved.playerId || "", saved.playerName || "", true);
-                }
-            } catch (e) {
-                sessionStorage.removeItem(SESSION_KEY);
-            }
+                if (saved && saved.room && saved.role) enterRoomView(saved.role, saved.room, saved.playerId || "", saved.playerName || "", true);
+            } catch (e) { sessionStorage.removeItem(SESSION_KEY); }
         }
     </script>
 </body>
