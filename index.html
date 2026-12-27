@@ -402,7 +402,7 @@
                     </div>
                 </div>
 
-                <video id="screen-song-video" playsinline class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
+                <video id="screen-song-video" playsinline controls class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
             </div>
 
             <div id="screen-stage-main" class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5 flex flex-col">
@@ -880,6 +880,7 @@
         let supportsManualClueColumn = true;
         let supportsContinueSecColumn = true;
         let isResettingRound = false;
+        let lastActiveSongMeta = null;
         let realtimeChannel = null;
         let pollTimer = null;
         let timerInterval = null;
@@ -1168,25 +1169,44 @@
         function getActiveSongMeta() {
             const draftUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             if (draftUrl) {
-                return {
+                const meta = {
                     audioUrl: draftUrl,
                     startSec: Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0),
                     prevDurationSec: Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10)),
                     continueDurationSec: Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
                 };
+                lastActiveSongMeta = meta;
+                return meta;
             }
             const activeQ = (roomData.question_text || '').trim().toLowerCase();
             if (activeQ) {
                 const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === activeQ && item.audio_url);
                 if (matched) {
-                    return {
+                    const meta = {
                         audioUrl: matched.audio_url,
                         startSec: Math.max(0, Number(matched.audio_start_sec) || 0),
                         prevDurationSec: Math.min(60, Math.max(1, Number(matched.audio_duration_sec) || 10)),
                         continueDurationSec: Math.min(180, Math.max(1, Number(matched.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
                     };
+                    lastActiveSongMeta = meta;
+                    return meta;
                 }
             }
+            const activeAns = (roomData.revealed_answer || document.getElementById('admin-answer-input')?.value || '').trim().toLowerCase();
+            if (activeAns) {
+                const matchedByAns = savedQAList.find(item => normalizeCategory(item.category_type, item.id) === 'song' && item.audio_url && (item.answer_text || '').trim().toLowerCase() === activeAns);
+                if (matchedByAns) {
+                    const meta = {
+                        audioUrl: matchedByAns.audio_url,
+                        startSec: Math.max(0, Number(matchedByAns.audio_start_sec) || 0),
+                        prevDurationSec: Math.min(60, Math.max(1, Number(matchedByAns.audio_duration_sec) || 10)),
+                        continueDurationSec: Math.min(180, Math.max(1, Number(matchedByAns.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                    };
+                    lastActiveSongMeta = meta;
+                    return meta;
+                }
+            }
+            if (lastActiveSongMeta?.audioUrl) return lastActiveSongMeta;
             return null;
         }
 
@@ -1211,6 +1231,14 @@
             if (!answerToShow) {
                 showToast("Jawaban soal ini belum tersedia.", "warning");
                 return;
+            }
+            if (matchedItem?.audio_url) {
+                lastActiveSongMeta = {
+                    audioUrl: matchedItem.audio_url,
+                    startSec: Math.max(0, Number(matchedItem.audio_start_sec) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, Number(matchedItem.audio_duration_sec) || 10)),
+                    continueDurationSec: Math.min(180, Math.max(1, Number(matchedItem.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                };
             }
             if (document.getElementById('admin-answer-input')) {
                 document.getElementById('admin-answer-input').value = answerToShow;
@@ -1602,6 +1630,8 @@
                 if (targetCat === 'song' && targetSongUrl) {
                     const startSec = Math.max(0, Number(target.audio_start_sec) || 0);
                     const durationSec = Math.min(60, Math.max(1, Number(target.audio_duration_sec) || 10));
+                    const continueSec = Math.min(180, Math.max(1, Number(target.audio_continue_sec) || 60));
+                    lastActiveSongMeta = { audioUrl: targetSongUrl, startSec, prevDurationSec: durationSec, continueDurationSec: continueSec };
                     songClueActive = true;
                     songClueAnswerText = (target.answer_text || '').trim();
                     resetRandomClueCache();
@@ -1770,9 +1800,20 @@
             const modeLabel = document.getElementById('screen-song-mode-label');
             const subLabel = document.getElementById('screen-song-sub-label');
             const videoEl = document.getElementById('screen-song-video');
+
+            if (shouldShowBannerAndVideo) {
+                if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Jawaban Benar — Video Lagu Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
+                if (subLabel) subLabel.innerText = isContinued ? "Menampilkan lanjutan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
+                if (banner) {
+                    banner.classList.remove('hidden');
+                    banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+
             let mediaEl;
             if (isMp4 && videoEl) {
                 videoEl.src = audioUrl;
+                videoEl.load();
                 videoEl.classList.toggle('hidden', !shouldShowBannerAndVideo);
                 mediaEl = videoEl;
             } else {
@@ -1781,13 +1822,15 @@
                 mediaEl = audio;
             }
             activeMediaElement = mediaEl;
+
             const beginTimedPlay = () => {
                 try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
                 mediaEl.play().then(() => {
                     setScreenSongStateClass(true);
-                    if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Lanjutan Video Lagu Sedang Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
+                    if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Jawaban Benar — Video Lagu Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
                     if (subLabel) subLabel.innerText = isContinued ? "Melanjutkan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
                     if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
+                    if (isMp4 && videoEl && shouldShowBannerAndVideo) videoEl.classList.remove('hidden');
                     const endAt = Date.now() + safeDuration * 1000;
                     if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
                     songCountdownInterval = setInterval(() => {
@@ -1796,7 +1839,11 @@
                         if (rem <= 0) stopLocalScreenSongPlayback();
                     }, 200);
                     songStopTimeout = setTimeout(stopLocalScreenSongPlayback, safeDuration * 1000);
-                }).catch(() => { updateAudioButtonVisibility(); });
+                }).catch(() => {
+                    setScreenSongStateClass(true);
+                    if (isMp4 && videoEl && shouldShowBannerAndVideo) videoEl.classList.remove('hidden');
+                    updateAudioButtonVisibility();
+                });
             };
             if (mediaEl.readyState >= 1) beginTimedPlay();
             else mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
@@ -1806,20 +1853,23 @@
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const continueSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
             const answerText = (document.getElementById('admin-answer-input')?.value || '').trim();
             const manualClueRaw = getActiveManualClueRaw();
             if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
+            lastActiveSongMeta = { audioUrl, startSec, prevDurationSec: durationSec, continueDurationSec: continueSec };
             resetRandomClueCache();
             await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, manualClueRaw, hideBannerOnPlay: false });
             showToast(`🎵 Video lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
-            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const meta = getActiveSongMeta();
+            const audioUrl = meta?.audioUrl || (document.getElementById('admin-song-url-input')?.value || '').trim();
             if (!audioUrl) { showToast("URL/file lagu belum tersedia.", "warning"); return; }
-            const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
-            const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
-            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10)) || 60));
+            const startSec = meta ? meta.startSec : Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const prevDurationSec = meta ? meta.prevDurationSec : Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? meta?.continueDurationSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10)) || 60));
 
             const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
             songClueActive = false;
@@ -1864,6 +1914,7 @@
                     await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
                     await updateRoomColumns({ status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null });
                 }
+                lastActiveSongMeta = null;
                 songClueActive = false;
                 screenManualClueMap = {};
                 resetRandomClueCache();
@@ -1884,6 +1935,7 @@
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
             const continueSec = Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60));
+            lastActiveSongMeta = { audioUrl: item.audio_url, startSec, prevDurationSec: durationSec, continueDurationSec: continueSec };
             const manualClueRaw = (item.manual_clue || manualClueMap[item.id] || '').trim();
             selectQuestionCategory('song');
             document.getElementById('admin-question-input').value = item.question_text;
@@ -1908,6 +1960,7 @@
             const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
             const continueDurationSec = Math.min(180, Math.max(1, Number(item.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
+            lastActiveSongMeta = { audioUrl: item.audio_url, startSec, prevDurationSec, continueDurationSec };
 
             songClueActive = false;
             songClueAnswerText = "";
@@ -2207,6 +2260,12 @@
             if (payload.soundType === 'play_song') {
                 songClueActive = true;
                 songClueAnswerText = String(payload.answerText || '').trim();
+                lastActiveSongMeta = {
+                    audioUrl: payload.audioUrl,
+                    startSec: Math.max(0, Number(payload.startSec) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, Number(payload.durationSec) || 10)),
+                    continueDurationSec: 60
+                };
                 const qKey = String(roomData.question_text || '').trim().toLowerCase();
                 if (qKey) screenManualClueMap[qKey] = String(payload.manualClueRaw || '').trim();
                 clueSeedKey = `play_${songClueAnswerText || (roomData.question_text || '').trim()}_${stamp}`;
@@ -2217,12 +2276,22 @@
             }
             if (payload.soundType === 'resume_song') {
                 songClueActive = false;
+                if (payload.audioUrl) {
+                    lastActiveSongMeta = {
+                        audioUrl: payload.audioUrl,
+                        startSec: 0,
+                        prevDurationSec: Math.max(0, Number(payload.resumeFromSec) || 0),
+                        continueDurationSec: Math.min(180, Math.max(1, Number(payload.continueDurationSec) || 60))
+                    };
+                }
                 updateUI();
+                triggerAnswerVisualEffect();
                 startScreenMediaSession(payload.audioUrl, payload.resumeFromSec, payload.continueDurationSec, true, false);
                 return;
             }
             if (payload.soundType === 'stop_song') {
                 songClueActive = false;
+                lastActiveSongMeta = null;
                 screenManualClueMap = {};
                 roomData.question_text = ''; roomData.revealed_answer = ''; roomData.timer_ends_at = null; roomData.status = 'open';
                 buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
@@ -2365,6 +2434,9 @@
             const { error, usedFallbackWithoutClueCol } = await upsertQuestionWithFallback(basePayload, cat, audioUrl, audioStartSec, audioDurationSec, audioContinueSec, manualClueRaw);
             isSavingQA = false;
             if (error) { showToast(`Gagal menyimpan: ${error.message}`, "error"); return; }
+            if (cat === 'song' && audioUrl) {
+                lastActiveSongMeta = { audioUrl, startSec: audioStartSec, prevDurationSec: audioDurationSec, continueDurationSec: audioContinueSec };
+            }
             setManualClueForQuestion(recordId, manualClueRaw);
             activeManualClueRaw = manualClueRaw;
             editingSavedQAId = null; updateFormModeBadge();
@@ -2391,6 +2463,14 @@
             document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
             document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
             document.getElementById('admin-song-continue-sec').value = String(item.audio_continue_sec ?? 60);
+            if (item.audio_url) {
+                lastActiveSongMeta = {
+                    audioUrl: item.audio_url,
+                    startSec: Math.max(0, Number(item.audio_start_sec) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10)),
+                    continueDurationSec: Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60))
+                };
+            }
             window.syncSongBadgeFromUrl();
             isQuestionInputDirty = false;
             renderAdminAnswerPreview();
@@ -2408,6 +2488,14 @@
             document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
             document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
             document.getElementById('admin-song-continue-sec').value = String(item.audio_continue_sec ?? 60);
+            if (item.audio_url) {
+                lastActiveSongMeta = {
+                    audioUrl: item.audio_url,
+                    startSec: Math.max(0, Number(item.audio_start_sec) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10)),
+                    continueDurationSec: Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60))
+                };
+            }
             window.syncSongBadgeFromUrl();
             publishAnswer(item.answer_text, true);
         };
@@ -2525,7 +2613,14 @@
                 lastQuestionText = newQ; lastRevealedAnswer = newAns;
                 roomData = { status: data.status || 'open', question_text: data.question_text || '', revealed_answer: data.revealed_answer || '', timer_ends_at: data.timer_ends_at ?? null };
                 window.tickCountdownUI();
-                if (answerJustAppeared && currentRole === 'screen') { updateUI(); triggerAnswerVisualEffect(); }
+                if (answerJustAppeared && currentRole === 'screen') {
+                    updateUI();
+                    triggerAnswerVisualEffect();
+                    const songMeta = getActiveSongMeta();
+                    if (songMeta?.audioUrl && !activeMediaElement) {
+                        startScreenMediaSession(songMeta.audioUrl, songMeta.startSec + songMeta.prevDurationSec, songMeta.continueDurationSec, true, false);
+                    }
+                }
             }
         }
 
@@ -2620,8 +2715,14 @@
             const newScore = (player.score || 0) + delta;
             const { error } = await supabase.from('buzzer_players').update({ score: newScore }).eq('id', targetPlayerId);
             if (error) { showToast("Gagal memperbarui skor.", "error"); return; }
-            if (delta > 0) { await emitScreenSound('correct'); showToast(`+${delta} untuk ${player.name}`, "success"); }
-            else { await emitScreenSound('tettod', { teamName: player.name, penalty: delta }); showToast(`${delta} untuk ${player.name}`, "warning"); }
+            if (delta > 0) {
+                await emitScreenSound('correct');
+                const resumed = await triggerResumeSongIfAvailable();
+                showToast(resumed ? `+${delta} untuk ${player.name} & video lanjut!` : `+${delta} untuk ${player.name}`, "success");
+            } else {
+                await emitScreenSound('tettod', { teamName: player.name, penalty: delta });
+                showToast(`${delta} untuk ${player.name}`, "warning");
+            }
             playersList = playersList.map(p => p.id === targetPlayerId ? { ...p, score: newScore } : p).sort((a, b) => (b.score || 0) - (a.score || 0));
             updateUI();
         };
