@@ -372,8 +372,8 @@
                             <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200">
                                 LIVE STAGE
                             </span>
-                            <span id="screen-song-stealth-badge" class="hidden text-[11px] font-black px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 animate-pulse">
-                                🎵 Lagu Diputar
+                            <span id="screen-song-stealth-badge" class="hidden text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 animate-pulse">
+                                🎵 Soal 0d / 10d
                             </span>
                         </div>
                         <div id="screen-timer-label" class="text-sm text-slate-300 font-semibold truncate">Menunggu timer dimulai oleh juri</div>
@@ -517,6 +517,10 @@
                 <div class="flex items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-400">⏭️ Navigasi Soal</span>
                     <span id="admin-quick-nav-meta" class="text-[11px] font-mono text-slate-300 truncate">0 / 0</span>
+                </div>
+                <div id="admin-song-live-timer-bar" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+                    <span id="admin-song-live-label" class="text-[11px] font-black text-cyan-200 truncate">🎵 Soal 0d / 10d</span>
+                    <span id="admin-song-live-remain" class="text-[11px] font-mono font-black text-amber-300 shrink-0">Sisa 10d</span>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button" onclick="stepBankQuestion(-1, true)"
@@ -905,6 +909,7 @@
         let activeMediaElement = null;
         let songStopTimeout = null;
         let songCountdownInterval = null;
+        let lastSongProgressEmitSec = -1;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
 
@@ -1369,6 +1374,22 @@
             if (badge) badge.classList.toggle('hidden', !active);
         }
 
+        function updateAdminSongLiveTimerUI(active, isContinued, elapsed, duration, remain) {
+            const bar = document.getElementById('admin-song-live-timer-bar');
+            const label = document.getElementById('admin-song-live-label');
+            const remainEl = document.getElementById('admin-song-live-remain');
+            if (!bar || !label || !remainEl) return;
+            if (!active) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            label.innerText = isContinued
+                ? `🎬 Lanjut ${elapsed}d / ${duration}d`
+                : `🎵 Soal ${elapsed}d / ${duration}d (video disembunyikan)`;
+            remainEl.innerText = `Sisa ${remain}d`;
+        }
+
         function sortSavedQARecords(rows) {
             return [...(rows || [])].sort((a, b) => {
                 const aOrder = Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : null;
@@ -1419,12 +1440,12 @@
             renderSavedQAList();
 
             if (supportsSortOrderColumn) {
-                for (let i = 0; i < savedQAList.length; i++) {
-                    const { error } = await supabase
-                        .from('buzzer_questions')
-                        .update({ sort_order: i + 1 })
-                        .eq('id', savedQAList[i].id);
-                    if (error && /sort_order|column/i.test(error.message || '')) {
+                const updates = savedQAList.map((item, i) =>
+                    supabase.from('buzzer_questions').update({ sort_order: i + 1 }).eq('id', item.id)
+                );
+                const results = await Promise.all(updates);
+                for (const res of results) {
+                    if (res.error && /sort_order|column/i.test(res.error.message || '')) {
                         supportsSortOrderColumn = false;
                         break;
                     }
@@ -1611,9 +1632,9 @@
                         durationSec,
                         answerText: target.answer_text || '',
                         manualClueRaw: targetManualClue,
-                        hideBannerOnPlay: false
+                        hideBannerOnPlay: true
                     });
-                    showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video tampil ${durationSec}d)!`, "success");
+                    showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video disembunyikan, ${durationSec}d)!`, "success");
                 } else {
                     showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
                 }
@@ -1750,11 +1771,15 @@
         function stopLocalScreenSongPlayback() {
             if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
             if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
+            lastSongProgressEmitSec = -1;
             if (activeMediaElement) { try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {} activeMediaElement = null; }
             const videoEl = document.getElementById('screen-song-video');
             if (videoEl) { try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {} videoEl.classList.add('hidden'); }
             const banner = document.getElementById('screen-song-player-banner');
             if (banner) banner.classList.add('hidden');
+            const stealthBadge = document.getElementById('screen-song-stealth-badge');
+            if (stealthBadge) stealthBadge.innerText = '🎵 Lagu Diputar';
+            updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
             setScreenSongStateClass(false);
         }
 
@@ -1767,6 +1792,7 @@
             const shouldShowBannerAndVideo = isContinued ? true : !Boolean(hideBannerOnPlay);
             const banner = document.getElementById('screen-song-player-banner');
             const countdownEl = document.getElementById('screen-song-countdown');
+            const stealthBadge = document.getElementById('screen-song-stealth-badge');
             const modeLabel = document.getElementById('screen-song-mode-label');
             const subLabel = document.getElementById('screen-song-sub-label');
             const videoEl = document.getElementById('screen-song-video');
@@ -1777,10 +1803,29 @@
                 mediaEl = videoEl;
             } else {
                 if (videoEl) videoEl.classList.add('hidden');
-                const audio = new Audio(audioUrl);
-                mediaEl = audio;
+                mediaEl = new Audio(audioUrl);
             }
             activeMediaElement = mediaEl;
+
+            const syncCounters = (elapsed, rem) => {
+                if (countdownEl) countdownEl.innerText = `${rem}d`;
+                if (stealthBadge) {
+                    stealthBadge.innerText = isContinued
+                        ? `🎬 Lanjut ${elapsed}d / ${safeDuration}d`
+                        : `🎵 Soal ${elapsed}d / ${safeDuration}d`;
+                }
+                if (elapsed !== lastSongProgressEmitSec) {
+                    lastSongProgressEmitSec = elapsed;
+                    emitScreenSound('song_progress', {
+                        active: true,
+                        isContinued,
+                        elapsed,
+                        duration: safeDuration,
+                        remain: rem
+                    });
+                }
+            };
+
             const beginTimedPlay = () => {
                 try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
                 mediaEl.play().then(() => {
@@ -1789,13 +1834,20 @@
                     if (subLabel) subLabel.innerText = isContinued ? "Melanjutkan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
                     if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
                     const endAt = Date.now() + safeDuration * 1000;
-                    if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
+                    syncCounters(0, safeDuration);
                     songCountdownInterval = setInterval(() => {
                         const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-                        if (countdownEl) countdownEl.innerText = `${rem}d`;
-                        if (rem <= 0) stopLocalScreenSongPlayback();
+                        const elapsed = Math.min(safeDuration, safeDuration - rem);
+                        syncCounters(elapsed, rem);
+                        if (rem <= 0) {
+                            emitScreenSound('song_progress', { active: false, isContinued, elapsed: safeDuration, duration: safeDuration, remain: 0 });
+                            stopLocalScreenSongPlayback();
+                        }
                     }, 200);
-                    songStopTimeout = setTimeout(stopLocalScreenSongPlayback, safeDuration * 1000);
+                    songStopTimeout = setTimeout(() => {
+                        emitScreenSound('song_progress', { active: false, isContinued, elapsed: safeDuration, duration: safeDuration, remain: 0 });
+                        stopLocalScreenSongPlayback();
+                    }, safeDuration * 1000);
                 }).catch(() => { updateAudioButtonVisibility(); });
             };
             if (mediaEl.readyState >= 1) beginTimedPlay();
@@ -1810,8 +1862,8 @@
             const manualClueRaw = getActiveManualClueRaw();
             if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
             resetRandomClueCache();
-            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, manualClueRaw, hideBannerOnPlay: false });
-            showToast(`🎵 Video lagu diputar (${durationSec}d) di Layar Utama`, "success");
+            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, manualClueRaw, hideBannerOnPlay: true });
+            showToast(`🎵 Soal lagu diputar (${durationSec}d), video disembunyikan`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
@@ -1869,6 +1921,7 @@
                 resetRandomClueCache();
                 buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
                 lastWinnerId = null; lastQuestionText = ''; lastRevealedAnswer = ''; lastTickSecond = null; timerExpiredPlayed = false;
+                updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
                 await emitScreenSound('stop_song');
                 updateUI(); window.tickCountdownUI();
             } finally {
@@ -1898,7 +1951,7 @@
             resetRandomClueCache();
             await updateRoomColumns({ question_text: item.question_text, revealed_answer: '' });
             updateUI();
-            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', manualClueRaw, hideBannerOnPlay: false });
+            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', manualClueRaw, hideBannerOnPlay: true });
         };
 
         window.resumeSavedSongOnScreen = async function(qaId) {
@@ -2197,6 +2250,20 @@
             const stamp = Number(payload.stamp || 0);
             if (stamp && stamp <= lastHandledSoundStamp) return;
             if (stamp) lastHandledSoundStamp = stamp;
+
+            if (payload.soundType === 'song_progress') {
+                if (currentRole === 'admin') {
+                    updateAdminSongLiveTimerUI(
+                        Boolean(payload.active),
+                        Boolean(payload.isContinued),
+                        Number(payload.elapsed || 0),
+                        Number(payload.duration || 0),
+                        Number(payload.remain || 0)
+                    );
+                }
+                return;
+            }
+
             if (currentRole !== 'screen') return;
             if (payload.soundType === 'question_clue') {
                 const qKey = String(payload.questionText || roomData.question_text || '').trim().toLowerCase();
@@ -2600,6 +2667,7 @@
                 if (delErr || updErr) { showToast("Gagal me-reset tombol.", "error"); return; }
                 songClueActive = false; buzzOutcomes = {}; activeEvalIndex = 0; resetRandomClueCache();
                 roomData.revealed_answer = ''; roomData.timer_ends_at = null; buzzesList = []; lastWinnerId = null; lastRevealedAnswer = '';
+                updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
                 await emitScreenSound('reset');
                 await Promise.all([fetchRoom(false), fetchBuzzes()]);
                 updateUI(); window.tickCountdownUI(); showToast("Bel di-reset!", "success");
