@@ -2589,9 +2589,9 @@
                 const boxCount = Array.from(template.replace(/\s+/g, '')).length;
                 const manualOverrides = parseManualCluesForAnswer(manualClueRaw, template);
                 const manualCount = Object.keys(manualOverrides).length;
-                const clueCount = manualRaw ? manualCount : (boxCount === 0 ? 0 : (boxCount > 10 ? 4 : (boxCount > 5 ? 2 : 1)));
+                const clueCount = manualClueRaw ? manualCount : (boxCount === 0 ? 0 : (boxCount > 10 ? 4 : (boxCount > 5 ? 2 : 1)));
                 blankWrapper.classList.remove('hidden');
-                if (blankCountBadge) blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu${manualRaw ? ' (manual)' : ''}`;
+                if (blankCountBadge) blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu${manualClueRaw ? ' (manual)' : ''}`;
                 blankTtsGrid.innerHTML = buildTtsBoxesHtml(template, 'blank', clueSeedKey || template, manualClueRaw);
             } else { blankWrapper.classList.add('hidden'); blankTtsGrid.innerHTML = ''; }
             if (ansText) { answerWrapper.classList.remove('hidden'); answerTtsGrid.innerHTML = buildTtsBoxesHtml(ansText, 'answer'); }
