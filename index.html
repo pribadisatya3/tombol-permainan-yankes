@@ -909,6 +909,23 @@
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
 
+        function hideScreenVideoOnQuestion() {
+            if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
+            if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
+            if (activeMediaElement) {
+                try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {}
+                activeMediaElement = null;
+            }
+            const videoEl = document.getElementById('screen-song-video');
+            if (videoEl) {
+                try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {}
+                videoEl.classList.add('hidden');
+            }
+            const banner = document.getElementById('screen-song-player-banner');
+            if (banner) banner.classList.add('hidden');
+            setScreenSongStateClass(false);
+        }
+
         function loadManualClueMap() {
             try {
                 const parsed = JSON.parse(localStorage.getItem(MANUAL_CLUES_KEY) || '{}');
@@ -1641,9 +1658,9 @@
                         durationSec,
                         answerText: target.answer_text || '',
                         manualClueRaw: targetManualClue,
-                        hideBannerOnPlay: false
+                        hideBannerOnPlay: true
                     });
-                    showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video tampil ${durationSec}d)!`, "success");
+                    showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video disembunyikan saat soal)!`, "success");
                 } else {
                     showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
                 }
@@ -1826,7 +1843,7 @@
             const beginTimedPlay = () => {
                 try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
                 mediaEl.play().then(() => {
-                    setScreenSongStateClass(true);
+                    setScreenSongStateClass(shouldShowBannerAndVideo);
                     if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Jawaban Benar — Video Lagu Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
                     if (subLabel) subLabel.innerText = isContinued ? "Melanjutkan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
                     if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
@@ -1840,7 +1857,7 @@
                     }, 200);
                     songStopTimeout = setTimeout(stopLocalScreenSongPlayback, safeDuration * 1000);
                 }).catch(() => {
-                    setScreenSongStateClass(true);
+                    setScreenSongStateClass(shouldShowBannerAndVideo);
                     if (isMp4 && videoEl && shouldShowBannerAndVideo) videoEl.classList.remove('hidden');
                     updateAudioButtonVisibility();
                 });
@@ -2251,7 +2268,14 @@
             if (stamp && stamp <= lastHandledSoundStamp) return;
             if (stamp) lastHandledSoundStamp = stamp;
             if (currentRole !== 'screen') return;
+            if (payload.soundType === 'question') {
+                hideScreenVideoOnQuestion();
+                playSound('question');
+                updateUI();
+                return;
+            }
             if (payload.soundType === 'question_clue') {
+                hideScreenVideoOnQuestion();
                 const qKey = String(payload.questionText || roomData.question_text || '').trim().toLowerCase();
                 if (qKey) screenManualClueMap[qKey] = String(payload.manualClueRaw || '').trim();
                 updateUI();
@@ -2271,7 +2295,11 @@
                 clueSeedKey = `play_${songClueAnswerText || (roomData.question_text || '').trim()}_${stamp}`;
                 cachedRandomClues = [];
                 updateUI();
-                startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, payload.hideBannerOnPlay === true);
+                if (payload.hideBannerOnPlay) {
+                    hideScreenVideoOnQuestion();
+                } else {
+                    startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, false);
+                }
                 return;
             }
             if (payload.soundType === 'resume_song') {
@@ -2552,7 +2580,7 @@
                 lastQuestionText = qText; lastRevealedAnswer = ''; isQuestionInputDirty = false;
                 await emitScreenSound('question');
                 await emitScreenSound('question_clue', { questionText: qText, manualClueRaw });
-                updateUI(); showToast("Pertanyaan tampil di Layar Utama", "success");
+                updateUI(); showToast("Pertanyaan tampil & video disembunyikan", "success");
             }
         };
 
@@ -2605,9 +2633,10 @@
             if (!error && data) {
                 const newQ = (data.question_text || '').trim();
                 const newAns = (data.revealed_answer || '').trim();
+                const questionChanged = !isInitial && newQ && newQ !== lastQuestionText;
                 const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
                 if (!isInitial && currentRole === 'screen') {
-                    if (newQ && newQ !== lastQuestionText) playSound('question');
+                    if (questionChanged) { hideScreenVideoOnQuestion(); playSound('question'); }
                     if (answerJustAppeared) { songClueActive = false; playSound('correct'); }
                 }
                 lastQuestionText = newQ; lastRevealedAnswer = newAns;
@@ -2757,6 +2786,11 @@
             const qText = (roomData.question_text || '').trim();
             questionBox.innerHTML = qText ? buildQuestionTtsHtml(qText) : `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
             const ansText = (roomData.revealed_answer || '').trim();
+            if (!ansText && !activeMediaElement) {
+                document.getElementById('screen-song-player-banner')?.classList.add('hidden');
+                document.getElementById('screen-song-video')?.classList.add('hidden');
+                setScreenSongStateClass(false);
+            }
             const targetBlankAns = getActiveTargetAnswerForBlank();
             const qKey = qText.toLowerCase();
             const manualClueRaw = (qKey && screenManualClueMap[qKey]) || getActiveManualClueRaw();
