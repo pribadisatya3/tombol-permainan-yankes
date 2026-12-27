@@ -40,31 +40,55 @@
         :-webkit-full-screen main {
             max-width: 100% !important;
             width: 100% !important;
-            padding: 0.75rem 1.75rem !important;
+            padding: 0.65rem 1.5rem !important;
         }
         :fullscreen #view-screen,
         :-webkit-full-screen #view-screen {
-            height: calc(100dvh - 4.25rem) !important;
+            height: calc(100dvh - 3.9rem) !important;
             min-height: 0 !important;
-            overflow: hidden !important;
-            justify-content: space-between !important;
-            gap: 0.55rem !important;
+            overflow-y: auto !important;
+            justify-content: flex-start !important;
+            gap: 0.65rem !important;
+            padding-bottom: 0.5rem !important;
         }
         :fullscreen #view-screen > div,
         :-webkit-full-screen #view-screen > div {
-            padding: 0.65rem 1rem !important;
+            padding: 0.7rem 1.05rem !important;
             border-radius: 1rem !important;
+            flex-shrink: 0;
         }
         :fullscreen #screen-question-box,
         :-webkit-full-screen #screen-question-box,
         :fullscreen #screen-winner-box,
         :-webkit-full-screen #screen-winner-box {
-            min-height: 52px !important;
-            padding: 0.5rem 0.75rem !important;
+            min-height: 54px !important;
+            padding: 0.5rem 0.85rem !important;
+        }
+        :fullscreen #screen-song-player-banner:not(.hidden),
+        :-webkit-full-screen #screen-song-player-banner:not(.hidden) {
+            border-color: #22d3ee !important;
+            box-shadow: 0 0 32px rgba(34, 211, 238, 0.25) !important;
         }
         :fullscreen #view-screen.song-playing-active #screen-song-video,
         :-webkit-full-screen #view-screen.song-playing-active #screen-song-video {
-            max-height: 18vh !important;
+            display: block !important;
+            max-height: 44vh !important;
+            min-height: 220px !important;
+            width: 100% !important;
+            border-width: 2px !important;
+            border-color: rgba(34, 211, 238, 0.75) !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7) !important;
+        }
+        :fullscreen #screen-answer-wrapper:not(.hidden),
+        :-webkit-full-screen #screen-answer-wrapper:not(.hidden) {
+            order: -1;
+            margin-bottom: 0.25rem;
+        }
+        :fullscreen #screen-answer-box,
+        :-webkit-full-screen #screen-answer-box {
+            padding: 0.9rem 1.2rem !important;
+            border-width: 3px !important;
+            box-shadow: 0 0 36px rgba(16, 185, 129, 0.45) !important;
         }
         :fullscreen #screen-scoreboard,
         :-webkit-full-screen #screen-scoreboard {
@@ -86,13 +110,18 @@
         }
         :fullscreen #screen-blank-wrapper .tts-cell-blank,
         :fullscreen #screen-blank-wrapper .tts-cell-clue,
-        :fullscreen #screen-answer-wrapper .tts-cell-answer,
         :-webkit-full-screen #screen-blank-wrapper .tts-cell-blank,
-        :-webkit-full-screen #screen-blank-wrapper .tts-cell-clue,
+        :-webkit-full-screen #screen-blank-wrapper .tts-cell-clue {
+            width: 2.35rem !important;
+            height: 2.65rem !important;
+            font-size: 1.05rem !important;
+        }
+        :fullscreen #screen-answer-wrapper .tts-cell-answer,
         :-webkit-full-screen #screen-answer-wrapper .tts-cell-answer {
-            width: 2.25rem !important;
-            height: 2.5rem !important;
-            font-size: 1rem !important;
+            width: 3.1rem !important;
+            height: 3.55rem !important;
+            font-size: 1.65rem !important;
+            border-width: 3px !important;
         }
         @keyframes pulse-glow {
             0%, 100% { transform: scale(1); box-shadow: 0 0 26px rgba(251, 191, 36, 0.45), 0 12px 30px rgba(245, 158, 11, 0.25); }
@@ -302,7 +331,7 @@
                     </div>
                 </div>
 
-                <video id="screen-song-video" playsinline class="hidden w-full max-h-56 rounded-2xl bg-black border border-cyan-500/40 object-contain mx-auto"></video>
+                <video id="screen-song-video" playsinline class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
             </div>
 
             <div class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5">
@@ -1294,9 +1323,9 @@
                     startSec,
                     durationSec,
                     answerText: target.answer_text || '',
-                    hideBannerOnPlay: true
+                    hideBannerOnPlay: false
                 });
-                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Auto-Putar ${durationSec}d)!`, "success");
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video tampil ${durationSec}d)!`, "success");
             } else {
                 showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
             }
@@ -1436,7 +1465,7 @@
             setScreenSongStateClass(false);
         }
 
-        function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = true) {
+        function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = false) {
             if (currentRole !== 'screen' || !audioUrl) return;
             stopLocalScreenSongPlayback();
             const safeStart = Math.max(0, Number(startSec) || 0);
@@ -1445,6 +1474,8 @@
             const shouldShowBannerAndVideo = isContinued ? true : !Boolean(hideBannerOnPlay);
             const banner = document.getElementById('screen-song-player-banner');
             const countdownEl = document.getElementById('screen-song-countdown');
+            const modeLabel = document.getElementById('screen-song-mode-label');
+            const subLabel = document.getElementById('screen-song-sub-label');
             const videoEl = document.getElementById('screen-song-video');
             let mediaEl;
             if (isMp4 && videoEl) {
@@ -1463,6 +1494,8 @@
                 try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
                 mediaEl.play().then(() => {
                     setScreenSongStateClass(true);
+                    if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Lanjutan Video Lagu Sedang Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
+                    if (subLabel) subLabel.innerText = isContinued ? "Melanjutkan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
                     if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
                     const endAt = Date.now() + safeDuration * 1000;
                     if (countdownEl) countdownEl.innerText = `${safeDuration}d`;
@@ -1485,8 +1518,8 @@
             const answerText = (document.getElementById('admin-answer-input')?.value || '').trim();
             if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
             resetRandomClueCache();
-            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, hideBannerOnPlay: true });
-            showToast(`🎵 Lagu diputar (${durationSec}d) di Layar Utama`, "success");
+            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, hideBannerOnPlay: false });
+            showToast(`🎵 Video lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
@@ -1558,7 +1591,7 @@
             resetRandomClueCache();
             await updateRoomColumns({ question_text: item.question_text, revealed_answer: '' });
             updateUI();
-            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', hideBannerOnPlay: true });
+            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', hideBannerOnPlay: false });
         };
 
         window.resumeSavedSongOnScreen = async function(qaId) {
@@ -1853,7 +1886,7 @@
                 clueSeedKey = `play_${songClueAnswerText || (roomData.question_text || '').trim()}_${stamp}`;
                 cachedRandomClues = [];
                 updateUI();
-                startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, payload.hideBannerOnPlay !== false);
+                startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, payload.hideBannerOnPlay === true);
                 return;
             }
             if (payload.soundType === 'resume_song') {
