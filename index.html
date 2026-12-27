@@ -431,7 +431,7 @@
                 <button type="button" onclick="revealCurrentQuestionAnswer()"
                     class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
                     <span>✅</span>
-                    <span>Tampilkan Jawaban (Bila Tidak Ada Yang Menjawab)</span>
+                    <span>Tampilkan Jawaban & Lanjut Video</span>
                 </button>
             </div>
 
@@ -792,6 +792,17 @@
             return null;
         }
 
+        async function triggerResumeSongIfAvailable() {
+            const songMeta = getActiveSongMeta();
+            if (!songMeta?.audioUrl) return false;
+            await emitScreenSound('resume_song', {
+                audioUrl: songMeta.audioUrl,
+                resumeFromSec: songMeta.startSec + songMeta.prevDurationSec,
+                continueDurationSec: songMeta.continueDurationSec
+            });
+            return true;
+        }
+
         window.revealCurrentQuestionAnswer = async function() {
             const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
             const activeItem = editingSavedQAId ? savedQAList.find(x => x.id === editingSavedQAId) : null;
@@ -806,7 +817,7 @@
             if (document.getElementById('admin-answer-input')) {
                 document.getElementById('admin-answer-input').value = answerToShow;
             }
-            await publishAnswer(answerToShow);
+            await publishAnswer(answerToShow, true);
         };
 
         window.clearBuzzQueueOnly = function() {
@@ -870,14 +881,7 @@
             await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
             await emitScreenSound('correct');
 
-            const songMeta = getActiveSongMeta();
-            if (songMeta?.audioUrl) {
-                await emitScreenSound('resume_song', {
-                    audioUrl: songMeta.audioUrl,
-                    resumeFromSec: songMeta.startSec + songMeta.prevDurationSec,
-                    continueDurationSec: songMeta.continueDurationSec
-                });
-            }
+            const resumed = await triggerResumeSongIfAvailable();
 
             playersList = playersList
                 .map(p => p.id === b.id ? { ...p, score: newScore } : p)
@@ -893,7 +897,7 @@
             updateUI();
             window.tickCountdownUI();
             showToast(
-                songMeta?.audioUrl
+                resumed
                     ? `✅ +${delta} untuk ${b.name}! Jawaban tampil, video diputar & bel di-reset.`
                     : `✅ +${delta} untuk ${b.name}! Jawaban tampil & bel di-reset.`,
                 "success"
@@ -1951,7 +1955,11 @@
             if (!item) return;
             editingSavedQAId = item.id;
             document.getElementById('admin-answer-input').value = item.answer_text || '';
-            publishAnswer(item.answer_text);
+            document.getElementById('admin-song-url-input').value = item.audio_url || '';
+            document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
+            document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
+            window.syncSongBadgeFromUrl();
+            publishAnswer(item.answer_text, true);
         };
 
         window.deleteSavedQA = async function(qaId) {
@@ -1997,13 +2005,28 @@
             }
         };
 
-        window.publishAnswer = async function(answerText) {
+        window.publishAnswer = async function(answerText, resumeSong = true) {
             const cleanAns = String(answerText || '').trim();
             if (!cleanAns) { showToast("Masukkan jawaban terlebih dahulu.", "warning"); return; }
             songClueActive = false;
-            if (await updateRoomColumns({ revealed_answer: cleanAns, timer_ends_at: null })) {
+            songClueAnswerText = "";
+            if (await updateRoomColumns({ status: 'open', revealed_answer: cleanAns, timer_ends_at: null })) {
                 lastRevealedAnswer = cleanAns;
-                await emitScreenSound('correct'); updateUI(); window.tickCountdownUI(); showToast("Jawaban tampil di Layar Utama", "success");
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                buzzesList = [];
+                buzzOutcomes = {};
+                activeEvalIndex = 0;
+                lastWinnerId = null;
+                await emitScreenSound('correct');
+                const resumed = resumeSong ? await triggerResumeSongIfAvailable() : false;
+                updateUI();
+                window.tickCountdownUI();
+                showToast(
+                    resumed
+                        ? "Jawaban tampil & video/lagu langsung dilanjutkan!"
+                        : "Jawaban tampil di Layar Utama",
+                    "success"
+                );
             }
         };
 
