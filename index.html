@@ -40,40 +40,96 @@
         :-webkit-full-screen main {
             max-width: 100% !important;
             width: 100% !important;
-            padding: 0.65rem 1.5rem !important;
+            padding: 0.6rem 1.25rem !important;
         }
         :fullscreen #view-screen,
         :-webkit-full-screen #view-screen {
-            height: calc(100dvh - 3.9rem) !important;
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 295px !important;
+            grid-template-rows: auto auto minmax(0, 1fr) !important;
+            height: calc(100dvh - 3.85rem) !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            gap: 0.65rem 0.9rem !important;
+            align-items: stretch !important;
+        }
+        :fullscreen #screen-timer-banner,
+        :-webkit-full-screen #screen-timer-banner {
+            grid-column: 1 !important;
+            grid-row: 1 !important;
+            padding: 0.55rem 0.95rem !important;
+            border-radius: 1rem !important;
+        }
+        :fullscreen #screen-song-player-banner,
+        :-webkit-full-screen #screen-song-player-banner {
+            grid-column: 1 !important;
+            grid-row: 2 !important;
+            padding: 0.6rem 0.95rem !important;
+            border-radius: 1rem !important;
+        }
+        :fullscreen #screen-stage-main,
+        :-webkit-full-screen #screen-stage-main {
+            grid-column: 1 !important;
+            grid-row: 3 !important;
             min-height: 0 !important;
             overflow-y: auto !important;
-            justify-content: flex-start !important;
-            gap: 0.65rem !important;
-            padding-bottom: 0.5rem !important;
-        }
-        :fullscreen #view-screen > div,
-        :-webkit-full-screen #view-screen > div {
-            padding: 0.7rem 1.05rem !important;
+            padding: 0.85rem 1.15rem !important;
             border-radius: 1rem !important;
-            flex-shrink: 0;
+        }
+        :fullscreen #screen-winner-panel,
+        :-webkit-full-screen #screen-winner-panel {
+            grid-column: 2 !important;
+            grid-row: 1 / span 1 !important;
+            padding: 0.65rem 0.85rem !important;
+            border-radius: 1rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+        }
+        :fullscreen #screen-scoreboard-panel,
+        :-webkit-full-screen #screen-scoreboard-panel {
+            grid-column: 2 !important;
+            grid-row: 2 / span 2 !important;
+            padding: 0.8rem 0.9rem !important;
+            border-radius: 1rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+        }
+        :fullscreen #screen-scoreboard,
+        :-webkit-full-screen #screen-scoreboard {
+            grid-template-columns: 1fr !important;
+            gap: 0.65rem !important;
+            flex: 1 1 auto !important;
+            align-content: stretch !important;
+        }
+        :fullscreen #screen-scoreboard > div,
+        :-webkit-full-screen #screen-scoreboard > div {
+            padding: 0.85rem 1rem !important;
+            border-radius: 0.9rem !important;
+            flex: 1 1 0 !important;
+        }
+        :fullscreen #screen-scoreboard span.text-4xl,
+        :-webkit-full-screen #screen-scoreboard span.text-4xl {
+            font-size: 2rem !important;
+            line-height: 1.1 !important;
+        }
+        :fullscreen #screen-scoreboard span.text-xl,
+        :-webkit-full-screen #screen-scoreboard span.text-xl {
+            font-size: 1.05rem !important;
         }
         :fullscreen #screen-question-box,
         :-webkit-full-screen #screen-question-box,
         :fullscreen #screen-winner-box,
         :-webkit-full-screen #screen-winner-box {
             min-height: 54px !important;
-            padding: 0.5rem 0.85rem !important;
-        }
-        :fullscreen #screen-song-player-banner:not(.hidden),
-        :-webkit-full-screen #screen-song-player-banner:not(.hidden) {
-            border-color: #22d3ee !important;
-            box-shadow: 0 0 32px rgba(34, 211, 238, 0.25) !important;
+            padding: 0.5rem 0.8rem !important;
         }
         :fullscreen #view-screen.song-playing-active #screen-song-video,
         :-webkit-full-screen #view-screen.song-playing-active #screen-song-video {
             display: block !important;
-            max-height: 44vh !important;
-            min-height: 220px !important;
+            max-height: 36vh !important;
+            min-height: 190px !important;
             width: 100% !important;
             border-width: 2px !important;
             border-color: rgba(34, 211, 238, 0.75) !important;
@@ -89,24 +145,6 @@
             padding: 0.9rem 1.2rem !important;
             border-width: 3px !important;
             box-shadow: 0 0 36px rgba(16, 185, 129, 0.45) !important;
-        }
-        :fullscreen #screen-scoreboard,
-        :-webkit-full-screen #screen-scoreboard {
-            gap: 0.75rem !important;
-        }
-        :fullscreen #screen-scoreboard > div,
-        :-webkit-full-screen #screen-scoreboard > div {
-            padding: 0.6rem 0.9rem !important;
-            border-radius: 0.85rem !important;
-        }
-        :fullscreen #screen-scoreboard span.text-4xl,
-        :-webkit-full-screen #screen-scoreboard span.text-4xl {
-            font-size: 1.75rem !important;
-            line-height: 1.1 !important;
-        }
-        :fullscreen #screen-scoreboard span.text-xl,
-        :-webkit-full-screen #screen-scoreboard span.text-xl {
-            font-size: 1rem !important;
         }
         :fullscreen #screen-blank-wrapper .tts-cell-blank,
         :fullscreen #screen-blank-wrapper .tts-cell-clue,
@@ -334,7 +372,7 @@
                 <video id="screen-song-video" playsinline class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
             </div>
 
-            <div class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5">
+            <div id="screen-stage-main" class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5 flex flex-col">
                 <div>
                     <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
                         <div class="flex items-center gap-2">
@@ -368,7 +406,7 @@
                 </div>
             </div>
 
-            <div class="stage-spotlight rounded-3xl p-5 sm:p-6 text-center">
+            <div id="screen-winner-panel" class="stage-spotlight rounded-3xl p-5 sm:p-6 text-center">
                 <div class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-300 mb-3 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30">
                     <span>⚡</span>
                     <span>Spotlight Penekan Tercepat</span>
@@ -378,7 +416,7 @@
                 </div>
             </div>
 
-            <div class="stage-panel rounded-3xl p-5 sm:p-6">
+            <div id="screen-scoreboard-panel" class="stage-panel rounded-3xl p-5 sm:p-6">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-black uppercase tracking-widest text-amber-300">🏆 Papan Skor Tim</span>
                     <span class="text-[11px] font-semibold text-slate-400">Urutan Peringkat Real-Time</span>
@@ -2306,8 +2344,8 @@
             else { answerWrapper.classList.add('hidden'); answerTtsGrid.innerHTML = ''; }
             if (buzzesList.length > 0) {
                 const fastest = buzzesList[0];
-                winnerBox.innerHTML = `<div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-8 py-4 rounded-3xl max-w-2xl w-full border-2 border-amber-100/80"><div class="text-[11px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div><div class="text-3xl sm:text-5xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div></div>`;
-            } else winnerBox.innerHTML = `<p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>`;
+                winnerBox.innerHTML = `<div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-6 py-3.5 rounded-2xl w-full border-2 border-amber-100/80"><div class="text-[10px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div><div class="text-2xl sm:text-3xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div></div>`;
+            } else winnerBox.innerHTML = `<p class="text-slate-400 text-lg font-medium">Belum ada yang menekan tombol</p>`;
             const teamRows = TEAM_OPTIONS.map(teamName => {
                 const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
                 return { id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`, name: teamName, score: found?.score ?? 0 };
