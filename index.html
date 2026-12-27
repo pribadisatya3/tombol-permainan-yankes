@@ -435,238 +435,276 @@
                 </button>
             </div>
 
-            <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT SOAL -->
+            <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT/EDIT SOAL + TOMBOL SEMBUNYIKAN -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
-                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
-                    <button type="button" id="tab-admin-bank" onclick="switchAdminMenuTab('bank')"
-                        class="py-2.5 px-3 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5">
-                        <span>📚</span>
-                        <span>Bank Soal</span>
-                        <span id="tab-bank-count" class="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono">0</span>
-                    </button>
-                    <button type="button" id="tab-admin-input" onclick="switchAdminMenuTab('input')"
-                        class="py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
-                        <span>📝</span>
-                        <span id="tab-input-label">Input Soal</span>
+                <div class="flex items-center gap-1.5">
+                    <div class="flex-1 grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                        <button type="button" id="tab-admin-bank" onclick="switchAdminMenuTab('bank')"
+                            class="py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5">
+                            <span>📚</span>
+                            <span>Bank Soal</span>
+                            <span id="tab-bank-count" class="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono">0</span>
+                        </button>
+                        <button type="button" id="tab-admin-input" onclick="switchAdminMenuTab('input')"
+                            class="py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
+                            <span>📝</span>
+                            <span id="tab-input-label">Input / Edit Soal</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-toggle-bank-edit-panel" onclick="toggleBankEditSection()"
+                        class="shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                        🙈 Sembunyikan
                     </button>
                 </div>
 
-                <div id="admin-panel-bank" class="space-y-2.5">
-                    <div id="admin-active-focus-bar" class="bg-slate-950 border border-sky-500/35 rounded-xl p-3 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="stepBankQuestion(-1, true)"
-                                    class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                    ◀️
-                                </button>
-                                <button type="button" onclick="stepBankQuestion(1, true)"
-                                    class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                    ▶️
-                                </button>
-                            </div>
-                        </div>
-                        <div id="admin-active-q-preview" class="text-xs font-bold text-white leading-snug line-clamp-2">
-                            Belum ada soal tayang.
-                        </div>
-                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-                            <div id="admin-active-a-preview" class="text-[11px] font-mono font-bold text-emerald-300 truncate">
-                                Jawaban: -
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="revealCurrentQuestionAnswer()"
-                                    class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-1 rounded-lg text-[11px]">
-                                    ✅ Jawab
-                                </button>
-                                <button type="button" onclick="hideAnswerOnScreen()"
-                                    class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-2 py-1 rounded-lg text-[11px] border border-slate-700">
-                                    🙈 Tutup
-                                </button>
-                            </div>
-                        </div>
+                <!-- BAR RINGKAS SAAT BANK SOAL & EDIT SOAL DISEMBUNYIKAN -->
+                <div id="admin-collapsed-bank-edit-bar" class="hidden bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-black text-slate-200 truncate">Bank Soal & Edit Soal disembunyikan</div>
+                        <div id="admin-collapsed-status-meta" class="text-[10px] text-slate-400 truncate">Panel juri lebih lega • Klik tampilkan untuk membuka</div>
                     </div>
-
-                    <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-                        <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
-                            Semua (0)
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openAdminSection('bank')"
+                            class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
+                            📚 Bank
                         </button>
-                        <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🧠 (0)
+                        <button type="button" onclick="openAdminSection('input')"
+                            class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-black">
+                            ✏️ Edit
                         </button>
-                        <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🎭 (0)
-                        </button>
-                        <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
-                            class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
-                            🎵 (0)
-                        </button>
-                    </div>
-
-                    <div id="admin-saved-qa-list" class="space-y-2 max-h-[540px] overflow-y-auto">
-                        <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
-                            Belum ada soal tersimpan.
-                        </div>
                     </div>
                 </div>
 
-                <div id="admin-panel-input" class="hidden space-y-3">
-                    <div class="flex items-center justify-between gap-2">
-                        <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input Soal</span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
-                                ➕ Baru
-                            </button>
-                            <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
-                                Bersihkan
+                <div id="admin-bank-edit-wrapper" class="space-y-3">
+                    <div id="admin-panel-bank" class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">📚 Bank Soal Tersimpan</span>
+                            <button type="button" onclick="hideAdminSection('bank')"
+                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                🙈 Sembunyikan Bank Soal
                             </button>
                         </div>
-                    </div>
 
-                    <div class="grid grid-cols-3 gap-1.5">
-                        <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
-                            class="py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
-                            🧠 Logika
-                        </button>
-                        <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
-                            class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
-                            🎭 Non Logika
-                        </button>
-                        <button type="button" id="btn-cat-song" onclick="selectQuestionCategory('song')"
-                            class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
-                            🎵 Lagu
-                        </button>
-                    </div>
-
-                    <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🎵 File & Durasi Lagu</span>
-                            <span id="admin-song-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
-                                Belum ada file
-                            </span>
-                        </div>
-
-                        <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
-                            onchange="handleSongFileUpload(event)"
-                            class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1 cursor-pointer">
-
-                        <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
-                            ⏳ Mengunggah file ke Supabase...
-                        </div>
-
-                        <input type="url" id="admin-song-url-input" placeholder="Atau tempel URL .mp4 / .mp3"
-                            oninput="syncSongBadgeFromUrl()"
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
-
-                        <div class="grid grid-cols-3 gap-2">
-                            <div>
-                                <label for="admin-song-start-sec" class="block text-[10px] text-slate-300 mb-0.5">Mulai (d)</label>
-                                <input type="number" id="admin-song-start-sec" min="0" max="600" value="0"
-                                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-white">
+                        <div id="admin-active-focus-bar" class="bg-slate-950 border border-sky-500/35 rounded-xl p-3 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="stepBankQuestion(-1, true)"
+                                        class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                        ◀️
+                                    </button>
+                                    <button type="button" onclick="stepBankQuestion(1, true)"
+                                        class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
+                                        ▶️
+                                    </button>
+                                </div>
                             </div>
-                            <div>
-                                <label for="admin-song-duration-sec" class="block text-[10px] text-slate-300 mb-0.5">Potongan (d)</label>
-                                <input type="number" id="admin-song-duration-sec" min="1" max="60" value="10"
-                                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-cyan-300 font-bold">
+                            <div id="admin-active-q-preview" class="text-xs font-bold text-white leading-snug line-clamp-2">
+                                Belum ada soal tayang.
                             </div>
-                            <div>
-                                <label for="admin-song-continue-sec" class="block text-[10px] text-slate-300 mb-0.5">Lanjut (d)</label>
-                                <input type="number" id="admin-song-continue-sec" min="1" max="180" value="60"
-                                    class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-emerald-300 font-bold">
+                            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
+                                <div id="admin-active-a-preview" class="text-[11px] font-mono font-bold text-emerald-300 truncate">
+                                    Jawaban: -
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="revealCurrentQuestionAnswer()"
+                                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-1 rounded-lg text-[11px]">
+                                        ✅ Jawab
+                                    </button>
+                                    <button type="button" onclick="hideAnswerOnScreen()"
+                                        class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-2 py-1 rounded-lg text-[11px] border border-slate-700">
+                                        🙈 Tutup
+                                    </button>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-4 gap-1.5">
-                            <button type="button" onclick="playCurrentSongOnScreen()"
-                                class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
-                                ▶️ Putar
+                        <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+                            <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
+                                Semua (0)
                             </button>
-                            <button type="button" onclick="resumeSongOnScreen()"
-                                class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
-                                🎬 Lanjut
+                            <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🧠 (0)
                             </button>
-                            <button type="button" onclick="stopSongOnScreen()"
-                                class="bg-rose-700 hover:bg-rose-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
-                                ⏹️ Stop
+                            <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🎭 (0)
                             </button>
-                            <button type="button" onclick="previewSongLocallyOnAdmin()"
-                                class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-xl text-[11px] border border-slate-700 transition">
-                                🎧 Cek
+                            <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🎵 (0)
                             </button>
+                        </div>
+
+                        <div id="admin-saved-qa-list" class="space-y-2 max-h-[540px] overflow-y-auto">
+                            <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                                Belum ada soal tersimpan.
+                            </div>
                         </div>
                     </div>
 
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[11px] font-bold text-slate-400">Pertanyaan</span>
-                            <button type="button" onclick="splitQuestionInput()"
-                                class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 transition">
-                                ✂️ Split Pertanyaan
-                            </button>
-                        </div>
-                        <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk (pisahkan baris atau kalimat untuk di-split)..."
-                            oninput="renderAdminAnswerPreview()"
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
-                    </div>
-
-                    <div id="admin-split-bar" class="hidden bg-indigo-950/45 border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="admin-split-counter" class="text-[11px] font-black text-indigo-300">Bagian 1 / 1</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="stepSplitChunk(-1)"
-                                    class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
-                                    ◀️
+                    <div id="admin-panel-input" class="hidden space-y-3">
+                        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+                            <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input / Edit Soal</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
+                                    ➕ Baru
                                 </button>
-                                <button type="button" onclick="stepSplitChunk(1)"
-                                    class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
-                                    ▶️
+                                <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
+                                    Bersihkan
                                 </button>
-                                <button type="button" onclick="saveAllSplitChunksToBank()"
-                                    class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
-                                    💾 Simpan Semua
-                                </button>
-                                <button type="button" onclick="clearSplitChunks()"
-                                    class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 text-[11px] font-bold">
-                                    ✕
+                                <button type="button" onclick="hideAdminSection('input')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                    🙈 Sembunyikan Edit Soal
                                 </button>
                             </div>
                         </div>
-                        <div id="admin-split-preview-text" class="text-xs text-slate-200 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 break-words"></div>
-                    </div>
 
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak • 0 klu</span>
-                            <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
-                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
-                                🔲 Kotak Klu: ON
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
+                                🧠 Logika
+                            </button>
+                            <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                                🎭 Non Logika
+                            </button>
+                            <button type="button" id="btn-cat-song" onclick="selectQuestionCategory('song')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                                🎵 Lagu
                             </button>
                         </div>
-                        <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
-                            oninput="renderAdminAnswerPreview()"
-                            onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
-                            class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
-                    </div>
 
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="publishQuestion()"
-                            class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
-                            📢 Tampil Soal
-                        </button>
-                        <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
-                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
-                            ✅ Tampil Jawab
-                        </button>
-                        <button type="button" onclick="hideAnswerOnScreen()"
-                            class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
-                            🙈 Tutup Jawab
-                        </button>
-                        <button type="button" id="btn-save-qa" onclick="saveQuestionAndAnswer()"
-                            class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
-                            💾 Simpan Soal
-                        </button>
+                        <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🎵 File & Durasi Lagu</span>
+                                <span id="admin-song-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
+                                    Belum ada file
+                                </span>
+                            </div>
+
+                            <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
+                                onchange="handleSongFileUpload(event)"
+                                class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1 cursor-pointer">
+
+                            <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
+                                ⏳ Mengunggah file ke Supabase...
+                            </div>
+
+                            <input type="url" id="admin-song-url-input" placeholder="Atau tempel URL .mp4 / .mp3"
+                                oninput="syncSongBadgeFromUrl()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label for="admin-song-start-sec" class="block text-[10px] text-slate-300 mb-0.5">Mulai (d)</label>
+                                    <input type="number" id="admin-song-start-sec" min="0" max="600" value="0"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-white">
+                                </div>
+                                <div>
+                                    <label for="admin-song-duration-sec" class="block text-[10px] text-slate-300 mb-0.5">Potongan (d)</label>
+                                    <input type="number" id="admin-song-duration-sec" min="1" max="60" value="10"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-cyan-300 font-bold">
+                                </div>
+                                <div>
+                                    <label for="admin-song-continue-sec" class="block text-[10px] text-slate-300 mb-0.5">Lanjut (d)</label>
+                                    <input type="number" id="admin-song-continue-sec" min="1" max="180" value="60"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-emerald-300 font-bold">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button type="button" onclick="playCurrentSongOnScreen()"
+                                    class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    ▶️ Putar
+                                </button>
+                                <button type="button" onclick="resumeSongOnScreen()"
+                                    class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    🎬 Lanjut
+                                </button>
+                                <button type="button" onclick="stopSongOnScreen()"
+                                    class="bg-rose-700 hover:bg-rose-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    ⏹️ Stop
+                                </button>
+                                <button type="button" onclick="previewSongLocallyOnAdmin()"
+                                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-xl text-[11px] border border-slate-700 transition">
+                                    🎧 Cek
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-slate-400">Pertanyaan</span>
+                                <button type="button" onclick="splitQuestionInput()"
+                                    class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 transition">
+                                    ✂️ Split Pertanyaan
+                                </button>
+                            </div>
+                            <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk (pisahkan baris atau kalimat untuk di-split)..."
+                                oninput="renderAdminAnswerPreview()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                        </div>
+
+                        <div id="admin-split-bar" class="hidden bg-indigo-950/45 border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="admin-split-counter" class="text-[11px] font-black text-indigo-300">Bagian 1 / 1</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="stepSplitChunk(-1)"
+                                        class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                        ◀️
+                                    </button>
+                                    <button type="button" onclick="stepSplitChunk(1)"
+                                        class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                        ▶️
+                                    </button>
+                                    <button type="button" onclick="saveAllSplitChunksToBank()"
+                                        class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
+                                        💾 Simpan Semua
+                                    </button>
+                                    <button type="button" onclick="clearSplitChunks()"
+                                        class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 text-[11px] font-bold">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="admin-split-preview-text" class="text-xs text-slate-200 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 break-words"></div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak • 0 klu</span>
+                                <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                                    🔲 Kotak Klu: ON
+                                </button>
+                            </div>
+                            <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
+                                oninput="renderAdminAnswerPreview()"
+                                onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="publishQuestion()"
+                                class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                📢 Tampil Soal
+                            </button>
+                            <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                ✅ Tampil Jawab
+                            </button>
+                            <button type="button" onclick="hideAnswerOnScreen()"
+                                class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                                🙈 Tutup Jawab
+                            </button>
+                            <button type="button" id="btn-save-qa" onclick="saveQuestionAndAnswer()"
+                                class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                💾 Simpan Soal
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -726,6 +764,7 @@
         let selectedQuestionCategory = "logic";
         let savedQAFilter = "all";
         let activeAdminTab = "bank";
+        let isBankEditHidden = false;
         let editingSavedQAId = null;
         let splitChunks = [];
         let splitChunkIndex = 0;
@@ -766,6 +805,44 @@
         let songCountdownInterval = null;
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
+
+        function syncBankEditVisibilityUI() {
+            const wrapper = document.getElementById('admin-bank-edit-wrapper');
+            const collapsedBar = document.getElementById('admin-collapsed-bank-edit-bar');
+            const toggleBtn = document.getElementById('btn-toggle-bank-edit-panel');
+            const metaEl = document.getElementById('admin-collapsed-status-meta');
+
+            if (wrapper) wrapper.classList.toggle('hidden', isBankEditHidden);
+            if (collapsedBar) collapsedBar.classList.toggle('hidden', !isBankEditHidden);
+            if (toggleBtn) {
+                toggleBtn.innerText = isBankEditHidden ? '👁️ Tampilkan' : '🙈 Sembunyikan';
+                toggleBtn.className = isBankEditHidden
+                    ? "shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/40 transition"
+                    : "shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition";
+            }
+            if (metaEl) {
+                const label = activeAdminTab === 'input' ? 'Edit / Input Soal' : 'Bank Soal';
+                metaEl.innerText = `${label} disembunyikan • ${savedQAList.length} soal tersimpan`;
+            }
+        }
+
+        window.toggleBankEditSection = function() {
+            isBankEditHidden = !isBankEditHidden;
+            syncBankEditVisibilityUI();
+            showToast(isBankEditHidden ? "Bank Soal & Edit Soal disembunyikan." : "Bank Soal & Edit Soal ditampilkan.", "info");
+        };
+
+        window.hideAdminSection = function(sectionName) {
+            isBankEditHidden = true;
+            syncBankEditVisibilityUI();
+            showToast(sectionName === 'input' ? "Edit Soal disembunyikan." : "Bank Soal disembunyikan.", "info");
+        };
+
+        window.openAdminSection = function(sectionName) {
+            isBankEditHidden = false;
+            switchAdminMenuTab(sectionName === 'input' ? 'input' : 'bank');
+            syncBankEditVisibilityUI();
+        };
 
         function getActiveSongMeta() {
             const draftUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
@@ -914,6 +991,7 @@
 
         window.switchAdminMenuTab = function(tabName) {
             activeAdminTab = tabName === 'input' ? 'input' : 'bank';
+            isBankEditHidden = false;
             const panelBank = document.getElementById('admin-panel-bank');
             const panelInput = document.getElementById('admin-panel-input');
             const tabBank = document.getElementById('tab-admin-bank');
@@ -924,15 +1002,16 @@
 
             if (tabBank) {
                 tabBank.className = activeAdminTab === 'bank'
-                    ? "py-2.5 px-3 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5"
-                    : "py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+                    ? "py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
             }
             if (tabInput) {
                 tabInput.className = activeAdminTab === 'input'
-                    ? "py-2.5 px-3 rounded-lg text-xs font-black transition bg-sky-600 text-white shadow flex items-center justify-center gap-1.5"
-                    : "py-2.5 px-3 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+                    ? "py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-sky-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
             }
             updateFormModeBadge();
+            syncBankEditVisibilityUI();
         };
 
         function updateActiveFocusStrip() {
@@ -970,6 +1049,7 @@
                     quickNavMeta.innerText = `${currentNum} / ${list.length}${activeCat ? ` • ${activeCat}` : ''}`;
                 }
             }
+            syncBankEditVisibilityUI();
         }
 
         function setScreenSongStateClass(active) {
@@ -1280,9 +1360,9 @@
                 if (saveBtn) saveBtn.innerText = "💾 Perbarui";
                 if (tabLabel) tabLabel.innerText = "Edit Soal";
             } else {
-                if (badge) { badge.innerText = "Input Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
+                if (badge) { badge.innerText = "Input / Edit Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
                 if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
-                if (tabLabel) tabLabel.innerText = "Input Soal";
+                if (tabLabel) tabLabel.innerText = "Input / Edit Soal";
             }
         }
 
@@ -2214,7 +2294,11 @@
         function renderAdminView() {
             const qInput = document.getElementById('admin-question-input');
             if (qInput && !isQuestionInputDirty && qInput.value !== (roomData.question_text || '')) qInput.value = roomData.question_text || '';
-            switchAdminMenuTab(activeAdminTab);
+            const panelBank = document.getElementById('admin-panel-bank');
+            const panelInput = document.getElementById('admin-panel-input');
+            if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
+            if (panelInput) panelInput.classList.toggle('hidden', activeAdminTab !== 'input');
+            syncBankEditVisibilityUI();
             renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview(); renderSavedQAList();
             document.getElementById('btn-lock-buzzer').innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
 
