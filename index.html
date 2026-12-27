@@ -99,47 +99,24 @@
             50% { transform: scale(1.02); box-shadow: 0 0 48px rgba(251, 191, 36, 0.85), 0 16px 40px rgba(249, 115, 22, 0.35); }
         }
         @keyframes answer-pop-glow {
-            0% {
-                opacity: 0;
-                transform: scale(0.88) translateY(12px);
-                box-shadow: 0 0 0 rgba(16, 185, 129, 0);
-            }
-            65% {
-                opacity: 1;
-                transform: scale(1.03) translateY(0);
-                box-shadow: 0 0 45px rgba(16, 185, 129, 0.75);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-                box-shadow: 0 0 28px rgba(16, 185, 129, 0.45);
-            }
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); box-shadow: 0 0 0 rgba(16, 185, 129, 0); }
+            65% { opacity: 1; transform: scale(1.03) translateY(0); box-shadow: 0 0 45px rgba(16, 185, 129, 0.75); }
+            100% { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 28px rgba(16, 185, 129, 0.45); }
         }
         @keyframes answer-pulse {
             0%, 100% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.35); }
             50% { box-shadow: 0 0 42px rgba(52, 211, 153, 0.7); }
         }
         @keyframes tts-tile-in {
-            0% {
-                opacity: 0;
-                transform: translateY(8px) scale(0.8);
-            }
-            100% {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
+            0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
         }
         @keyframes eq-bounce {
             0%, 100% { transform: scaleY(0.28); }
             50% { transform: scaleY(1); }
         }
-        .eq-bar {
-            transform-origin: bottom;
-            animation: eq-bounce 0.65s infinite ease-in-out;
-        }
-        .winner-glow {
-            animation: pulse-glow 1.5s infinite ease-in-out;
-        }
+        .eq-bar { transform-origin: bottom; animation: eq-bounce 0.65s infinite ease-in-out; }
+        .winner-glow { animation: pulse-glow 1.5s infinite ease-in-out; }
         .answer-reveal-anim {
             animation: answer-pop-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, answer-pulse 2.2s 0.6s infinite ease-in-out;
         }
@@ -805,7 +782,6 @@
             renderAdminView();
         };
 
-        // LEMPAR = otomatis mengurangi nilai (default -50) & lempar ke penekan berikutnya
         window.markBuzzWrongAndAdvance = async function(buzzId, index, penalty = -50) {
             const b = buzzesList[index];
             if (!b) return;
@@ -822,10 +798,10 @@
             renderAdminView();
         };
 
-        // TAMBAH NILAI = skor + jawaban benar tampil + video otomatis terputar + reset bel
         window.markBuzzCorrectAndScore = async function(buzzId, index, delta) {
             const b = buzzesList[index];
             if (!b) return;
+            buzzOutcomes[buzzId] = 'correct';
 
             const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
             const player = playersList.find(p => p.id === b.id);
@@ -1335,13 +1311,12 @@
             showToast(`🎵 Lagu diputar (${durationSec}d) di Layar Utama`, "success");
         };
 
-        // LANJUT (Panel Input) = lanjut video + tampil jawaban + otomatis reset bel
         window.resumeSongOnScreen = async function(customContinueSec = null) {
             const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (!audioUrl) { showToast("URL/file lagu belum tersedia.", "warning"); return; }
             const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
             const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
             const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10)) || 60));
-            if (!audioUrl) return;
 
             const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
             songClueActive = false;
@@ -1408,7 +1383,6 @@
             await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', hideBannerOnPlay: true });
         };
 
-        // LANJUT (Kartu Bank Soal) = lanjut video + tampil jawaban + otomatis reset bel
         window.resumeSavedSongOnScreen = async function(qaId) {
             const item = savedQAList.find(x => x.id === qaId);
             if (!item?.audio_url) return;
