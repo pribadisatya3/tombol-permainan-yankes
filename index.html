@@ -402,7 +402,7 @@
                     </div>
                 </div>
 
-                <video id="screen-song-video" playsinline controls class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
+                <video id="screen-song-video" preload="auto" playsinline controls class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
             </div>
 
             <div id="screen-stage-main" class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5 flex flex-col">
@@ -909,6 +909,76 @@
         let adminPreviewMedia = null;
         let adminPreviewTimeout = null;
 
+        // Cache preload media untuk mengurangi jeda buffering saat menekan Soal Berikutnya
+        const mediaPreloadCache = new Map();
+        const MAX_PRELOAD_CACHE = 8;
+
+        function preloadMediaUrl(url, startSec = 0) {
+            const cleanUrl = String(url || '').trim();
+            if (!cleanUrl) return;
+            if (mediaPreloadCache.has(cleanUrl)) {
+                const entry = mediaPreloadCache.get(cleanUrl);
+                entry.lastUsed = Date.now();
+                return;
+            }
+            const isMp4 = isMp4Media(cleanUrl);
+            const el = isMp4 ? document.createElement('video') : new Audio();
+            el.preload = 'auto';
+            el.muted = true;
+            el.playsInline = true;
+            el.src = cleanUrl;
+            el.load();
+
+            const onMeta = () => {
+                try {
+                    const safeStart = Math.max(0, Number(startSec) || 0);
+                    if (safeStart > 0 && Number.isFinite(el.duration) && safeStart < el.duration) {
+                        el.currentTime = safeStart;
+                    }
+                } catch (e) {}
+            };
+            el.addEventListener('loadedmetadata', onMeta, { once: true });
+
+            mediaPreloadCache.set(cleanUrl, { el, lastUsed: Date.now() });
+            if (mediaPreloadCache.size > MAX_PRELOAD_CACHE) {
+                let oldestKey = null;
+                let oldestTime = Infinity;
+                for (const [k, v] of mediaPreloadCache.entries()) {
+                    if (v.lastUsed < oldestTime) { oldestTime = v.lastUsed; oldestKey = k; }
+                }
+                if (oldestKey) {
+                    const old = mediaPreloadCache.get(oldestKey);
+                    try { old.el.removeAttribute('src'); old.el.load(); } catch (e) {}
+                    mediaPreloadCache.delete(oldestKey);
+                }
+            }
+        }
+
+        function preloadAdjacentBankSongs(centerIndex, list = null) {
+            const bank = Array.isArray(list) ? list : getFilteredBankList();
+            if (!bank.length) return;
+            const indices = [
+                centerIndex,
+                (centerIndex + 1) % bank.length,
+                (centerIndex + 2) % bank.length,
+                (centerIndex - 1 + bank.length) % bank.length
+            ];
+            const itemsToPreload = [];
+            for (const idx of indices) {
+                const item = bank[idx];
+                if (item?.audio_url) {
+                    preloadMediaUrl(item.audio_url, item.audio_start_sec || 0);
+                    itemsToPreload.push({
+                        audioUrl: item.audio_url,
+                        startSec: Math.max(0, Number(item.audio_start_sec) || 0)
+                    });
+                }
+            }
+            if (currentRole === 'admin' && itemsToPreload.length) {
+                emitScreenSound('preload_songs', { items: itemsToPreload });
+            }
+        }
+
         function hideScreenVideoBannerOnly() {
             const banner = document.getElementById('screen-song-player-banner');
             const videoEl = document.getElementById('screen-song-video');
@@ -921,12 +991,12 @@
             if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
             if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
             if (activeMediaElement) {
-                try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {}
+                try { activeMediaElement.pause(); } catch (e) {}
                 activeMediaElement = null;
             }
             const videoEl = document.getElementById('screen-song-video');
             if (videoEl) {
-                try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {}
+                try { videoEl.pause(); } catch (e) {}
                 videoEl.classList.add('hidden');
             }
             const banner = document.getElementById('screen-song-player-banner');
@@ -1667,12 +1737,12 @@
             const target = list[nextIdx];
             if (!target) return;
 
+            // Preload lagu soal berikutnya & tetangganya segera
+            preloadAdjacentBankSongs(nextIdx, list);
+
             isResettingRound = true;
             try {
                 if (autoResetRound && currentRoom) {
-                    await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
-                    await updateRoomColumns({ status: 'open', revealed_answer: '', timer_ends_at: null });
-                    songClueActive = false;
                     buzzesList = [];
                     buzzOutcomes = {};
                     activeEvalIndex = 0;
@@ -1680,15 +1750,23 @@
                     lastRevealedAnswer = '';
                     lastTickSecond = null;
                     timerExpiredPlayed = false;
-                    stopLocalScreenSongPlayback();
-                    await emitScreenSound('reset');
+                    songClueActive = false;
+                    roomData.status = 'open';
+                    roomData.revealed_answer = '';
+                    roomData.timer_ends_at = null;
                     window.tickCountdownUI();
+
+                    await Promise.all([
+                        supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom),
+                        updateRoomColumns({ status: 'open', revealed_answer: '', timer_ends_at: null }),
+                        emitScreenSound('reset')
+                    ]);
                 }
 
                 loadSavedQA(target.id, true, false);
                 showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang (video disembunyikan)!`, "success");
             } finally {
-                setTimeout(() => { isResettingRound = false; }, 400);
+                setTimeout(() => { isResettingRound = false; }, 350);
             }
         };
 
@@ -1814,15 +1892,16 @@
             const { data: publicData } = supabase.storage.from(SONG_STORAGE_BUCKET).getPublicUrl(filePath);
             document.getElementById('admin-song-url-input').value = publicData?.publicUrl || '';
             window.syncSongBadgeFromUrl();
+            preloadMediaUrl(publicData?.publicUrl || '', 0);
             showToast(`File ${isMp4 ? 'MP4' : 'lagu'} tersimpan!`, "success");
         };
 
         function stopLocalScreenSongPlayback() {
             if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
             if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
-            if (activeMediaElement) { try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {} activeMediaElement = null; }
+            if (activeMediaElement) { try { activeMediaElement.pause(); } catch (e) {} activeMediaElement = null; }
             const videoEl = document.getElementById('screen-song-video');
-            if (videoEl) { try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {} videoEl.classList.add('hidden'); }
+            if (videoEl) { try { videoEl.pause(); } catch (e) {} videoEl.classList.add('hidden'); }
             const banner = document.getElementById('screen-song-player-banner');
             if (banner) banner.classList.add('hidden');
             setScreenSongStateClass(false);
@@ -1830,7 +1909,9 @@
 
         function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = false) {
             if (currentRole !== 'screen' || !audioUrl) return;
-            stopLocalScreenSongPlayback();
+            if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
+            if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
+
             const safeStart = Math.max(0, Number(startSec) || 0);
             const safeDuration = Math.min(180, Math.max(1, Number(durationSec) || 10));
             const isMp4 = isMp4Media(audioUrl);
@@ -1854,19 +1935,44 @@
 
             let mediaEl;
             if (isMp4 && videoEl) {
-                videoEl.src = audioUrl;
-                videoEl.load();
+                const sameSrc = videoEl.getAttribute('data-loaded-src') === audioUrl && videoEl.readyState >= 1;
+                if (!sameSrc) {
+                    videoEl.src = audioUrl;
+                    videoEl.setAttribute('data-loaded-src', audioUrl);
+                    videoEl.load();
+                }
                 videoEl.classList.toggle('hidden', !shouldShowBannerAndVideo);
                 mediaEl = videoEl;
             } else {
                 if (videoEl) videoEl.classList.add('hidden');
-                const audio = new Audio(audioUrl);
-                mediaEl = audio;
+                const cached = mediaPreloadCache.get(audioUrl);
+                if (cached && !(cached.el instanceof HTMLVideoElement)) {
+                    mediaEl = cached.el;
+                    mediaEl.muted = false;
+                } else {
+                    mediaEl = new Audio(audioUrl);
+                    mediaEl.preload = 'auto';
+                }
+            }
+
+            if (activeMediaElement && activeMediaElement !== mediaEl) {
+                try { activeMediaElement.pause(); } catch (e) {}
             }
             activeMediaElement = mediaEl;
+            mediaEl.muted = false;
 
+            let started = false;
             const beginTimedPlay = () => {
-                try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
+                if (started) return;
+                started = true;
+                try {
+                    if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) {
+                        mediaEl.currentTime = safeStart;
+                    } else if (safeStart === 0) {
+                        mediaEl.currentTime = 0;
+                    }
+                } catch (e) {}
+
                 mediaEl.play().then(() => {
                     setScreenSongStateClass(shouldShowBannerAndVideo);
                     if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Jawaban Benar — Video Lagu Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
@@ -1887,8 +1993,17 @@
                     updateAudioButtonVisibility();
                 });
             };
-            if (mediaEl.readyState >= 1) beginTimedPlay();
-            else mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
+
+            if (mediaEl.readyState >= 2) {
+                beginTimedPlay();
+            } else {
+                mediaEl.addEventListener('canplay', beginTimedPlay, { once: true });
+                mediaEl.addEventListener('loadedmetadata', () => {
+                    try { if (safeStart > 0 && safeStart < mediaEl.duration) mediaEl.currentTime = safeStart; } catch (e) {}
+                }, { once: true });
+                // Fallback jika canplay belum sempat terpanggil pada koneksi cepat
+                setTimeout(() => { if (!started && activeMediaElement === mediaEl) beginTimedPlay(); }, 600);
+            }
         }
 
         window.playCurrentSongOnScreen = async function() {
@@ -1900,6 +2015,7 @@
             const manualClueRaw = getActiveManualClueRaw();
             if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
             lastActiveSongMeta = { audioUrl, startSec, prevDurationSec: durationSec, continueDurationSec: continueSec };
+            preloadMediaUrl(audioUrl, startSec);
             resetRandomClueCache();
             await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, manualClueRaw, hideBannerOnPlay: false });
             showToast(`🎵 Video lagu diputar (${durationSec}d) di Layar Utama`, "success");
@@ -1978,6 +2094,7 @@
             const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
             const continueSec = Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60));
             lastActiveSongMeta = { audioUrl: item.audio_url, startSec, prevDurationSec: durationSec, continueDurationSec: continueSec };
+            preloadMediaUrl(item.audio_url, startSec);
             const manualClueRaw = (item.manual_clue || manualClueMap[item.id] || '').trim();
             selectQuestionCategory('song');
             document.getElementById('admin-question-input').value = item.question_text;
@@ -2294,6 +2411,12 @@
             if (stamp && stamp <= lastHandledSoundStamp) return;
             if (stamp) lastHandledSoundStamp = stamp;
             if (currentRole !== 'screen') return;
+            if (payload.soundType === 'preload_songs') {
+                for (const item of payload.items || []) {
+                    if (item?.audioUrl) preloadMediaUrl(item.audioUrl, item.startSec || 0);
+                }
+                return;
+            }
             if (payload.soundType === 'question') {
                 hideScreenVideoOnQuestion();
                 playSound('question');
@@ -2487,6 +2610,7 @@
             if (error) { showToast(`Gagal menyimpan: ${error.message}`, "error"); return; }
             if (cat === 'song' && audioUrl) {
                 lastActiveSongMeta = { audioUrl, startSec: audioStartSec, prevDurationSec: audioDurationSec, continueDurationSec: audioContinueSec };
+                preloadMediaUrl(audioUrl, audioStartSec);
             }
             setManualClueForQuestion(recordId, manualClueRaw);
             activeManualClueRaw = manualClueRaw;
@@ -2521,6 +2645,7 @@
                     prevDurationSec: Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10)),
                     continueDurationSec: Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60))
                 };
+                preloadMediaUrl(item.audio_url, item.audio_start_sec || 0);
             }
             window.syncSongBadgeFromUrl();
             isQuestionInputDirty = false;
@@ -2596,32 +2721,40 @@
             else delete screenManualClueMap[qKey];
             if (editingSavedQAId) {
                 setManualClueForQuestion(editingSavedQAId, manualClueRaw);
-                await persistManualClueToDb(editingSavedQAId, manualClueRaw);
+                persistManualClueToDb(editingSavedQAId, manualClueRaw);
             }
             resetRandomClueCache();
-            if (await updateRoomColumns({ question_text: qText, revealed_answer: '' })) {
-                lastQuestionText = qText; lastRevealedAnswer = ''; isQuestionInputDirty = false;
-                const songMeta = resolveSongMetaForQuestion(qText, document.getElementById('admin-answer-input')?.value || '');
-                await emitScreenSound('question');
-                if (songMeta?.audioUrl) {
-                    lastActiveSongMeta = songMeta;
-                    songClueActive = true;
-                    songClueAnswerText = songMeta.answerText || '';
-                    await emitScreenSound('play_song', {
-                        audioUrl: songMeta.audioUrl,
-                        startSec: songMeta.startSec,
-                        durationSec: songMeta.prevDurationSec,
-                        continueDurationSec: songMeta.continueDurationSec,
-                        answerText: songMeta.answerText || '',
-                        manualClueRaw: songMeta.manualClueRaw || manualClueRaw,
-                        hideBannerOnPlay: true
-                    });
-                    showToast("Pertanyaan tayang, lagu diputar & video disembunyikan", "success");
-                } else {
-                    await emitScreenSound('question_clue', { questionText: qText, manualClueRaw });
-                    showToast("Pertanyaan tampil & video disembunyikan", "success");
-                }
+            lastQuestionText = qText; lastRevealedAnswer = ''; isQuestionInputDirty = false;
+            roomData.question_text = qText; roomData.revealed_answer = '';
+
+            const songMeta = resolveSongMetaForQuestion(qText, document.getElementById('admin-answer-input')?.value || '');
+            const tasks = [
+                updateRoomColumns({ question_text: qText, revealed_answer: '' }),
+                emitScreenSound('question')
+            ];
+
+            if (songMeta?.audioUrl) {
+                lastActiveSongMeta = songMeta;
+                songClueActive = true;
+                songClueAnswerText = songMeta.answerText || '';
+                preloadMediaUrl(songMeta.audioUrl, songMeta.startSec);
+                tasks.push(emitScreenSound('play_song', {
+                    audioUrl: songMeta.audioUrl,
+                    startSec: songMeta.startSec,
+                    durationSec: songMeta.prevDurationSec,
+                    continueDurationSec: songMeta.continueDurationSec,
+                    answerText: songMeta.answerText || '',
+                    manualClueRaw: songMeta.manualClueRaw || manualClueRaw,
+                    hideBannerOnPlay: true
+                }));
                 updateUI();
+                await Promise.all(tasks);
+                showToast("Pertanyaan tayang, lagu diputar & video disembunyikan", "success");
+            } else {
+                tasks.push(emitScreenSound('question_clue', { questionText: qText, manualClueRaw }));
+                updateUI();
+                await Promise.all(tasks);
+                showToast("Pertanyaan tampil & video disembunyikan", "success");
             }
         };
 
@@ -2665,6 +2798,14 @@
             if (!error && data) {
                 savedQAList = sortSavedQARecords(data);
                 hydrateManualCluesFromRows(savedQAList);
+                // Preload beberapa lagu teratas di Bank Soal
+                const songItems = savedQAList.filter(x => x.audio_url).slice(0, 4);
+                songItems.forEach(item => preloadMediaUrl(item.audio_url, item.audio_start_sec || 0));
+                if (currentRole === 'admin' && songItems.length) {
+                    emitScreenSound('preload_songs', {
+                        items: songItems.map(item => ({ audioUrl: item.audio_url, startSec: Math.max(0, Number(item.audio_start_sec) || 0) }))
+                    });
+                }
             }
         }
 
