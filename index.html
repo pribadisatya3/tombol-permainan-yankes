@@ -428,6 +428,11 @@
                         ▶️ Soal Berikutnya
                     </button>
                 </div>
+                <button type="button" onclick="revealCurrentQuestionAnswer()"
+                    class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
+                    <span>✅</span>
+                    <span>Tampilkan Jawaban (Bila Tidak Ada Yang Menjawab)</span>
+                </button>
             </div>
 
             <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT SOAL -->
@@ -469,7 +474,7 @@
                                 Jawaban: -
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
+                                <button type="button" onclick="revealCurrentQuestionAnswer()"
                                     class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-1 rounded-lg text-[11px]">
                                     ✅ Jawab
                                 </button>
@@ -786,6 +791,23 @@
             }
             return null;
         }
+
+        window.revealCurrentQuestionAnswer = async function() {
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const activeItem = editingSavedQAId ? savedQAList.find(x => x.id === editingSavedQAId) : null;
+            const liveQ = (roomData.question_text || '').trim().toLowerCase();
+            const matchedItem = activeItem || (liveQ ? savedQAList.find(x => x.question_text.trim().toLowerCase() === liveQ) : null);
+            const answerToShow = draftAns || (matchedItem?.answer_text || '').trim() || (songClueAnswerText || '').trim();
+
+            if (!answerToShow) {
+                showToast("Jawaban soal ini belum tersedia.", "warning");
+                return;
+            }
+            if (document.getElementById('admin-answer-input')) {
+                document.getElementById('admin-answer-input').value = answerToShow;
+            }
+            await publishAnswer(answerToShow);
+        };
 
         window.clearBuzzQueueOnly = function() {
             buzzOutcomes = {};
@@ -1174,7 +1196,26 @@
             }
 
             loadSavedQA(target.id, true, false);
-            showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
+
+            const targetCat = normalizeCategory(target.category_type, target.id);
+            const targetSongUrl = (target.audio_url || '').trim();
+            if (targetCat === 'song' && targetSongUrl) {
+                const startSec = Math.max(0, Number(target.audio_start_sec) || 0);
+                const durationSec = Math.min(60, Math.max(1, Number(target.audio_duration_sec) || 10));
+                songClueActive = true;
+                songClueAnswerText = (target.answer_text || '').trim();
+                resetRandomClueCache();
+                await emitScreenSound('play_song', {
+                    audioUrl: targetSongUrl,
+                    startSec,
+                    durationSec,
+                    answerText: target.answer_text || '',
+                    hideBannerOnPlay: true
+                });
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Auto-Putar ${durationSec}d)!`, "success");
+            } else {
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
+            }
         };
 
         function ensureRevealedClueIndices(totalBoxes, keySeed) {
