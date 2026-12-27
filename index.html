@@ -412,6 +412,24 @@
                 </div>
             </div>
 
+            <!-- NAVIGASI SOAL CEPAT DI BAWAH TIMER -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">⏭️ Navigasi Soal</span>
+                    <span id="admin-quick-nav-meta" class="text-[11px] font-mono text-slate-300 truncate">0 / 0</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="stepBankQuestion(-1, true)"
+                        class="bg-slate-800 hover:bg-slate-700 text-white font-black py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                        ◀️ Soal Sblm
+                    </button>
+                    <button type="button" onclick="stepBankQuestion(1, true)"
+                        class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        ▶️ Soal Berikutnya
+                    </button>
+                </div>
+            </div>
+
             <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT SOAL -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
@@ -433,11 +451,11 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
                             <div class="flex items-center gap-1">
-                                <button type="button" onclick="stepBankQuestion(-1)"
+                                <button type="button" onclick="stepBankQuestion(-1, true)"
                                     class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
                                     ◀️
                                 </button>
-                                <button type="button" onclick="stepBankQuestion(1)"
+                                <button type="button" onclick="stepBankQuestion(1, true)"
                                     class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
                                     ▶️
                                 </button>
@@ -895,6 +913,7 @@
             const qPrev = document.getElementById('admin-active-q-preview');
             const aPrev = document.getElementById('admin-active-a-preview');
             const tabCount = document.getElementById('tab-bank-count');
+            const quickNavMeta = document.getElementById('admin-quick-nav-meta');
             const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
             const liveAns = (roomData.revealed_answer || '').trim();
             const liveQ = (roomData.question_text || '').trim();
@@ -913,6 +932,18 @@
                 }
             }
             if (tabCount) tabCount.innerText = String(savedQAList.length);
+
+            if (quickNavMeta) {
+                const list = getFilteredBankList();
+                if (!list.length) {
+                    quickNavMeta.innerText = '0 / 0';
+                } else {
+                    const idx = editingSavedQAId ? list.findIndex(item => item.id === editingSavedQAId) : -1;
+                    const currentNum = idx >= 0 ? idx + 1 : 0;
+                    const activeCat = idx >= 0 ? getCategoryLabel(list[idx].category_type) : '';
+                    quickNavMeta.innerText = `${currentNum} / ${list.length}${activeCat ? ` • ${activeCat}` : ''}`;
+                }
+            }
         }
 
         function setScreenSongStateClass(active) {
@@ -1115,13 +1146,35 @@
             return savedQAFilter === 'all' ? normalizedList : normalizedList.filter(x => x.category_type === savedQAFilter);
         }
 
-        window.stepBankQuestion = function(delta) {
+        window.stepBankQuestion = async function(delta, autoResetRound = true) {
             const list = getFilteredBankList();
-            if (!list.length) return;
+            if (!list.length) {
+                showToast("Belum ada soal di bank soal.", "warning");
+                return;
+            }
             const currentIdx = editingSavedQAId ? list.findIndex(item => item.id === editingSavedQAId) : -1;
             const nextIdx = currentIdx === -1 ? (delta >= 0 ? 0 : list.length - 1) : (currentIdx + delta + list.length) % list.length;
             const target = list[nextIdx];
-            if (target) loadSavedQA(target.id, true, false);
+            if (!target) return;
+
+            if (autoResetRound && currentRoom) {
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                await updateRoomColumns({ status: 'open', revealed_answer: '', timer_ends_at: null });
+                songClueActive = false;
+                buzzesList = [];
+                buzzOutcomes = {};
+                activeEvalIndex = 0;
+                lastWinnerId = null;
+                lastRevealedAnswer = '';
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
+                stopLocalScreenSongPlayback();
+                await emitScreenSound('reset');
+                window.tickCountdownUI();
+            }
+
+            loadSavedQA(target.id, true, false);
+            showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
         };
 
         function ensureRevealedClueIndices(totalBoxes, keySeed) {
