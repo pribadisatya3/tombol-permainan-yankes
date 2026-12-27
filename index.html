@@ -535,7 +535,7 @@
                 </button>
             </div>
 
-            <!-- MENU TERPISAH: TAB BANK SOAL vs INPUT/EDIT SOAL + TOMBOL SEMBUNYIKAN -->
+            <!-- MENU TERPISAH: TAB BANK SOAL vs EDIT SOAL (HANYA SOAL YANG DI-EDIT) -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
                 <div class="flex items-center gap-1.5">
                     <div class="flex-1 grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
@@ -547,8 +547,8 @@
                         </button>
                         <button type="button" id="tab-admin-input" onclick="switchAdminMenuTab('input')"
                             class="py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
-                            <span>📝</span>
-                            <span id="tab-input-label">Input / Edit Soal</span>
+                            <span>✏️</span>
+                            <span id="tab-input-label">Edit Soal</span>
                         </button>
                     </div>
                     <button type="button" id="btn-toggle-bank-edit-panel" onclick="toggleBankEditSection()"
@@ -579,43 +579,15 @@
                     <div id="admin-panel-bank" class="space-y-2.5">
                         <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
                             <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">📚 Bank Soal Tersimpan</span>
-                            <button type="button" onclick="hideAdminSection('bank')"
-                                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                                🙈 Sembunyikan Bank Soal
-                            </button>
-                        </div>
-
-                        <div id="admin-active-focus-bar" class="bg-slate-950 border border-sky-500/35 rounded-xl p-3 space-y-2">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[10px] font-black uppercase tracking-wider text-sky-300">📡 Tayang di Layar Utama</span>
-                                <div class="flex items-center gap-1">
-                                    <button type="button" onclick="stepBankQuestion(-1, true)"
-                                        class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                        ◀️
-                                    </button>
-                                    <button type="button" onclick="stepBankQuestion(1, true)"
-                                        class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-bold border border-slate-700">
-                                        ▶️
-                                    </button>
-                                </div>
-                            </div>
-                            <div id="admin-active-q-preview" class="text-xs font-bold text-white leading-snug line-clamp-2">
-                                Belum ada soal tayang.
-                            </div>
-                            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800/80">
-                                <div id="admin-active-a-preview" class="text-[11px] font-mono font-bold text-emerald-300 truncate">
-                                    Jawaban: -
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" onclick="revealCurrentQuestionAnswer()"
-                                        class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2.5 py-1 rounded-lg text-[11px]">
-                                        ✅ Jawab
-                                    </button>
-                                    <button type="button" onclick="hideAnswerOnScreen()"
-                                        class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold px-2 py-1 rounded-lg text-[11px] border border-slate-700">
-                                        🙈 Tutup
-                                    </button>
-                                </div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="prepareNewQuestionForm()"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white">
+                                    ➕ Baru
+                                </button>
+                                <button type="button" onclick="hideAdminSection('bank')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                    🙈 Sembunyikan
+                                </button>
                             </div>
                         </div>
 
@@ -647,19 +619,32 @@
 
                     <div id="admin-panel-input" class="hidden space-y-3">
                         <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
-                            <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Input / Edit Soal</span>
+                            <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Edit Soal</span>
                             <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="switchAdminMenuTab('bank')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 text-amber-200 border border-amber-500/40">
+                                    ← Bank Soal
+                                </button>
                                 <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
                                     ➕ Baru
                                 </button>
-                                <button type="button" onclick="clearQuestionAndAnswer()" class="text-xs text-slate-400 hover:text-red-400 px-1">
-                                    Bersihkan
-                                </button>
                                 <button type="button" onclick="hideAdminSection('input')"
                                     class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
-                                    🙈 Sembunyikan Edit Soal
+                                    🙈 Sembunyikan
                                 </button>
                             </div>
+                        </div>
+
+                        <!-- BANNER FOKUS: HANYA SOAL YANG SEDANG DI-EDIT -->
+                        <div id="admin-editing-focus-banner" class="bg-amber-950/35 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div id="admin-editing-focus-title" class="text-[11px] font-black text-amber-300 truncate">Mode Soal Baru</div>
+                                <div id="admin-editing-focus-sub" class="text-[10px] text-slate-300 truncate">Hanya soal ini yang di-edit (daftar bank soal disembunyikan)</div>
+                            </div>
+                            <button type="button" onclick="cancelEditAndReturnToBank()"
+                                class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">
+                                Batal
+                            </button>
                         </div>
 
                         <div class="grid grid-cols-3 gap-1.5">
@@ -1072,10 +1057,34 @@
                     : "shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition";
             }
             if (metaEl) {
-                const label = activeAdminTab === 'input' ? 'Edit / Input Soal' : 'Bank Soal';
+                const label = activeAdminTab === 'input' ? 'Edit Soal' : 'Bank Soal';
                 metaEl.innerText = `${label} disembunyikan • ${savedQAList.length} soal tersimpan`;
             }
         }
+
+        function syncEditingFocusBanner() {
+            const titleEl = document.getElementById('admin-editing-focus-title');
+            const subEl = document.getElementById('admin-editing-focus-sub');
+            if (!titleEl || !subEl) return;
+
+            if (editingSavedQAId) {
+                const item = savedQAList.find(x => x.id === editingSavedQAId);
+                const catLabel = item ? getCategoryLabel(normalizeCategory(item.category_type, item.id)) : '';
+                titleEl.innerText = `✏️ Sedang Mengedit Soal${catLabel ? ` • ${catLabel}` : ''}`;
+                subEl.innerText = item?.question_text ? item.question_text : `ID: ${editingSavedQAId}`;
+            } else {
+                titleEl.innerText = "➕ Mode Soal Baru";
+                subEl.innerText = "Hanya soal ini yang sedang disusun (daftar bank soal disembunyikan)";
+            }
+        }
+
+        window.cancelEditAndReturnToBank = function() {
+            editingSavedQAId = null;
+            activeManualClueRaw = "";
+            clearSplitChunks();
+            switchAdminMenuTab('bank');
+            showToast("Kembali ke Bank Soal.", "info");
+        };
 
         window.toggleBankEditSection = function() {
             isBankEditHidden = !isBankEditHidden;
@@ -1262,31 +1271,14 @@
                     : "py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
             }
             updateFormModeBadge();
+            syncEditingFocusBanner();
             syncBankEditVisibilityUI();
         };
 
         function updateActiveFocusStrip() {
-            const qPrev = document.getElementById('admin-active-q-preview');
-            const aPrev = document.getElementById('admin-active-a-preview');
             const tabCount = document.getElementById('tab-bank-count');
             const quickNavMeta = document.getElementById('admin-quick-nav-meta');
-            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
-            const liveAns = (roomData.revealed_answer || '').trim();
-            const liveQ = (roomData.question_text || '').trim();
 
-            if (qPrev) qPrev.innerText = liveQ || 'Belum ada soal tayang.';
-            if (aPrev) {
-                if (liveAns) {
-                    aPrev.innerText = `Tayang: ${liveAns.toUpperCase()}`;
-                    aPrev.className = "text-[11px] font-mono font-black text-emerald-300 truncate";
-                } else if (draftAns) {
-                    aPrev.innerText = `Siap: ${draftAns.toUpperCase()}`;
-                    aPrev.className = "text-[11px] font-mono font-bold text-amber-300 truncate";
-                } else {
-                    aPrev.innerText = "Jawaban: -";
-                    aPrev.className = "text-[11px] font-mono font-bold text-slate-400 truncate";
-                }
-            }
             if (tabCount) tabCount.innerText = String(savedQAList.length);
 
             if (quickNavMeta) {
@@ -1300,6 +1292,7 @@
                     quickNavMeta.innerText = `${currentNum} / ${list.length}${activeCat ? ` • ${activeCat}` : ''}`;
                 }
             }
+            syncEditingFocusBanner();
             syncBankEditVisibilityUI();
         }
 
@@ -1623,18 +1616,18 @@
                 if (saveBtn) saveBtn.innerText = "💾 Perbarui";
                 if (tabLabel) tabLabel.innerText = "Edit Soal";
             } else {
-                if (badge) { badge.innerText = "Input / Edit Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
+                if (badge) { badge.innerText = "Input Soal Baru"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
                 if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
-                if (tabLabel) tabLabel.innerText = "Input / Edit Soal";
+                if (tabLabel) tabLabel.innerText = "Edit Soal";
             }
+            syncEditingFocusBanner();
         }
 
         window.prepareNewQuestionForm = function() {
-            switchAdminMenuTab('input');
             editingSavedQAId = null;
             activeManualClueRaw = "";
             clearSplitChunks();
-            updateFormModeBadge();
+            switchAdminMenuTab('input');
             document.getElementById('admin-question-input').value = selectedQuestionCategory === 'song' ? "🎵 Tebak judul lagu dari potongan MP4 berikut!" : "";
             document.getElementById('admin-answer-input').value = "";
             document.getElementById('admin-clue-input').value = "";
@@ -2355,6 +2348,7 @@
             const { error } = await supabase.from('buzzer_questions').delete().eq('id', qaId);
             if (error) { showToast(`Gagal menghapus: ${error.message}`, "error"); return; }
             setManualClueForQuestion(qaId, '');
+            if (editingSavedQAId === qaId) editingSavedQAId = null;
             await fetchSavedQA(); renderSavedQAList(); showToast("Soal dihapus.", "info");
         };
 
@@ -2430,14 +2424,6 @@
 
         window.hideAnswerOnScreen = async function() {
             if (await updateRoomColumns({ revealed_answer: '' })) { lastRevealedAnswer = ''; updateUI(); showToast("Jawaban disembunyikan", "info"); }
-        };
-
-        window.clearQuestionAndAnswer = async function() {
-            if (await updateRoomColumns({ question_text: '', revealed_answer: '', timer_ends_at: null })) {
-                songClueActive = false; activeManualClueRaw = ""; clearSplitChunks(); resetRandomClueCache(); await emitScreenSound('stop_song');
-                document.getElementById('admin-question-input').value = ''; document.getElementById('admin-answer-input').value = ''; document.getElementById('admin-clue-input').value = '';
-                isQuestionInputDirty = false; renderAdminAnswerPreview(); updateUI(); window.tickCountdownUI();
-            }
         };
 
         async function fetchSavedQA() {
@@ -2618,7 +2604,7 @@
 
         function renderAdminView() {
             const qInput = document.getElementById('admin-question-input');
-            if (qInput && !isQuestionInputDirty && qInput.value !== (roomData.question_text || '')) qInput.value = roomData.question_text || '';
+            if (qInput && !isQuestionInputDirty && !editingSavedQAId && qInput.value !== (roomData.question_text || '')) qInput.value = roomData.question_text || '';
             const panelBank = document.getElementById('admin-panel-bank');
             const panelInput = document.getElementById('admin-panel-input');
             if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
