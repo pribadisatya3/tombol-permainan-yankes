@@ -520,6 +520,24 @@
                     <span class="text-xs font-bold uppercase tracking-wider text-sky-400">⏭️ Navigasi Soal</span>
                     <span id="admin-quick-nav-meta" class="text-[11px] font-mono text-slate-300 truncate">0 / 0</span>
                 </div>
+                <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="nav-cat-all" onclick="selectNavCategory('all', false)"
+                        class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-sky-600 text-white shadow">
+                        Semua
+                    </button>
+                    <button type="button" id="nav-cat-logic" onclick="selectNavCategory('logic', true)"
+                        class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300 hover:text-white">
+                        🧠 Logika
+                    </button>
+                    <button type="button" id="nav-cat-non_logic" onclick="selectNavCategory('non_logic', true)"
+                        class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300 hover:text-white">
+                        🎭 Non
+                    </button>
+                    <button type="button" id="nav-cat-song" onclick="selectNavCategory('song', true)"
+                        class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300 hover:text-white">
+                        🎵 Lagu
+                    </button>
+                </div>
                 <div id="admin-song-live-timer-bar" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
                     <span id="admin-song-live-label" class="text-[11px] font-black text-cyan-200 truncate">🎵 Soal 0d / 10d</span>
                     <span id="admin-song-live-remain" class="text-[11px] font-mono font-black text-amber-300 shrink-0">Sisa 10d</span>
@@ -965,6 +983,37 @@
             if (meta.questionId) activeQuestionId = meta.questionId;
             return resolved;
         }
+
+        function syncNavCategoryButtons() {
+            const activeStyle = {
+                all: "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-sky-600 text-white shadow",
+                logic: "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white shadow",
+                non_logic: "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white shadow",
+                song: "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white shadow"
+            };
+            const idleStyle = "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300 hover:text-white";
+            ['all', 'logic', 'non_logic', 'song'].forEach(key => {
+                const btn = document.getElementById(`nav-cat-${key}`);
+                if (!btn) return;
+                btn.className = savedQAFilter === key ? activeStyle[key] : idleStyle;
+            });
+        }
+
+        window.selectNavCategory = async function(cat, autoJumpFirst = false) {
+            const normalized = ['all', 'logic', 'non_logic', 'song'].includes(cat) ? cat : 'all';
+            savedQAFilter = normalized;
+            if (normalized !== 'all') selectQuestionCategory(normalized);
+            syncNavCategoryButtons();
+            renderSavedQAList();
+            updateActiveFocusStrip();
+            if (autoJumpFirst) {
+                const list = getFilteredBankList();
+                if (list.length > 0) {
+                    const currentInCat = list.some(item => item.id === (editingSavedQAId || activeQuestionId));
+                    if (!currentInCat) await stepBankQuestion(0, true);
+                }
+            }
+        };
 
         function beginResetGuard(durationMs = 1200) {
             isResettingRound = true;
@@ -1705,7 +1754,9 @@
             }
             const currentRefId = editingSavedQAId || activeQuestionId;
             const currentIdx = currentRefId ? list.findIndex(item => item.id === currentRefId) : -1;
-            const nextIdx = currentIdx === -1 ? (delta >= 0 ? 0 : list.length - 1) : (currentIdx + delta + list.length) % list.length;
+            const nextIdx = delta === 0
+                ? 0
+                : (currentIdx === -1 ? (delta >= 0 ? 0 : list.length - 1) : (currentIdx + delta + list.length) % list.length);
             const target = list[nextIdx];
             if (!target) return;
 
@@ -1862,7 +1913,9 @@
 
         window.setSavedQAFilter = function(filterKey) {
             savedQAFilter = ['all', 'logic', 'non_logic', 'song'].includes(filterKey) ? filterKey : 'all';
+            syncNavCategoryButtons();
             renderSavedQAList();
+            updateActiveFocusStrip();
         };
 
         window.syncSongBadgeFromUrl = function() {
@@ -2699,7 +2752,7 @@
             window.syncSongBadgeFromUrl();
             isQuestionInputDirty = false;
             renderAdminAnswerPreview();
-            switchAdminMenuTab(openEditTab ? 'input' : 'bank');
+            if (openEditTab) switchAdminMenuTab('input');
             if (showNow) publishQuestion(resolved.number); else updateUI();
         };
 
@@ -2742,6 +2795,7 @@
             if (btnLogic) { btnLogic.innerText = `🧠 (${logicCount})`; btnLogic.className = savedQAFilter === 'logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
             if (btnNonLogic) { btnNonLogic.innerText = `🎭 (${nonLogicCount})`; btnNonLogic.className = savedQAFilter === 'non_logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
             if (btnSong) { btnSong.innerText = `🎵 (${songCount})`; btnSong.className = savedQAFilter === 'song' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            syncNavCategoryButtons();
             const filteredList = savedQAFilter === 'all' ? orderedAll : orderedAll.filter(x => x.category_type === savedQAFilter);
             updateActiveFocusStrip();
             if (!filteredList.length) { listEl.innerHTML = `<div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada soal pada kategori ini.</div>`; return; }
@@ -3025,6 +3079,7 @@
             const panelInput = document.getElementById('admin-panel-input');
             if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
             if (panelInput) panelInput.classList.toggle('hidden', activeAdminTab !== 'input');
+            syncNavCategoryButtons();
             syncBankEditVisibilityUI();
             renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview(); renderSavedQAList();
             document.getElementById('btn-lock-buzzer').innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
@@ -3128,7 +3183,7 @@
         document.addEventListener('pointerdown', () => { if (!audioUnlocked && currentRole === 'screen') unlockAudioContext(); }, { passive: true });
 
         selectTeam(selectedTeam); selectQuestionCategory(selectedQuestionCategory); switchAdminMenuTab(activeAdminTab);
-        renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview();
+        syncNavCategoryButtons(); renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview();
 
         const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
         if (savedSessionRaw) {
