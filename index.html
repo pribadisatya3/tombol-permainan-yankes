@@ -1,7 +1,2918 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
+    <meta charset="UTF-8"><!DOCTYPE html>
+<html lang="id">
+<head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOMBA YANKES BADUNG - Cerdas Cermat</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background:
+                radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.14), transparent 36%),
+                radial-gradient(circle at 85% 16%, rgba(245, 158, 11, 0.14), transparent 38%),
+                radial-gradient(circle at 50% 100%, rgba(99, 102, 241, 0.14), transparent 45%),
+                #070d1d;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+        .stage-panel {
+            background: linear-gradient(155deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 15, 32, 0.96) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            box-shadow: 0 20px 45px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .stage-spotlight {
+            background: linear-gradient(135deg, rgba(30, 41, 59, 0.9) 0%, rgba(15, 23, 42, 0.96) 55%, rgba(69, 39, 12, 0.45) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            box-shadow: 0 18px 40px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(254, 240, 138, 0.12);
+        }
+        :fullscreen,
+        :-webkit-full-screen {
+            background:
+                radial-gradient(circle at 18% 10%, rgba(56, 189, 248, 0.16), transparent 36%),
+                radial-gradient(circle at 85% 16%, rgba(245, 158, 11, 0.16), transparent 38%),
+                #070d1d;
+        }
+        :fullscreen main,
+        :-webkit-full-screen main {
+            max-width: 100% !important;
+            width: 100% !important;
+            padding: 0.6rem 1.25rem !important;
+        }
+        :fullscreen #view-screen,
+        :-webkit-full-screen #view-screen {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) 295px !important;
+            grid-template-rows: auto auto minmax(0, 1fr) !important;
+            height: calc(100dvh - 3.85rem) !important;
+            min-height: 0 !important;
+            overflow: hidden !important;
+            gap: 0.65rem 0.9rem !important;
+            align-items: stretch !important;
+        }
+        :fullscreen #screen-timer-banner,
+        :-webkit-full-screen #screen-timer-banner {
+            grid-column: 1 !important;
+            grid-row: 1 !important;
+            padding: 0.55rem 0.95rem !important;
+            border-radius: 1rem !important;
+        }
+        :fullscreen #screen-song-player-banner,
+        :-webkit-full-screen #screen-song-player-banner {
+            grid-column: 1 !important;
+            grid-row: 2 !important;
+            padding: 0.6rem 0.95rem !important;
+            border-radius: 1rem !important;
+        }
+        :fullscreen #screen-stage-main,
+        :-webkit-full-screen #screen-stage-main {
+            grid-column: 1 !important;
+            grid-row: 3 !important;
+            min-height: 0 !important;
+            overflow-y: auto !important;
+            padding: 0.95rem 1.25rem !important;
+            border-radius: 1rem !important;
+        }
+        :fullscreen #screen-winner-panel,
+        :-webkit-full-screen #screen-winner-panel {
+            grid-column: 2 !important;
+            grid-row: 1 / span 1 !important;
+            padding: 0.65rem 0.85rem !important;
+            border-radius: 1rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            justify-content: center !important;
+        }
+        :fullscreen #screen-scoreboard-panel,
+        :-webkit-full-screen #screen-scoreboard-panel {
+            grid-column: 2 !important;
+            grid-row: 2 / span 2 !important;
+            padding: 0.8rem 0.9rem !important;
+            border-radius: 1rem !important;
+            display: flex !important;
+            flex-direction: column !important;
+            min-height: 0 !important;
+        }
+        :fullscreen #screen-scoreboard,
+        :-webkit-full-screen #screen-scoreboard {
+            grid-template-columns: 1fr !important;
+            gap: 0.65rem !important;
+            flex: 1 1 auto !important;
+            align-content: stretch !important;
+        }
+        :fullscreen #screen-scoreboard > div,
+        :-webkit-full-screen #screen-scoreboard > div {
+            padding: 0.85rem 1rem !important;
+            border-radius: 0.9rem !important;
+            flex: 1 1 0 !important;
+        }
+        :fullscreen #screen-scoreboard span.text-4xl,
+        :-webkit-full-screen #screen-scoreboard span.text-4xl {
+            font-size: 2rem !important;
+            line-height: 1.1 !important;
+        }
+        :fullscreen #screen-scoreboard span.text-xl,
+        :-webkit-full-screen #screen-scoreboard span.text-xl {
+            font-size: 1.05rem !important;
+        }
+        :fullscreen #screen-question-box,
+        :-webkit-full-screen #screen-question-box,
+        :fullscreen #screen-winner-box,
+        :-webkit-full-screen #screen-winner-box {
+            min-height: 54px !important;
+            padding: 0.55rem 0.85rem !important;
+        }
+        :fullscreen #view-screen.song-playing-active #screen-song-video,
+        :-webkit-full-screen #view-screen.song-playing-active #screen-song-video {
+            display: block !important;
+            max-height: 36vh !important;
+            min-height: 190px !important;
+            width: 100% !important;
+            border-width: 2px !important;
+            border-color: rgba(34, 211, 238, 0.75) !important;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7) !important;
+        }
+        :fullscreen #screen-answer-wrapper:not(.hidden),
+        :-webkit-full-screen #screen-answer-wrapper:not(.hidden) {
+            order: -1;
+            margin-bottom: 0.25rem;
+        }
+        :fullscreen #screen-answer-box,
+        :-webkit-full-screen #screen-answer-box {
+            padding: 1.1rem 1.35rem !important;
+            border-width: 3px !important;
+            box-shadow: 0 0 36px rgba(16, 185, 129, 0.45) !important;
+        }
+        :fullscreen #screen-blank-wrapper > div:first-child,
+        :-webkit-full-screen #screen-blank-wrapper > div:first-child {
+            font-size: 0.95rem !important;
+            margin-bottom: 0.65rem !important;
+        }
+        :fullscreen #screen-blank-count-badge,
+        :-webkit-full-screen #screen-blank-count-badge {
+            font-size: 0.85rem !important;
+            padding: 0.2rem 0.65rem !important;
+        }
+        :fullscreen #screen-blank-wrapper > div:last-child,
+        :-webkit-full-screen #screen-blank-wrapper > div:last-child {
+            padding: 1.15rem 1.25rem !important;
+        }
+        :fullscreen #screen-blank-tts-grid,
+        :-webkit-full-screen #screen-blank-tts-grid,
+        :fullscreen #screen-answer-tts-grid,
+        :-webkit-full-screen #screen-answer-tts-grid {
+            column-gap: 1.65rem !important;
+            row-gap: 0.95rem !important;
+        }
+        :fullscreen #screen-blank-wrapper .tts-cell-blank,
+        :fullscreen #screen-blank-wrapper .tts-cell-clue,
+        :-webkit-full-screen #screen-blank-wrapper .tts-cell-blank,
+        :-webkit-full-screen #screen-blank-wrapper .tts-cell-clue {
+            width: 3.6rem !important;
+            height: 4.1rem !important;
+            font-size: 1.85rem !important;
+            line-height: 1 !important;
+            border-width: 3px !important;
+            border-radius: 0.7rem !important;
+        }
+        :fullscreen #screen-blank-wrapper .tts-cell-clue,
+        :-webkit-full-screen #screen-blank-wrapper .tts-cell-clue {
+            color: #ffffff !important;
+            background: linear-gradient(180deg, #0284c7 0%, #075985 100%) !important;
+            border-color: #7dd3fc !important;
+            box-shadow: inset 0 1px 0 rgba(224, 242, 254, 0.65), 0 5px 0 #0c4a6e, 0 0 16px rgba(56, 189, 248, 0.45) !important;
+        }
+        :fullscreen #screen-answer-wrapper .tts-cell-answer,
+        :-webkit-full-screen #screen-answer-wrapper .tts-cell-answer {
+            width: 4.05rem !important;
+            height: 4.55rem !important;
+            font-size: 2.15rem !important;
+            line-height: 1 !important;
+            border-width: 3px !important;
+            border-radius: 0.75rem !important;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 26px rgba(251, 191, 36, 0.45), 0 12px 30px rgba(245, 158, 11, 0.25); }
+            50% { transform: scale(1.02); box-shadow: 0 0 48px rgba(251, 191, 36, 0.85), 0 16px 40px rgba(249, 115, 22, 0.35); }
+        }
+        @keyframes answer-pop-glow {
+            0% { opacity: 0; transform: scale(0.88) translateY(12px); box-shadow: 0 0 0 rgba(16, 185, 129, 0); }
+            65% { opacity: 1; transform: scale(1.03) translateY(0); box-shadow: 0 0 45px rgba(16, 185, 129, 0.75); }
+            100% { opacity: 1; transform: scale(1) translateY(0); box-shadow: 0 0 28px rgba(16, 185, 129, 0.45); }
+        }
+        @keyframes answer-pulse {
+            0%, 100% { box-shadow: 0 0 24px rgba(16, 185, 129, 0.35); }
+            50% { box-shadow: 0 0 42px rgba(52, 211, 153, 0.7); }
+        }
+        @keyframes tts-tile-in {
+            0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes eq-bounce {
+            0%, 100% { transform: scaleY(0.28); }
+            50% { transform: scaleY(1); }
+        }
+        .eq-bar { transform-origin: bottom; animation: eq-bounce 0.65s infinite ease-in-out; }
+        .winner-glow { animation: pulse-glow 1.5s infinite ease-in-out; }
+        .answer-reveal-anim {
+            animation: answer-pop-glow 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards, answer-pulse 2.2s 0.6s infinite ease-in-out;
+        }
+        .tts-cell {
+            background: linear-gradient(180deg, #ffffff 0%, #dbeafe 100%);
+            color: #0f172a;
+            border: 2px solid #93c5fd;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 4px 0 #1d4ed8;
+            animation: tts-tile-in 0.25s ease-out backwards;
+        }
+        .tts-cell-blank {
+            background: linear-gradient(180deg, rgba(14, 116, 144, 0.25) 0%, rgba(15, 23, 42, 0.98) 100%);
+            color: #7dd3fc;
+            border: 2px dashed #38bdf8;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5), 0 4px 0 #0f172a;
+            animation: tts-tile-in 0.22s ease-out backwards;
+        }
+        .tts-cell-clue {
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.9) 0%, rgba(12, 74, 110, 0.98) 100%);
+            color: #e0f2fe;
+            border: 2px solid #38bdf8;
+            box-shadow: inset 0 1px 0 rgba(186, 230, 253, 0.45), 0 4px 0 #0369a1;
+            animation: tts-tile-in 0.25s ease-out backwards;
+        }
+        .tts-cell-answer {
+            background: linear-gradient(180deg, #ecfdf5 0%, #6ee7b7 100%);
+            color: #064e3b;
+            border: 2px solid #10b981;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 5px 0 #047857, 0 0 18px rgba(16, 185, 129, 0.35);
+            animation: tts-tile-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+        .buzzer-btn {
+            transition: all 0.08s ease;
+            box-shadow: 0 16px 0 #991b1b, 0 22px 30px rgba(0, 0, 0, 0.6);
+        }
+        .buzzer-btn:active:not(:disabled) {
+            transform: translateY(12px);
+            box-shadow: 0 4px 0 #991b1b, 0 6px 12px rgba(0, 0, 0, 0.6);
+        }
+        .buzzer-btn:disabled {
+            background: #334155;
+            box-shadow: 0 10px 0 #1e293b;
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-40 hidden"></canvas>
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MODAL PASSWORD PANITIA -->
+    <div id="admin-password-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
+        <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="text-center">
+                <div class="text-2xl mb-1">🔐</div>
+                <h3 class="font-black text-lg text-white">Akses Panitia</h3>
+                <p class="text-slate-400 text-xs mt-1">Masukkan password panitia untuk masuk</p>
+            </div>
+            <input type="password" id="input-admin-password" placeholder="Masukkan password..."
+                onkeydown="if(event.key==='Enter') confirmAdminPassword()"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-4 py-3 text-center font-mono text-sm text-white focus:outline-none">
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeAdminPasswordModal()"
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 rounded-xl text-xs transition">
+                    Batal
+                </button>
+                <button type="button" onclick="confirmAdminPassword()"
+                    class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 rounded-xl text-xs transition shadow">
+                    Masuk
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="bg-slate-950/85 backdrop-blur-md border-b border-slate-800/90 px-3.5 py-2.5 flex items-center justify-between sticky top-0 z-40">
+        <div class="flex items-center gap-2 min-w-0">
+            <span class="text-lg shrink-0">⚡</span>
+            <h1 class="font-black text-sm sm:text-lg tracking-tight bg-gradient-to-r from-amber-300 via-amber-400 to-sky-300 bg-clip-text text-transparent truncate">LOMBA YANKES BADUNG</h1>
+            <span id="rt-indicator" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 text-slate-300 border border-slate-700/80">
+                <span id="rt-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="rt-text">Menghubungkan</span>
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-fullscreen" onclick="toggleFullscreen()" class="hidden text-xs bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-2.5 py-1.5 rounded-lg transition shadow">
+                ⛶ Layar Penuh
+            </button>
+            <button id="btn-enable-audio" onclick="manualUnlockAudio()" class="hidden text-xs bg-amber-600 hover:bg-amber-500 text-white font-bold px-2.5 py-1.5 rounded-lg transition shadow animate-pulse">
+                🔇 Suara
+            </button>
+            <button id="btn-leave" onclick="leaveRoom()" class="hidden text-xs bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 px-2.5 py-1.5 rounded-lg border border-slate-700 transition">
+                Keluar
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 w-full max-w-5xl mx-auto">
+
+        <!-- VIEW 1: LOBBY -->
+        <section id="view-lobby" class="w-full max-w-sm stage-panel rounded-3xl p-6 shadow-2xl space-y-6">
+            <div class="text-center">
+                <h2 class="text-2xl font-black">Masuk Lomba</h2>
+                <p class="text-slate-400 text-xs mt-1">Pilih tim peserta atau masuk sebagai panitia / layar utama</p>
+            </div>
+
+            <div class="bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-3">
+                <div class="text-xs font-bold text-emerald-400 uppercase tracking-wider text-center">Pilih Tim Peserta</div>
+                <div class="grid grid-cols-1 gap-2">
+                    <button type="button" id="btn-team-TIM RUJUKAN" onclick="selectTeam('TIM RUJUKAN')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-emerald-500/60 text-white font-black py-3 px-3 rounded-xl transition text-sm">
+                        TIM RUJUKAN
+                    </button>
+                    <button type="button" id="btn-team-TIM PRIMER" onclick="selectTeam('TIM PRIMER')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-3 rounded-xl transition text-sm">
+                        TIM PRIMER
+                    </button>
+                    <button type="button" id="btn-team-TIM JKN" onclick="selectTeam('TIM JKN')"
+                        class="team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-3 rounded-xl transition text-sm">
+                        TIM JKN
+                    </button>
+                </div>
+                <button onclick="joinAs('player')" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white font-black py-3.5 rounded-xl transition shadow-lg text-base">
+                    🔔 GABUNG PESERTA
+                </button>
+            </div>
+
+            <div class="pt-2 border-t border-slate-800">
+                <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider text-center mb-3">Khusus Panitia & Layar</div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="openAdminPasswordModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-3 rounded-xl transition text-sm flex flex-col items-center gap-1 shadow">
+                        <span class="text-lg">🎛️</span>
+                        <span>Panitia / Juri</span>
+                    </button>
+                    <button onclick="joinAs('screen')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-3 rounded-xl transition text-sm flex flex-col items-center gap-1 shadow">
+                        <span class="text-lg">🖥️</span>
+                        <span>Layar Utama</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 2: LAYAR UTAMA -->
+        <section id="view-screen" class="hidden w-full flex-col gap-5">
+            <div id="screen-timer-banner" class="stage-panel border-2 border-amber-400/30 rounded-3xl px-6 py-4 flex items-center justify-between gap-4 transition-colors duration-300">
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/40 flex items-center justify-center text-2xl shrink-0">⏱️</div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-[11px] font-black uppercase tracking-widest text-amber-300">Hitung Mundur Waktu</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200">
+                                LIVE STAGE
+                            </span>
+                            <span id="screen-song-stealth-badge" class="hidden text-[11px] font-mono font-black px-2.5 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 animate-pulse">
+                                🎵 Soal 0d / 10d
+                            </span>
+                        </div>
+                        <div id="screen-timer-label" class="text-sm text-slate-300 font-semibold truncate">Menunggu timer dimulai oleh juri</div>
+                    </div>
+                </div>
+                <div id="screen-timer-display" class="font-mono font-black text-4xl sm:text-5xl text-amber-300 tracking-wider shrink-0 drop-shadow">00:15</div>
+            </div>
+
+            <div id="screen-song-player-banner" class="hidden bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 border-2 border-cyan-400 rounded-3xl p-4 sm:p-5 shadow-2xl space-y-3">
+                <div class="flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="flex items-end gap-1 h-9 px-3 py-2 rounded-2xl bg-cyan-500/20 border border-cyan-400/50">
+                            <span class="eq-bar w-1.5 h-5 bg-cyan-400 rounded-full" style="animation-delay:0ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-emerald-400 rounded-full" style="animation-delay:150ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-amber-400 rounded-full" style="animation-delay:300ms"></span>
+                            <span class="eq-bar w-1.5 h-5 bg-cyan-300 rounded-full" style="animation-delay:450ms"></span>
+                        </div>
+                        <div>
+                            <div id="screen-song-mode-label" class="text-xs font-black uppercase tracking-widest text-cyan-300">🎬 Lanjutan Video Lagu Sedang Diputar</div>
+                            <div id="screen-song-sub-label" class="text-sm sm:text-base text-white font-bold">Melanjutkan video lagu di Layar Utama</div>
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300">Sisa Waktu</div>
+                        <div id="screen-song-countdown" class="font-mono font-black text-3xl sm:text-4xl text-cyan-300">20d</div>
+                    </div>
+                </div>
+
+                <video id="screen-song-video" playsinline class="hidden w-full max-h-80 rounded-2xl bg-black border-2 border-cyan-400/60 object-contain mx-auto shadow-2xl"></video>
+            </div>
+
+            <div id="screen-stage-main" class="stage-panel rounded-3xl p-5 sm:p-7 space-y-5 flex flex-col">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 font-black">?</span>
+                            <span>Pertanyaan / Petunjuk TTS / Tebak Lagu</span>
+                        </div>
+                        <span class="hidden sm:inline text-[10px] font-semibold tracking-wider text-slate-400">BIDANG YANKES BADUNG</span>
+                    </div>
+                    <div id="screen-question-box" class="min-h-[84px] flex items-center justify-center text-center bg-gradient-to-b from-slate-950/90 to-slate-900/90 border border-sky-500/25 rounded-2xl px-5 py-4">
+                        <p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>
+                    </div>
+                </div>
+
+                <div id="screen-blank-wrapper" class="hidden pt-1">
+                    <div class="flex items-center justify-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300 mb-3">
+                        <span>🔲 Pola Kotak Jawaban (Klu Huruf)</span>
+                        <span id="screen-blank-count-badge" class="px-2 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-[11px] font-mono">0 kotak</span>
+                    </div>
+                    <div class="bg-slate-950/90 border-2 border-sky-500/40 rounded-2xl px-4 py-4 shadow-lg">
+                        <div id="screen-blank-tts-grid" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"></div>
+                    </div>
+                </div>
+
+                <div id="screen-answer-wrapper" class="hidden pt-1">
+                    <div class="text-xs font-bold uppercase tracking-widest text-emerald-400 mb-3 text-center">
+                        🧩 Kotak Jawaban Benar 🧩
+                    </div>
+                    <div id="screen-answer-box" class="bg-gradient-to-b from-emerald-950/90 to-slate-950 border-2 border-emerald-400/90 rounded-2xl px-4 py-5 shadow-xl">
+                        <div id="screen-answer-tts-grid" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="screen-winner-panel" class="stage-spotlight rounded-3xl p-5 sm:p-6 text-center">
+                <div class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-300 mb-3 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/30">
+                    <span>⚡</span>
+                    <span>Spotlight Penekan Tercepat</span>
+                </div>
+                <div id="screen-winner-box" class="min-h-[84px] flex items-center justify-center">
+                    <p class="text-slate-400 text-2xl font-medium">Belum ada yang menekan tombol</p>
+                </div>
+            </div>
+
+            <div id="screen-scoreboard-panel" class="stage-panel rounded-3xl p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-black uppercase tracking-widest text-amber-300">🏆 Papan Skor Tim</span>
+                    <span class="text-[11px] font-semibold text-slate-400">Urutan Peringkat Real-Time</span>
+                </div>
+                <div id="screen-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: PANEL PANITIA / JURI -->
+        <section id="view-admin" class="hidden w-full max-w-xl flex-col gap-3.5">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
+                <div class="flex gap-2">
+                    <button onclick="resetBuzzer()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-black py-3 px-4 rounded-xl shadow transition text-sm flex items-center justify-center gap-1.5">
+                        <span>🔄</span> RESET BEL
+                    </button>
+                    <button onclick="toggleLockBuzzer()" id="btn-lock-buzzer" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold px-4 py-3 rounded-xl border border-slate-700 transition text-xs">
+                        🔒 Kunci
+                    </button>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Antrean Penekan Bel & Penilaian</span>
+                        <button type="button" onclick="clearBuzzQueueOnly()" class="text-[10px] font-bold text-slate-400 hover:text-amber-300">
+                            Bersihkan Status
+                        </button>
+                    </div>
+                    <div id="admin-buzz-list" class="space-y-2">
+                        <div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                            Belum ada yang menekan tombol
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⏱️ Timer</span>
+                    <span id="admin-timer-countdown" class="font-mono font-black text-base text-amber-400 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded-lg">00:15</span>
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="setTimerPreset(10)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">10d</button>
+                    <button type="button" onclick="setTimerPreset(15)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">15d</button>
+                    <button type="button" onclick="setTimerPreset(30)" class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 rounded-lg text-xs border border-slate-700">30d</button>
+                    <input type="number" id="admin-timer-seconds" min="1" max="600" value="15"
+                        oninput="tickCountdownUI()"
+                        class="w-16 bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-lg px-2 py-2 text-center font-mono text-xs text-white focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="startCountdownTimer()"
+                        class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        ▶️ Mulai
+                    </button>
+                    <button type="button" onclick="stopCountdownTimer()"
+                        class="bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                        ⏹️ Stop
+                    </button>
+                </div>
+            </div>
+
+            <!-- NAVIGASI SOAL CEPAT DI BAWAH TIMER -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">⏭️ Navigasi Soal</span>
+                    <span id="admin-quick-nav-meta" class="text-[11px] font-mono text-slate-300 truncate">0 / 0</span>
+                </div>
+                <div id="admin-song-live-timer-bar" class="hidden bg-cyan-950/60 border border-cyan-500/40 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2">
+                    <span id="admin-song-live-label" class="text-[11px] font-black text-cyan-200 truncate">🎵 Soal 0d / 10d</span>
+                    <span id="admin-song-live-remain" class="text-[11px] font-mono font-black text-amber-300 shrink-0">Sisa 10d</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="stepBankQuestion(-1, true)"
+                        class="bg-slate-800 hover:bg-slate-700 text-white font-black py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                        ◀️ Soal Sblm
+                    </button>
+                    <button type="button" onclick="stepBankQuestion(1, true)"
+                        class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                        ▶️ Soal Berikutnya
+                    </button>
+                </div>
+                <button type="button" onclick="revealCurrentQuestionAnswer()"
+                    class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
+                    <span>✅</span>
+                    <span>Tampilkan Jawaban & Lanjut Video</span>
+                </button>
+            </div>
+
+            <!-- MENU TERPISAH: TAB BANK SOAL vs EDIT SOAL -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-3">
+                <div class="flex items-center gap-1.5">
+                    <div class="flex-1 grid grid-cols-2 gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800">
+                        <button type="button" id="tab-admin-bank" onclick="switchAdminMenuTab('bank')"
+                            class="py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5">
+                            <span>📚</span>
+                            <span>Bank Soal</span>
+                            <span id="tab-bank-count" class="px-1.5 py-0.5 rounded-full bg-black/25 text-[10px] font-mono">0</span>
+                        </button>
+                        <button type="button" id="tab-admin-input" onclick="switchAdminMenuTab('input')"
+                            class="py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5">
+                            <span>✏️</span>
+                            <span id="tab-input-label">Edit Soal</span>
+                        </button>
+                    </div>
+                    <button type="button" id="btn-toggle-bank-edit-panel" onclick="toggleBankEditSection()"
+                        class="shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition">
+                        🙈 Sembunyikan
+                    </button>
+                </div>
+
+                <div id="admin-collapsed-bank-edit-bar" class="hidden bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-[11px] font-black text-slate-200 truncate">Bank Soal & Edit Soal disembunyikan</div>
+                        <div id="admin-collapsed-status-meta" class="text-[10px] text-slate-400 truncate">Panel juri lebih lega • Klik tampilkan untuk membuka</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openAdminSection('bank')"
+                            class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
+                            📚 Bank
+                        </button>
+                        <button type="button" onclick="openAdminSection('input')"
+                            class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-black">
+                            ✏️ Edit
+                        </button>
+                    </div>
+                </div>
+
+                <div id="admin-bank-edit-wrapper" class="space-y-3">
+                    <div id="admin-panel-bank" class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+                            <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">📚 Bank Soal Tersimpan</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="prepareNewQuestionForm()"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white">
+                                    ➕ Baru
+                                </button>
+                                <button type="button" onclick="hideAdminSection('bank')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                    🙈 Sembunyikan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-1 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
+                            <button type="button" id="filter-qa-all" onclick="setSavedQAFilter('all')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white">
+                                Semua (0)
+                            </button>
+                            <button type="button" id="filter-qa-logic" onclick="setSavedQAFilter('logic')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🧠 (0)
+                            </button>
+                            <button type="button" id="filter-qa-non_logic" onclick="setSavedQAFilter('non_logic')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🎭 (0)
+                            </button>
+                            <button type="button" id="filter-qa-song" onclick="setSavedQAFilter('song')"
+                                class="py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300">
+                                🎵 (0)
+                            </button>
+                        </div>
+
+                        <div id="admin-saved-qa-list" class="space-y-2 max-h-[540px] overflow-y-auto">
+                            <div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">
+                                Belum ada soal tersimpan.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="admin-panel-input" class="hidden space-y-3">
+                        <div class="flex items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2">
+                            <span id="admin-form-mode-badge" class="text-xs font-bold uppercase tracking-wider text-sky-400">Edit Soal</span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="switchAdminMenuTab('bank')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 text-amber-200 border border-amber-500/40">
+                                    ← Bank Soal
+                                </button>
+                                <button type="button" onclick="prepareNewQuestionForm()" class="text-xs font-bold text-emerald-400 hover:text-emerald-300 px-1">
+                                    ➕ Baru
+                                </button>
+                                <button type="button" onclick="hideAdminSection('input')"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">
+                                    🙈 Sembunyikan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="admin-editing-focus-banner" class="bg-amber-950/35 border border-amber-500/40 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div id="admin-editing-focus-title" class="text-[11px] font-black text-amber-300 truncate">Mode Soal Baru</div>
+                                <div id="admin-editing-focus-sub" class="text-[10px] text-slate-300 truncate">Hanya soal ini yang di-edit (daftar bank soal disembunyikan)</div>
+                            </div>
+                            <button type="button" onclick="cancelEditAndReturnToBank()"
+                                class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700">
+                                Batal
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" id="btn-cat-logic" onclick="selectQuestionCategory('logic')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow">
+                                🧠 Logika
+                            </button>
+                            <button type="button" id="btn-cat-non_logic" onclick="selectQuestionCategory('non_logic')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                                🎭 Non Logika
+                            </button>
+                            <button type="button" id="btn-cat-song" onclick="selectQuestionCategory('song')"
+                                class="py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300">
+                                🎵 Lagu
+                            </button>
+                        </div>
+
+                        <div id="admin-song-panel" class="hidden bg-cyan-950/35 border border-cyan-500/40 rounded-xl p-3 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-cyan-300">🎵 File & Durasi Lagu</span>
+                                <span id="admin-song-status-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400">
+                                    Belum ada file
+                                </span>
+                            </div>
+
+                            <input type="file" id="admin-song-file-input" accept="video/mp4,.mp4,audio/*"
+                                onchange="handleSongFileUpload(event)"
+                                class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-cyan-600 file:text-white bg-slate-950 border border-slate-700 rounded-xl p-1 cursor-pointer">
+
+                            <div id="admin-song-upload-progress" class="hidden text-xs font-bold text-amber-400 animate-pulse">
+                                ⏳ Mengunggah file ke Supabase...
+                            </div>
+
+                            <input type="url" id="admin-song-url-input" placeholder="Atau tempel URL .mp4 / .mp3"
+                                oninput="syncSongBadgeFromUrl()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <div>
+                                    <label for="admin-song-start-sec" class="block text-[10px] text-slate-300 mb-0.5">Mulai (d)</label>
+                                    <input type="number" id="admin-song-start-sec" min="0" max="600" value="0"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-white">
+                                </div>
+                                <div>
+                                    <label for="admin-song-duration-sec" class="block text-[10px] text-slate-300 mb-0.5">Potongan (d)</label>
+                                    <input type="number" id="admin-song-duration-sec" min="1" max="60" value="10"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-cyan-300 font-bold">
+                                </div>
+                                <div>
+                                    <label for="admin-song-continue-sec" class="block text-[10px] text-slate-300 mb-0.5">Lanjut (d)</label>
+                                    <input type="number" id="admin-song-continue-sec" min="1" max="180" value="60"
+                                        class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-center font-mono text-xs text-emerald-300 font-bold">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-1.5">
+                                <button type="button" onclick="playCurrentSongOnScreen()"
+                                    class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    ▶️ Putar
+                                </button>
+                                <button type="button" onclick="resumeSongOnScreen()"
+                                    class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    🎬 Lanjut
+                                </button>
+                                <button type="button" onclick="stopSongOnScreen()"
+                                    class="bg-rose-700 hover:bg-rose-600 text-white font-black py-2 px-1.5 rounded-xl text-[11px] transition">
+                                    ⏹️ Stop
+                                </button>
+                                <button type="button" onclick="previewSongLocallyOnAdmin()"
+                                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-xl text-[11px] border border-slate-700 transition">
+                                    🎧 Cek
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold text-slate-400">Pertanyaan</span>
+                                <button type="button" onclick="splitQuestionInput()"
+                                    class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 transition">
+                                    ✂️ Split Pertanyaan
+                                </button>
+                            </div>
+                            <textarea id="admin-question-input" rows="2" placeholder="Ketik pertanyaan / petunjuk (pisahkan baris atau kalimat untuk di-split)..."
+                                oninput="renderAdminAnswerPreview()"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none"></textarea>
+                        </div>
+
+                        <div id="admin-split-bar" class="hidden bg-indigo-950/45 border border-indigo-500/40 rounded-xl p-2.5 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="admin-split-counter" class="text-[11px] font-black text-indigo-300">Bagian 1 / 1</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="stepSplitChunk(-1)"
+                                        class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                        ◀️
+                                    </button>
+                                    <button type="button" onclick="stepSplitChunk(1)"
+                                        class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold border border-slate-700">
+                                        ▶️
+                                    </button>
+                                    <button type="button" onclick="saveAllSplitChunksToBank()"
+                                        class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-black">
+                                        💾 Simpan Semua
+                                    </button>
+                                    <button type="button" onclick="clearSplitChunks()"
+                                        class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 text-[11px] font-bold">
+                                        ✕
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="admin-split-preview-text" class="text-xs text-slate-200 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 break-words"></div>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span id="admin-answer-char-count" class="text-[11px] text-emerald-400 font-mono">0 kotak • 0 klu</span>
+                                <button type="button" id="btn-toggle-blank-hint" onclick="toggleBlankHintOnScreen()"
+                                    class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                                    🔲 Kotak Klu: ON
+                                </button>
+                            </div>
+                            <input type="text" id="admin-answer-input" placeholder="Ketik jawaban benar..."
+                                oninput="renderAdminAnswerPreview()"
+                                onkeydown="if(event.key==='Enter') publishAnswer(document.getElementById('admin-answer-input').value)"
+                                class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2 text-sm text-white focus:outline-none">
+                            <div class="space-y-1 pt-0.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label for="admin-clue-input" class="text-[11px] font-bold text-sky-300">Klu Huruf Manual (tersinkron DB)</label>
+                                    <button type="button" onclick="clearManualClueInput()" class="text-[10px] font-bold text-slate-400 hover:text-amber-300">
+                                        Reset Otomatis
+                                    </button>
+                                </div>
+                                <input type="text" id="admin-clue-input"
+                                    placeholder="Contoh: 1, 4, 7  atau  A, B, S  atau  1:B, 4:A"
+                                    oninput="handleManualClueInput()"
+                                    class="w-full bg-slate-950 border border-sky-500/40 focus:border-sky-400 rounded-xl px-3 py-2 text-xs font-mono text-sky-100 focus:outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="publishQuestion()"
+                                class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                📢 Tampil Soal
+                            </button>
+                            <button type="button" onclick="publishAnswer(document.getElementById('admin-answer-input').value)"
+                                class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                ✅ Tampil Jawab
+                            </button>
+                            <button type="button" onclick="hideAnswerOnScreen()"
+                                class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold py-2.5 px-3 rounded-xl text-xs border border-slate-700 transition">
+                                🙈 Tutup Jawab
+                            </button>
+                            <button type="button" id="btn-save-qa" onclick="saveQuestionAndAnswer()"
+                                class="bg-amber-600 hover:bg-amber-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow">
+                                💾 Simpan Soal
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 shadow-xl space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Skor Tim</span>
+                    <button onclick="resetAllScores()" class="text-[11px] text-red-400 hover:underline">Reset Skor</button>
+                </div>
+                <div id="admin-players-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- VIEW 4: TOMBOL PESERTA -->
+        <section id="view-player" class="hidden w-full max-w-sm flex-1 flex flex-col items-center justify-between py-4">
+            <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
+                <div class="truncate pr-2">
+                    <span class="text-[11px] uppercase text-slate-400 block">Tim</span>
+                    <span id="player-display-name" class="font-black text-xl text-white truncate block">TIM RUJUKAN</span>
+                </div>
+                <div class="text-right shrink-0">
+                    <span class="text-[11px] uppercase text-slate-400 block">Skor</span>
+                    <span id="player-display-score" class="font-black text-3xl text-amber-400">0</span>
+                </div>
+            </div>
+
+            <div class="my-auto flex flex-col items-center justify-center py-6">
+                <button id="btn-main-buzzer" onclick="pressBuzzer()"
+                    class="buzzer-btn w-64 h-64 sm:w-72 sm:h-72 rounded-full bg-gradient-to-b from-red-500 to-red-700 border-8 border-red-950/60 flex flex-col items-center justify-center text-white select-none">
+                    <span class="text-6xl mb-2">🔔</span>
+                    <span id="buzzer-btn-text" class="font-black text-3xl tracking-wider">TEKAN!</span>
+                </button>
+            </div>
+
+            <div id="player-status-box" class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-4 text-center">
+                <p id="player-status-msg" class="font-bold text-base text-emerald-400">Siap! Tekan tombol secepatnya!</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+        const SUPABASE_URL = "https://dokramidenmtunctvohc.supabase.co";
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRva3JhbWlkZW5tdHVuY3R2b2hjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1MzkyNDEsImV4cCI6MjExMjExNTI0MX0.xpZCOlMpX8HeWeM0UD3AqWu-bCYecCfTPSEcZGgCSVk";
+
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const DEFAULT_ROOM_CODE = "UTAMA";
+        const TEAM_OPTIONS = ["TIM RUJUKAN", "TIM PRIMER", "TIM JKN"];
+        const ADMIN_PASSWORD = "123456789";
+        const SESSION_KEY = "lomba_yankes_badung_session_v1";
+        const MANUAL_CLUES_KEY = "lomba_yankes_badung_manual_clues_v1";
+        const SONG_STORAGE_BUCKET = "tebak-lagu";
+
+        let selectedTeam = "TIM RUJUKAN";
+        let selectedQuestionCategory = "logic";
+        let savedQAFilter = "all";
+        let activeAdminTab = "bank";
+        let isBankEditHidden = false;
+        let editingSavedQAId = null;
+        let splitChunks = [];
+        let splitChunkIndex = 0;
+        let currentRoom = "";
+        let currentRole = "";
+        let playerId = "";
+        let playerName = "";
+        let roomData = { status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null };
+        let playersList = [];
+        let buzzesList = [];
+        let buzzOutcomes = {};
+        let activeEvalIndex = 0;
+        let savedQAList = [];
+        let manualClueMap = loadManualClueMap();
+        let activeManualClueRaw = "";
+        let screenManualClueMap = {};
+        let supportsManualClueColumn = true;
+        let supportsContinueSecColumn = true;
+        let isResettingRound = false;
+        let resetRoundTimer = null;
+        let isEvaluatingBuzz = false;
+        let preloadMediaEl = null;
+        let realtimeChannel = null;
+        let pollTimer = null;
+        let timerInterval = null;
+        let lastWinnerId = null;
+        let lastQuestionText = null;
+        let lastRevealedAnswer = null;
+        let lastTickSecond = null;
+        let timerExpiredPlayed = false;
+        let lastHandledSoundStamp = 0;
+        let isSubmittingBuzz = false;
+        let isSavingQA = false;
+        let isReorderingQA = false;
+        let supportsSortOrderColumn = true;
+        let isQuestionInputDirty = false;
+        let showBlankHint = true;
+        let songClueActive = false;
+        let songClueAnswerText = "";
+        let clueSeedKey = "";
+        let cachedRandomClues = [];
+        let audioUnlocked = false;
+        let confettiAnimId = null;
+
+        let activeMediaElement = null;
+        let songStopTimeout = null;
+        let songCountdownInterval = null;
+        let lastSongProgressEmitSec = -1;
+        let adminPreviewMedia = null;
+        let adminPreviewTimeout = null;
+
+        function beginResetGuard(durationMs = 1200) {
+            isResettingRound = true;
+            if (resetRoundTimer) clearTimeout(resetRoundTimer);
+            resetRoundTimer = setTimeout(() => {
+                isResettingRound = false;
+                resetRoundTimer = null;
+            }, durationMs);
+        }
+
+        function preloadNextBankSong(list, currentIdx, delta = 1) {
+            if (!Array.isArray(list) || list.length <= 1) return;
+            const nextIdx = currentIdx === -1
+                ? (delta >= 0 ? 0 : list.length - 1)
+                : (currentIdx + delta + list.length) % list.length;
+            const nextItem = list[nextIdx];
+            if (!nextItem || normalizeCategory(nextItem.category_type, nextItem.id) !== 'song' || !nextItem.audio_url) return;
+
+            try {
+                if (!preloadMediaEl) {
+                    preloadMediaEl = document.createElement('video');
+                    preloadMediaEl.preload = 'auto';
+                    preloadMediaEl.muted = true;
+                    preloadMediaEl.playsInline = true;
+                }
+                if (preloadMediaEl.src !== nextItem.audio_url) {
+                    preloadMediaEl.src = nextItem.audio_url;
+                    preloadMediaEl.load();
+                }
+            } catch (e) {}
+        }
+
+        function loadManualClueMap() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(MANUAL_CLUES_KEY) || '{}');
+                return parsed && typeof parsed === 'object' ? parsed : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveManualClueMap() {
+            try {
+                localStorage.setItem(MANUAL_CLUES_KEY, JSON.stringify(manualClueMap));
+            } catch (e) {}
+        }
+
+        function setManualClueForQuestion(qaId, rawClue) {
+            const clean = String(rawClue || '').trim();
+            if (!qaId) return;
+            if (clean) manualClueMap[qaId] = clean;
+            else delete manualClueMap[qaId];
+            saveManualClueMap();
+        }
+
+        function hydrateManualCluesFromRows(rows) {
+            let changed = false;
+            for (const row of rows || []) {
+                if (!row?.id) continue;
+                if (typeof row.manual_clue === 'string') {
+                    const dbClue = row.manual_clue.trim();
+                    if (dbClue) {
+                        if (manualClueMap[row.id] !== dbClue) {
+                            manualClueMap[row.id] = dbClue;
+                            changed = true;
+                        }
+                    } else if (manualClueMap[row.id]) {
+                        delete manualClueMap[row.id];
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) saveManualClueMap();
+        }
+
+        async function persistManualClueToDb(qaId, rawClue) {
+            if (!qaId || !supportsManualClueColumn) return false;
+            const clean = String(rawClue || '').trim() || null;
+            const { error } = await supabase
+                .from('buzzer_questions')
+                .update({ manual_clue: clean, updated_at: Date.now() })
+                .eq('id', qaId);
+            if (error) {
+                if (/manual_clue|column/i.test(error.message || '')) {
+                    supportsManualClueColumn = false;
+                }
+                return false;
+            }
+            return true;
+        }
+
+        async function upsertQuestionWithFallback(basePayload, categoryType, audioUrl, audioStartSec, audioDurationSec, audioContinueSec, manualClueRaw) {
+            const fullPayload = {
+                ...basePayload,
+                category_type: categoryType,
+                audio_url: categoryType === 'song' ? (audioUrl || null) : null,
+                audio_start_sec: categoryType === 'song' ? audioStartSec : 0,
+                audio_duration_sec: categoryType === 'song' ? audioDurationSec : 10,
+                audio_continue_sec: categoryType === 'song' ? audioContinueSec : 60,
+                manual_clue: manualClueRaw || null
+            };
+
+            let usedFallbackWithoutClueCol = false;
+            let { error } = await supabase.from('buzzer_questions').upsert(fullPayload, { onConflict: 'id' });
+
+            if (error && /category_type|audio_url|audio_start_sec|audio_duration_sec|audio_continue_sec|manual_clue|column/i.test(error.message || '')) {
+                if (/manual_clue/i.test(error.message || '')) {
+                    usedFallbackWithoutClueCol = true;
+                    supportsManualClueColumn = false;
+                }
+                if (/audio_continue_sec/i.test(error.message || '')) {
+                    supportsContinueSecColumn = false;
+                }
+
+                const noContinuePayload = {
+                    ...basePayload,
+                    category_type: categoryType,
+                    audio_url: categoryType === 'song' ? (audioUrl || null) : null,
+                    audio_start_sec: categoryType === 'song' ? audioStartSec : 0,
+                    audio_duration_sec: categoryType === 'song' ? audioDurationSec : 10,
+                    ...(supportsManualClueColumn ? { manual_clue: manualClueRaw || null } : {})
+                };
+
+                const retry1 = await supabase.from('buzzer_questions').upsert(noContinuePayload, { onConflict: 'id' });
+                if (retry1.error && /category_type|audio_url|audio_start_sec|audio_duration_sec|manual_clue|column/i.test(retry1.error.message || '')) {
+                    usedFallbackWithoutClueCol = true;
+                    supportsManualClueColumn = false;
+                    const noCluePayload = {
+                        ...basePayload,
+                        category_type: categoryType,
+                        audio_url: categoryType === 'song' ? (audioUrl || null) : null,
+                        audio_start_sec: categoryType === 'song' ? audioStartSec : 0,
+                        audio_duration_sec: categoryType === 'song' ? audioDurationSec : 10
+                    };
+                    const retry2 = await supabase.from('buzzer_questions').upsert(noCluePayload, { onConflict: 'id' });
+                    if (retry2.error && /category_type|audio_url|audio_start_sec|audio_duration_sec|column/i.test(retry2.error.message || '')) {
+                        const retry3 = await supabase.from('buzzer_questions').upsert(basePayload, { onConflict: 'id' });
+                        error = retry3.error;
+                    } else {
+                        error = retry2.error;
+                    }
+                } else {
+                    error = retry1.error;
+                }
+            }
+
+            return { error, usedFallbackWithoutClueCol };
+        }
+
+        function parseManualCluesForAnswer(rawClue, answerText) {
+            const clueStr = String(rawClue || '').trim();
+            const cleanAns = String(answerText || '').trim();
+            if (!clueStr || !cleanAns) return {};
+
+            const nonSpaceChars = Array.from(cleanAns.replace(/\s+/g, ''));
+            const totalLen = nonSpaceChars.length;
+            const overrides = {};
+            const tokens = clueStr.split(/[,;\n]+/).map(t => t.trim()).filter(Boolean);
+
+            for (const token of tokens) {
+                const pairMatch = token.match(/^(\d+)\s*[:=\-]\s*(.+)$/);
+                if (pairMatch) {
+                    const pos = parseInt(pairMatch[1], 10) - 1;
+                    const ch = Array.from(pairMatch[2].trim())[0];
+                    if (pos >= 0 && pos < totalLen && ch) {
+                        overrides[pos] = ch.toUpperCase();
+                    }
+                    continue;
+                }
+                if (/^\d+$/.test(token)) {
+                    const pos = parseInt(token, 10) - 1;
+                    if (pos >= 0 && pos < totalLen) {
+                        overrides[pos] = nonSpaceChars[pos].toUpperCase();
+                    }
+                    continue;
+                }
+                const targetCh = Array.from(token)[0]?.toUpperCase();
+                if (targetCh) {
+                    const idx = nonSpaceChars.findIndex((c, i) => !(i in overrides) && c.toUpperCase() === targetCh);
+                    if (idx !== -1) overrides[idx] = nonSpaceChars[idx].toUpperCase();
+                }
+            }
+            return overrides;
+        }
+
+        function getActiveManualClueRaw() {
+            const draftRaw = (document.getElementById('admin-clue-input')?.value || '').trim();
+            if (draftRaw) return draftRaw;
+            if (editingSavedQAId) {
+                const item = savedQAList.find(x => x.id === editingSavedQAId);
+                if (item?.manual_clue) return String(item.manual_clue).trim();
+                if (manualClueMap[editingSavedQAId]) return manualClueMap[editingSavedQAId];
+            }
+            const liveQ = (roomData.question_text || '').trim().toLowerCase();
+            if (liveQ) {
+                if (screenManualClueMap[liveQ]) return screenManualClueMap[liveQ];
+                const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === liveQ);
+                if (matched) {
+                    if (matched.manual_clue) return String(matched.manual_clue).trim();
+                    if (manualClueMap[matched.id]) return manualClueMap[matched.id];
+                }
+            }
+            return activeManualClueRaw || '';
+        }
+
+        window.handleManualClueInput = function() {
+            const raw = (document.getElementById('admin-clue-input')?.value || '').trim();
+            activeManualClueRaw = raw;
+            if (editingSavedQAId) setManualClueForQuestion(editingSavedQAId, raw);
+            renderAdminAnswerPreview();
+        };
+
+        window.clearManualClueInput = async function() {
+            const input = document.getElementById('admin-clue-input');
+            if (input) input.value = '';
+            activeManualClueRaw = '';
+            if (editingSavedQAId) {
+                setManualClueForQuestion(editingSavedQAId, '');
+                await persistManualClueToDb(editingSavedQAId, '');
+                await fetchSavedQA();
+            }
+            const qKey = (roomData.question_text || '').trim().toLowerCase();
+            if (qKey) delete screenManualClueMap[qKey];
+            renderAdminAnswerPreview();
+            showToast("Klu manual direset ke otomatis.", "info");
+        };
+
+        function syncBankEditVisibilityUI() {
+            const wrapper = document.getElementById('admin-bank-edit-wrapper');
+            const collapsedBar = document.getElementById('admin-collapsed-bank-edit-bar');
+            const toggleBtn = document.getElementById('btn-toggle-bank-edit-panel');
+            const metaEl = document.getElementById('admin-collapsed-status-meta');
+
+            if (wrapper) wrapper.classList.toggle('hidden', isBankEditHidden);
+            if (collapsedBar) collapsedBar.classList.toggle('hidden', !isBankEditHidden);
+            if (toggleBtn) {
+                toggleBtn.innerText = isBankEditHidden ? '👁️ Tampilkan' : '🙈 Sembunyikan';
+                toggleBtn.className = isBankEditHidden
+                    ? "shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-emerald-700 hover:bg-emerald-600 text-white border border-emerald-500/40 transition"
+                    : "shrink-0 py-3 px-3 rounded-xl text-xs font-black bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition";
+            }
+            if (metaEl) {
+                const label = activeAdminTab === 'input' ? 'Edit Soal' : 'Bank Soal';
+                metaEl.innerText = `${label} disembunyikan • ${savedQAList.length} soal tersimpan`;
+            }
+        }
+
+        function syncEditingFocusBanner() {
+            const titleEl = document.getElementById('admin-editing-focus-title');
+            const subEl = document.getElementById('admin-editing-focus-sub');
+            if (!titleEl || !subEl) return;
+
+            if (editingSavedQAId) {
+                const item = savedQAList.find(x => x.id === editingSavedQAId);
+                const catLabel = item ? getCategoryLabel(normalizeCategory(item.category_type, item.id)) : '';
+                titleEl.innerText = `✏️ Sedang Mengedit Soal${catLabel ? ` • ${catLabel}` : ''}`;
+                subEl.innerText = item?.question_text ? item.question_text : `ID: ${editingSavedQAId}`;
+            } else {
+                titleEl.innerText = "➕ Mode Soal Baru";
+                subEl.innerText = "Hanya soal ini yang sedang disusun (daftar bank soal disembunyikan)";
+            }
+        }
+
+        window.cancelEditAndReturnToBank = function() {
+            editingSavedQAId = null;
+            activeManualClueRaw = "";
+            clearSplitChunks();
+            switchAdminMenuTab('bank');
+            showToast("Kembali ke Bank Soal.", "info");
+        };
+
+        window.toggleBankEditSection = function() {
+            isBankEditHidden = !isBankEditHidden;
+            syncBankEditVisibilityUI();
+            showToast(isBankEditHidden ? "Bank Soal & Edit Soal disembunyikan." : "Bank Soal & Edit Soal ditampilkan.", "info");
+        };
+
+        window.hideAdminSection = function(sectionName) {
+            isBankEditHidden = true;
+            syncBankEditVisibilityUI();
+            showToast(sectionName === 'input' ? "Edit Soal disembunyikan." : "Bank Soal disembunyikan.", "info");
+        };
+
+        window.openAdminSection = function(sectionName) {
+            isBankEditHidden = false;
+            switchAdminMenuTab(sectionName === 'input' ? 'input' : 'bank');
+            syncBankEditVisibilityUI();
+        };
+
+        function getActiveSongMeta() {
+            const draftUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (draftUrl) {
+                return {
+                    audioUrl: draftUrl,
+                    startSec: Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0),
+                    prevDurationSec: Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10)),
+                    continueDurationSec: Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                };
+            }
+            const activeQ = (roomData.question_text || '').trim().toLowerCase();
+            if (activeQ) {
+                const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === activeQ && item.audio_url);
+                if (matched) {
+                    return {
+                        audioUrl: matched.audio_url,
+                        startSec: Math.max(0, Number(matched.audio_start_sec) || 0),
+                        prevDurationSec: Math.min(60, Math.max(1, Number(matched.audio_duration_sec) || 10)),
+                        continueDurationSec: Math.min(180, Math.max(1, Number(matched.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60))
+                    };
+                }
+            }
+            return null;
+        }
+
+        async function triggerResumeSongIfAvailable() {
+            const songMeta = getActiveSongMeta();
+            if (!songMeta?.audioUrl) return false;
+            await emitScreenSound('resume_song', {
+                audioUrl: songMeta.audioUrl,
+                resumeFromSec: songMeta.startSec + songMeta.prevDurationSec,
+                continueDurationSec: songMeta.continueDurationSec
+            });
+            return true;
+        }
+
+        window.revealCurrentQuestionAnswer = async function() {
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const activeItem = editingSavedQAId ? savedQAList.find(x => x.id === editingSavedQAId) : null;
+            const liveQ = (roomData.question_text || '').trim().toLowerCase();
+            const matchedItem = activeItem || (liveQ ? savedQAList.find(x => x.question_text.trim().toLowerCase() === liveQ) : null);
+            const answerToShow = draftAns || (matchedItem?.answer_text || '').trim() || (songClueAnswerText || '').trim();
+
+            if (!answerToShow) {
+                showToast("Jawaban soal ini belum tersedia.", "warning");
+                return;
+            }
+            if (document.getElementById('admin-answer-input')) {
+                document.getElementById('admin-answer-input').value = answerToShow;
+            }
+            await publishAnswer(answerToShow, true);
+        };
+
+        window.clearBuzzQueueOnly = function() {
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            renderAdminView();
+            showToast("Status penilaian antrean direset.", "info");
+        };
+
+        window.focusBuzzEvaluator = function(index) {
+            if (index < 0 || index >= buzzesList.length) return;
+            activeEvalIndex = index;
+            renderAdminView();
+        };
+
+        window.markBuzzWrongAndAdvance = async function(buzzId, index, penalty = -50) {
+            if (isEvaluatingBuzz) return;
+            const b = buzzesList[index];
+            if (!b) return;
+            isEvaluatingBuzz = true;
+            try {
+                buzzOutcomes[buzzId] = 'wrong';
+                await window.markWrongAnswer(b.id, penalty);
+
+                const nextUnresolved = buzzesList.findIndex((item, i) => i > index && !buzzOutcomes[item.id]);
+                if (nextUnresolved !== -1) {
+                    activeEvalIndex = nextUnresolved;
+                    showToast(`⏭️ ${b.name} (${penalty}). Giliran ke #${nextUnresolved + 1} (${buzzesList[nextUnresolved].name})`, "info");
+                } else {
+                    showToast(`❌ ${b.name} (${penalty}). Tidak ada penekan berikutnya.`, "warning");
+                }
+                renderAdminView();
+            } finally {
+                isEvaluatingBuzz = false;
+            }
+        };
+
+        window.markBuzzCorrectAndScore = async function(buzzId, index, delta) {
+            if (isEvaluatingBuzz) return;
+            const b = buzzesList[index];
+            if (!b) return;
+            isEvaluatingBuzz = true;
+
+            try {
+                buzzOutcomes[buzzId] = 'correct';
+
+                const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
+                const player = playersList.find(p => p.id === b.id);
+                if (!player) return;
+
+                const newScore = (player.score || 0) + delta;
+                const { error: scoreErr } = await supabase
+                    .from('buzzer_players')
+                    .update({ score: newScore })
+                    .eq('id', b.id);
+
+                if (scoreErr) {
+                    showToast("Gagal memperbarui skor.", "error");
+                    return;
+                }
+
+                beginResetGuard(1200);
+                const roomPatch = { status: 'open', timer_ends_at: null };
+                if (activeAns) {
+                    roomPatch.revealed_answer = activeAns;
+                    lastRevealedAnswer = activeAns;
+                }
+                songClueActive = false;
+                songClueAnswerText = "";
+                await updateRoomColumns(roomPatch);
+
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                await emitScreenSound('correct');
+
+                const resumed = await triggerResumeSongIfAvailable();
+
+                playersList = playersList
+                    .map(p => p.id === b.id ? { ...p, score: newScore } : p)
+                    .sort((a, bRow) => (bRow.score || 0) - (aRow.score || 0));
+
+                buzzesList = [];
+                buzzOutcomes = {};
+                activeEvalIndex = 0;
+                lastWinnerId = null;
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
+
+                updateUI();
+                window.tickCountdownUI();
+                showToast(
+                    resumed
+                        ? `✅ +${delta} untuk ${b.name}! Jawaban tampil, video diputar & bel di-reset.`
+                        : `✅ +${delta} untuk ${b.name}! Jawaban tampil & bel di-reset.`,
+                    "success"
+                );
+            } finally {
+                isEvaluatingBuzz = false;
+            }
+        };
+
+        window.adjustBuzzScoreOnly = async function(buzzId, index, delta) {
+            if (isEvaluatingBuzz) return;
+            const b = buzzesList[index];
+            if (!b) return;
+            isEvaluatingBuzz = true;
+            try {
+                activeEvalIndex = index;
+                await window.updatePlayerScore(b.id, delta);
+                renderAdminView();
+            } finally {
+                isEvaluatingBuzz = false;
+            }
+        };
+
+        window.switchAdminMenuTab = function(tabName) {
+            activeAdminTab = tabName === 'input' ? 'input' : 'bank';
+            isBankEditHidden = false;
+            const panelBank = document.getElementById('admin-panel-bank');
+            const panelInput = document.getElementById('admin-panel-input');
+            const tabBank = document.getElementById('tab-admin-bank');
+            const tabInput = document.getElementById('tab-admin-input');
+
+            if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
+            if (panelInput) panelInput.classList.toggle('hidden', activeAdminTab !== 'input');
+
+            if (tabBank) {
+                tabBank.className = activeAdminTab === 'bank'
+                    ? "py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-amber-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+            }
+            if (tabInput) {
+                tabInput.className = activeAdminTab === 'input'
+                    ? "py-2.5 px-2.5 rounded-lg text-xs font-black transition bg-sky-600 text-white shadow flex items-center justify-center gap-1.5"
+                    : "py-2.5 px-2.5 rounded-lg text-xs font-black transition text-slate-300 hover:text-white flex items-center justify-center gap-1.5";
+            }
+            updateFormModeBadge();
+            syncEditingFocusBanner();
+            syncBankEditVisibilityUI();
+        };
+
+        function updateActiveFocusStrip() {
+            const tabCount = document.getElementById('tab-bank-count');
+            const quickNavMeta = document.getElementById('admin-quick-nav-meta');
+
+            if (tabCount) tabCount.innerText = String(savedQAList.length);
+
+            if (quickNavMeta) {
+                const list = getFilteredBankList();
+                if (!list.length) {
+                    quickNavMeta.innerText = '0 / 0';
+                } else {
+                    const idx = editingSavedQAId ? list.findIndex(item => item.id === editingSavedQAId) : -1;
+                    const currentNum = idx >= 0 ? idx + 1 : 0;
+                    const activeCat = idx >= 0 ? getCategoryLabel(list[idx].category_type) : '';
+                    quickNavMeta.innerText = `${currentNum} / ${list.length}${activeCat ? ` • ${activeCat}` : ''}`;
+                }
+            }
+            syncEditingFocusBanner();
+            syncBankEditVisibilityUI();
+        }
+
+        function setScreenSongStateClass(active) {
+            const viewScreen = document.getElementById('view-screen');
+            const badge = document.getElementById('screen-song-stealth-badge');
+            if (viewScreen) viewScreen.classList.toggle('song-playing-active', Boolean(active));
+            if (badge) badge.classList.toggle('hidden', !active);
+        }
+
+        function updateAdminSongLiveTimerUI(active, isContinued, elapsed, duration, remain) {
+            const bar = document.getElementById('admin-song-live-timer-bar');
+            const label = document.getElementById('admin-song-live-label');
+            const remainEl = document.getElementById('admin-song-live-remain');
+            if (!bar || !label || !remainEl) return;
+            if (!active) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            label.innerText = isContinued
+                ? `🎬 Lanjut ${elapsed}d / ${duration}d`
+                : `🎵 Soal ${elapsed}d / ${duration}d (video disembunyikan)`;
+            remainEl.innerText = `Sisa ${remain}d`;
+        }
+
+        function sortSavedQARecords(rows) {
+            return [...(rows || [])].sort((a, b) => {
+                const aOrder = Number.isFinite(Number(a.sort_order)) ? Number(a.sort_order) : null;
+                const bOrder = Number.isFinite(Number(b.sort_order)) ? Number(b.sort_order) : null;
+                if (aOrder !== null && bOrder !== null && aOrder !== bOrder) return aOrder - bOrder;
+                if (aOrder !== null && bOrder === null) return -1;
+                if (aOrder === null && bOrder !== null) return 1;
+                return (Number(b.created_at) || 0) - (Number(a.created_at) || 0);
+            });
+        }
+
+        window.moveSavedQA = async function(qaId, direction) {
+            if (isReorderingQA) return;
+            const orderedAll = sortSavedQARecords(savedQAList);
+            const scopeList = savedQAFilter === 'all'
+                ? orderedAll
+                : orderedAll.filter(x => normalizeCategory(x.category_type, x.id) === savedQAFilter);
+
+            const currentPos = scopeList.findIndex(x => x.id === qaId);
+            if (currentPos === -1) return;
+            const targetPos = currentPos + direction;
+            if (targetPos < 0 || targetPos >= scopeList.length) {
+                showToast(direction < 0 ? "Sudah di posisi paling atas." : "Sudah di posisi paling bawah.", "info");
+                return;
+            }
+
+            const movedItem = scopeList[currentPos];
+            const swapItem = scopeList[targetPos];
+            const nextScope = [...scopeList];
+            nextScope[currentPos] = swapItem;
+            nextScope[targetPos] = movedItem;
+
+            const scopeIds = new Set(nextScope.map(x => x.id));
+            let scopeIdx = 0;
+            const merged = orderedAll.map(item => {
+                if (scopeIds.has(item.id)) {
+                    const replacement = nextScope[scopeIdx++];
+                    return { ...replacement, sort_order: scopeIdx };
+                }
+                return item;
+            }).map((item, idx) => ({
+                ...item,
+                sort_order: Number.isFinite(Number(item.sort_order)) ? Number(item.sort_order) : (idx + 1) * 10
+            }));
+
+            isReorderingQA = true;
+            savedQAList = sortSavedQARecords(merged);
+            renderSavedQAList();
+
+            if (supportsSortOrderColumn) {
+                const updates = savedQAList.map((item, i) =>
+                    supabase.from('buzzer_questions').update({ sort_order: i + 1 }).eq('id', item.id)
+                );
+                const results = await Promise.all(updates);
+                for (const res of results) {
+                    if (res.error && /sort_order|column/i.test(res.error.message || '')) {
+                        supportsSortOrderColumn = false;
+                        break;
+                    }
+                }
+            }
+
+            isReorderingQA = false;
+            showToast(direction < 0 ? `⬆️ Soal digeser ke #${targetPos + 1}` : `⬇️ Soal digeser ke #${targetPos + 1}`, "success");
+        };
+
+        function computeSplitParts(rawText) {
+            const clean = String(rawText || '').trim();
+            if (!clean) return [];
+            if (clean.includes('\n')) {
+                const lines = clean.split(/\n+/).map(s => s.trim()).filter(Boolean);
+                if (lines.length > 1) return lines;
+            }
+            const sentenceParts = clean.split(/(?<=[.?!;])\s+|\s+—\s+|\s+\|\s+/).map(s => s.trim()).filter(Boolean);
+            if (sentenceParts.length > 1) return sentenceParts;
+            if (clean.length > 75) {
+                const words = clean.split(/\s+/);
+                const groups = [];
+                let current = '';
+                for (const w of words) {
+                    const next = current ? `${current} ${w}` : w;
+                    if (next.length > 65 && current) {
+                        groups.push(current);
+                        current = w;
+                    } else {
+                        current = next;
+                    }
+                }
+                if (current) groups.push(current);
+                if (groups.length > 1) return groups;
+            }
+            const words = clean.split(/\s+/);
+            if (words.length >= 4) {
+                const mid = Math.ceil(words.length / 2);
+                return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')].filter(Boolean);
+            }
+            return [clean];
+        }
+
+        function renderSplitBar() {
+            const bar = document.getElementById('admin-split-bar');
+            const counter = document.getElementById('admin-split-counter');
+            const preview = document.getElementById('admin-split-preview-text');
+            if (!bar || !counter || !preview) return;
+            if (!splitChunks.length) {
+                bar.classList.add('hidden');
+                return;
+            }
+            splitChunkIndex = Math.max(0, Math.min(splitChunkIndex, splitChunks.length - 1));
+            bar.classList.remove('hidden');
+            counter.innerText = `Bagian ${splitChunkIndex + 1} / ${splitChunks.length}`;
+            preview.innerText = splitChunks[splitChunkIndex] || '';
+        }
+
+        window.splitQuestionInput = function(sourceText = null, autoPublishFirst = false) {
+            const qInput = document.getElementById('admin-question-input');
+            const textToSplit = sourceText !== null ? String(sourceText) : (qInput?.value || '');
+            const parts = computeSplitParts(textToSplit);
+            if (!parts.length) {
+                showToast("Ketik pertanyaan terlebih dahulu sebelum di-split.", "warning");
+                return;
+            }
+            splitChunks = parts;
+            splitChunkIndex = 0;
+            if (qInput) {
+                qInput.value = splitChunks[0];
+                isQuestionInputDirty = false;
+            }
+            renderSplitBar();
+            renderAdminAnswerPreview();
+            if (autoPublishFirst) publishQuestion();
+            else showToast(`✂️ Terpecah jadi ${splitChunks.length} bagian.`, "success");
+        };
+
+        window.stepSplitChunk = function(delta, publishImmediately = true) {
+            if (!splitChunks.length) return;
+            splitChunkIndex = (splitChunkIndex + delta + splitChunks.length) % splitChunks.length;
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput) {
+                qInput.value = splitChunks[splitChunkIndex];
+                isQuestionInputDirty = false;
+            }
+            renderSplitBar();
+            renderAdminAnswerPreview();
+            if (publishImmediately) publishQuestion();
+        };
+
+        window.clearSplitChunks = function() {
+            splitChunks = [];
+            splitChunkIndex = 0;
+            renderSplitBar();
+        };
+
+        window.saveAllSplitChunksToBank = async function() {
+            if (!splitChunks.length) return;
+            const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
+            if (!aText) {
+                showToast("Isi jawaban terlebih dahulu.", "warning");
+                return;
+            }
+            const cat = selectedQuestionCategory;
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const audioStartSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const audioDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const audioContinueSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
+            const manualClueRaw = (document.getElementById('admin-clue-input')?.value || '').trim();
+            let savedCount = 0;
+            for (let i = 0; i < splitChunks.length; i++) {
+                const partText = splitChunks[i].trim();
+                if (!partText) continue;
+                const now = Date.now() + i;
+                const recordId = `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 6)}`;
+                const basePayload = { id: recordId, room_code: currentRoom || DEFAULT_ROOM_CODE, question_text: partText, answer_text: aText, created_at: now, updated_at: now };
+                const { error } = await upsertQuestionWithFallback(basePayload, cat, audioUrl, audioStartSec, audioDurationSec, audioContinueSec, manualClueRaw);
+                if (!error) {
+                    if (manualClueRaw) setManualClueForQuestion(recordId, manualClueRaw);
+                    savedCount++;
+                }
+            }
+            await fetchSavedQA();
+            renderSavedQAList();
+            switchAdminMenuTab('bank');
+            showToast(`💾 ${savedCount} potongan soal tersimpan!`, "success");
+        };
+
+        function getFilteredBankList() {
+            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({
+                ...item,
+                category_type: normalizeCategory(item.category_type, item.id)
+            }));
+            return savedQAFilter === 'all' ? normalizedList : normalizedList.filter(x => x.category_type === savedQAFilter);
+        }
+
+        window.stepBankQuestion = async function(delta, autoResetRound = true) {
+            const list = getFilteredBankList();
+            if (!list.length) {
+                showToast("Belum ada soal di bank soal.", "warning");
+                return;
+            }
+            const currentIdx = editingSavedQAId ? list.findIndex(item => item.id === editingSavedQAId) : -1;
+            const nextIdx = currentIdx === -1 ? (delta >= 0 ? 0 : list.length - 1) : (currentIdx + delta + list.length) % list.length;
+            const target = list[nextIdx];
+            if (!target) return;
+
+            if (autoResetRound && currentRoom) {
+                beginResetGuard(1200);
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                await updateRoomColumns({ status: 'open', revealed_answer: '', timer_ends_at: null });
+                songClueActive = false;
+                buzzesList = [];
+                buzzOutcomes = {};
+                activeEvalIndex = 0;
+                lastWinnerId = null;
+                lastRevealedAnswer = '';
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
+                stopLocalScreenSongPlayback();
+                await emitScreenSound('reset');
+                window.tickCountdownUI();
+            }
+
+            loadSavedQA(target.id, true, false);
+
+            const targetCat = normalizeCategory(target.category_type, target.id);
+            const targetSongUrl = (target.audio_url || '').trim();
+            const targetManualClue = (target.manual_clue || manualClueMap[target.id] || '').trim();
+            const qKey = (target.question_text || '').trim().toLowerCase();
+            if (qKey) screenManualClueMap[qKey] = targetManualClue;
+
+            if (targetCat === 'song' && targetSongUrl) {
+                const startSec = Math.max(0, Number(target.audio_start_sec) || 0);
+                const durationSec = Math.min(60, Math.max(1, Number(target.audio_duration_sec) || 10));
+                songClueActive = true;
+                songClueAnswerText = (target.answer_text || '').trim();
+                resetRandomClueCache();
+                await emitScreenSound('play_song', {
+                    audioUrl: targetSongUrl,
+                    startSec,
+                    durationSec,
+                    answerText: target.answer_text || '',
+                    manualClueRaw: targetManualClue,
+                    hideBannerOnPlay: true
+                });
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} (🎵 Video disembunyikan, ${durationSec}d)!`, "success");
+            } else {
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} Soal ${nextIdx + 1}/${list.length} tayang!`, "info");
+            }
+
+            // Preload lagu untuk soal berikutnya agar tidak lambat saat ditekan
+            preloadNextBankSong(list, nextIdx, delta);
+        };
+
+        function ensureRevealedClueIndices(totalBoxes, keySeed) {
+            if (totalBoxes <= 0) {
+                cachedRandomClues = [];
+                clueSeedKey = "";
+                return [];
+            }
+            if (keySeed !== clueSeedKey || cachedRandomClues.length === 0) {
+                clueSeedKey = keySeed;
+                const clueCount = totalBoxes > 10 ? 4 : (totalBoxes > 5 ? 2 : 1);
+                const allIndices = Array.from({ length: totalBoxes }, (_, i) => i);
+                for (let i = allIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [allIndices[i], allIndices[j]] = [allIndices[j], allIndices[i]];
+                }
+                cachedRandomClues = allIndices.slice(0, clueCount);
+            }
+            return cachedRandomClues.filter(i => i >= 0 && i < totalBoxes);
+        }
+
+        function resetRandomClueCache() {
+            clueSeedKey = "";
+            cachedRandomClues = [];
+            songClueAnswerText = "";
+        }
+
+        function isMp4Media(url, file = null) {
+            if (file) {
+                const fName = (file.name || '').toLowerCase();
+                const fType = (file.type || '').toLowerCase();
+                return fName.endsWith('.mp4') || fType === 'video/mp4';
+            }
+            return String(url || '').split('?')[0].toLowerCase().endsWith('.mp4');
+        }
+
+        function normalizeCategory(rawCat, idStr = '') {
+            if (rawCat === 'song' || rawCat === 'tebak_lagu' || rawCat === 'tebak lagu') return 'song';
+            if (rawCat === 'non_logic' || rawCat === 'non-logic' || rawCat === 'non logika') return 'non_logic';
+            if (rawCat === 'logic' || rawCat === 'logika') return 'logic';
+            if (String(idStr).includes('_song_')) return 'song';
+            if (String(idStr).includes('_non_logic_')) return 'non_logic';
+            return 'logic';
+        }
+
+        function getCategoryLabel(cat) {
+            if (cat === 'song') return '🎵 Lagu';
+            if (cat === 'non_logic') return '🎭 Non Logika';
+            return '🧠 Logika';
+        }
+
+        function updateFormModeBadge() {
+            const badge = document.getElementById('admin-form-mode-badge');
+            const saveBtn = document.getElementById('btn-save-qa');
+            const tabLabel = document.getElementById('tab-input-label');
+            if (editingSavedQAId) {
+                if (badge) { badge.innerText = "✏️ Edit Soal"; badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400"; }
+                if (saveBtn) saveBtn.innerText = "💾 Perbarui";
+                if (tabLabel) tabLabel.innerText = "Edit Soal";
+            } else {
+                if (badge) { badge.innerText = "Input Soal Baru"; badge.className = "text-xs font-bold uppercase tracking-wider text-sky-400"; }
+                if (saveBtn) saveBtn.innerText = "💾 Simpan Soal";
+                if (tabLabel) tabLabel.innerText = "Edit Soal";
+            }
+            syncEditingFocusBanner();
+        }
+
+        window.prepareNewQuestionForm = function() {
+            editingSavedQAId = null;
+            activeManualClueRaw = "";
+            clearSplitChunks();
+            switchAdminMenuTab('input');
+            document.getElementById('admin-question-input').value = selectedQuestionCategory === 'song' ? "🎵 Tebak judul lagu dari potongan MP4 berikut!" : "";
+            document.getElementById('admin-answer-input').value = "";
+            document.getElementById('admin-clue-input').value = "";
+            document.getElementById('admin-song-url-input').value = "";
+            document.getElementById('admin-song-file-input').value = "";
+            document.getElementById('admin-song-start-sec').value = "0";
+            document.getElementById('admin-song-duration-sec').value = "10";
+            document.getElementById('admin-song-continue-sec').value = "60";
+            window.syncSongBadgeFromUrl();
+            renderAdminAnswerPreview();
+        };
+
+        window.selectQuestionCategory = function(cat) {
+            selectedQuestionCategory = ['logic', 'non_logic', 'song'].includes(cat) ? cat : 'logic';
+            const logicBtn = document.getElementById('btn-cat-logic');
+            const nonLogicBtn = document.getElementById('btn-cat-non_logic');
+            const songBtn = document.getElementById('btn-cat-song');
+            const songPanel = document.getElementById('admin-song-panel');
+            if (logicBtn) logicBtn.className = selectedQuestionCategory === 'logic' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-violet-600 border-violet-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (nonLogicBtn) nonLogicBtn.className = selectedQuestionCategory === 'non_logic' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-fuchsia-600 border-fuchsia-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (songBtn) songBtn.className = selectedQuestionCategory === 'song' ? "py-2 px-2 rounded-xl text-xs font-black border transition bg-cyan-600 border-cyan-400 text-white shadow" : "py-2 px-2 rounded-xl text-xs font-black border transition bg-slate-950 hover:bg-slate-900 border-slate-700 text-slate-300";
+            if (songPanel) songPanel.classList.toggle('hidden', selectedQuestionCategory !== 'song');
+        };
+
+        window.setSavedQAFilter = function(filterKey) {
+            savedQAFilter = ['all', 'logic', 'non_logic', 'song'].includes(filterKey) ? filterKey : 'all';
+            renderSavedQAList();
+        };
+
+        window.syncSongBadgeFromUrl = function() {
+            const url = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const badge = document.getElementById('admin-song-status-badge');
+            if (!badge) return;
+            badge.innerText = url ? (isMp4Media(url) ? "✅ MP4 siap" : "✅ Audio siap") : "Belum ada file";
+            badge.className = url ? "text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300" : "text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-400";
+        };
+
+        window.handleSongFileUpload = async function(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const progressEl = document.getElementById('admin-song-upload-progress');
+            if (progressEl) progressEl.classList.remove('hidden');
+            const isMp4 = isMp4Media('', file);
+            const ext = isMp4 ? 'mp4' : ((file.name.split('.').pop() || 'mp3').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp3');
+            const cleanBase = file.name.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 32) || 'lagu';
+            const filePath = `${currentRoom || DEFAULT_ROOM_CODE}/${Date.now()}_${cleanBase}.${ext}`;
+            const { error: uploadErr } = await supabase.storage.from(SONG_STORAGE_BUCKET).upload(filePath, file, { cacheControl: '3600', upsert: true, contentType: isMp4 ? 'video/mp4' : (file.type || 'audio/mpeg') });
+            if (progressEl) progressEl.classList.add('hidden');
+            if (uploadErr) { showToast(`Gagal upload: ${uploadErr.message}`, "error"); return; }
+            const { data: publicData } = supabase.storage.from(SONG_STORAGE_BUCKET).getPublicUrl(filePath);
+            document.getElementById('admin-song-url-input').value = publicData?.publicUrl || '';
+            window.syncSongBadgeFromUrl();
+            showToast(`File ${isMp4 ? 'MP4' : 'lagu'} tersimpan!`, "success");
+        };
+
+        function stopLocalScreenSongPlayback() {
+            if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
+            if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
+            lastSongProgressEmitSec = -1;
+            if (activeMediaElement) { try { activeMediaElement.pause(); activeMediaElement.removeAttribute('src'); activeMediaElement.load(); } catch (e) {} activeMediaElement = null; }
+            const videoEl = document.getElementById('screen-song-video');
+            if (videoEl) { try { videoEl.pause(); videoEl.removeAttribute('src'); videoEl.load(); } catch (e) {} videoEl.classList.add('hidden'); }
+            const banner = document.getElementById('screen-song-player-banner');
+            if (banner) banner.classList.add('hidden');
+            const stealthBadge = document.getElementById('screen-song-stealth-badge');
+            if (stealthBadge) stealthBadge.innerText = '🎵 Lagu Diputar';
+            updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
+            setScreenSongStateClass(false);
+        }
+
+        function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = false) {
+            if (currentRole !== 'screen' || !audioUrl) return;
+            stopLocalScreenSongPlayback();
+            const safeStart = Math.max(0, Number(startSec) || 0);
+            const safeDuration = Math.min(180, Math.max(1, Number(durationSec) || 10));
+            const isMp4 = isMp4Media(audioUrl);
+            const shouldShowBannerAndVideo = isContinued ? true : !Boolean(hideBannerOnPlay);
+            const banner = document.getElementById('screen-song-player-banner');
+            const countdownEl = document.getElementById('screen-song-countdown');
+            const stealthBadge = document.getElementById('screen-song-stealth-badge');
+            const modeLabel = document.getElementById('screen-song-mode-label');
+            const subLabel = document.getElementById('screen-song-sub-label');
+            const videoEl = document.getElementById('screen-song-video');
+            let mediaEl;
+            if (isMp4 && videoEl) {
+                videoEl.src = audioUrl;
+                videoEl.classList.toggle('hidden', !shouldShowBannerAndVideo);
+                mediaEl = videoEl;
+            } else {
+                if (videoEl) videoEl.classList.add('hidden');
+                mediaEl = new Audio(audioUrl);
+            }
+            activeMediaElement = mediaEl;
+
+            const syncCounters = (elapsed, rem) => {
+                if (countdownEl) countdownEl.innerText = `${rem}d`;
+                if (stealthBadge) {
+                    stealthBadge.innerText = isContinued
+                        ? `🎬 Lanjut ${elapsed}d / ${safeDuration}d`
+                        : `🎵 Soal ${elapsed}d / ${safeDuration}d`;
+                }
+                if (elapsed !== lastSongProgressEmitSec) {
+                    lastSongProgressEmitSec = elapsed;
+                    emitScreenSound('song_progress', {
+                        active: true,
+                        isContinued,
+                        elapsed,
+                        duration: safeDuration,
+                        remain: rem
+                    });
+                }
+            };
+
+            const beginTimedPlay = () => {
+                try { if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) mediaEl.currentTime = safeStart; } catch (e) {}
+                mediaEl.play().then(() => {
+                    setScreenSongStateClass(true);
+                    if (modeLabel) modeLabel.innerText = isContinued ? "🎬 Lanjutan Video Lagu Sedang Diputar" : "🎵 Potongan Video Lagu Sedang Diputar";
+                    if (subLabel) subLabel.innerText = isContinued ? "Melanjutkan video lagu di Layar Utama" : "Menampilkan potongan video lagu di Layar Utama";
+                    if (banner) banner.classList.toggle('hidden', !shouldShowBannerAndVideo);
+                    const endAt = Date.now() + safeDuration * 1000;
+                    syncCounters(0, safeDuration);
+                    songCountdownInterval = setInterval(() => {
+                        const rem = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
+                        const elapsed = Math.min(safeDuration, safeDuration - rem);
+                        syncCounters(elapsed, rem);
+                        if (rem <= 0) {
+                            emitScreenSound('song_progress', { active: false, isContinued, elapsed: safeDuration, duration: safeDuration, remain: 0 });
+                            stopLocalScreenSongPlayback();
+                        }
+                    }, 200);
+                    songStopTimeout = setTimeout(() => {
+                        emitScreenSound('song_progress', { active: false, isContinued, elapsed: safeDuration, duration: safeDuration, remain: 0 });
+                        stopLocalScreenSongPlayback();
+                    }, safeDuration * 1000);
+                }).catch(() => { updateAudioButtonVisibility(); });
+            };
+            if (mediaEl.readyState >= 1) beginTimedPlay();
+            else mediaEl.addEventListener('loadedmetadata', beginTimedPlay, { once: true });
+        }
+
+        window.playCurrentSongOnScreen = async function() {
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const answerText = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const manualClueRaw = getActiveManualClueRaw();
+            if (!audioUrl) { showToast("Unggah file lagu atau isi URL terlebih dahulu.", "warning"); return; }
+            resetRandomClueCache();
+            await emitScreenSound('play_song', { audioUrl, startSec, durationSec, answerText, manualClueRaw, hideBannerOnPlay: true });
+            showToast(`🎵 Soal lagu diputar (${durationSec}d), video disembunyikan`, "success");
+        };
+
+        window.resumeSongOnScreen = async function(customContinueSec = null) {
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (!audioUrl) { showToast("URL/file lagu belum tersedia.", "warning"); return; }
+            const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const prevDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const continueDurationSec = Math.min(180, Math.max(1, (customContinueSec ?? parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10)) || 60));
+
+            const activeAns = getActiveTargetAnswerForBlank() || (document.getElementById('admin-answer-input')?.value || '').trim();
+            songClueActive = false;
+            songClueAnswerText = "";
+
+            beginResetGuard(1200);
+            await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            const patch = { status: 'open', timer_ends_at: null };
+            if (activeAns) {
+                patch.revealed_answer = activeAns;
+                lastRevealedAnswer = activeAns;
+            }
+            await updateRoomColumns(patch);
+
+            buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            lastWinnerId = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            await emitScreenSound('resume_song', {
+                audioUrl,
+                resumeFromSec: startSec + prevDurationSec,
+                continueDurationSec
+            });
+            updateUI();
+            window.tickCountdownUI();
+            showToast(`🎬 Video lanjut dari detik ke-${startSec + prevDurationSec} & bel di-reset!`, "success");
+        };
+
+        window.stopSongOnScreen = async function() {
+            if (adminPreviewTimeout) { clearTimeout(adminPreviewTimeout); adminPreviewTimeout = null; }
+            if (adminPreviewMedia) { try { adminPreviewMedia.pause(); } catch (e) {} adminPreviewMedia = null; }
+            beginResetGuard(1200);
+            if (currentRoom) {
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                await updateRoomColumns({ status: 'open', question_text: '', revealed_answer: '', timer_ends_at: null });
+            }
+            songClueActive = false;
+            screenManualClueMap = {};
+            resetRandomClueCache();
+            buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
+            lastWinnerId = null; lastQuestionText = ''; lastRevealedAnswer = ''; lastTickSecond = null; timerExpiredPlayed = false;
+            updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
+            await emitScreenSound('stop_song');
+            updateUI(); window.tickCountdownUI();
+        };
+
+        window.playSavedSongOnScreen = async function(qaId) {
+            const item = savedQAList.find(x => x.id === qaId);
+            if (!item?.audio_url) return;
+            editingSavedQAId = item.id;
+            updateFormModeBadge();
+            const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
+            const durationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
+            const continueSec = Math.min(180, Math.max(1, Number(item.audio_continue_sec) || 60));
+            const manualClueRaw = (item.manual_clue || manualClueMap[item.id] || '').trim();
+            selectQuestionCategory('song');
+            document.getElementById('admin-question-input').value = item.question_text;
+            document.getElementById('admin-answer-input').value = item.answer_text;
+            document.getElementById('admin-clue-input').value = manualClueRaw;
+            document.getElementById('admin-song-url-input').value = item.audio_url;
+            document.getElementById('admin-song-start-sec').value = String(startSec);
+            document.getElementById('admin-song-duration-sec').value = String(durationSec);
+            document.getElementById('admin-song-continue-sec').value = String(continueSec);
+            window.syncSongBadgeFromUrl();
+            renderAdminAnswerPreview();
+            resetRandomClueCache();
+            await updateRoomColumns({ question_text: item.question_text, revealed_answer: '' });
+            updateUI();
+            await emitScreenSound('play_song', { audioUrl: item.audio_url, startSec, durationSec, answerText: item.answer_text || '', manualClueRaw, hideBannerOnPlay: true });
+        };
+
+        window.resumeSavedSongOnScreen = async function(qaId) {
+            const item = savedQAList.find(x => x.id === qaId);
+            if (!item?.audio_url) return;
+
+            const startSec = Math.max(0, Number(item.audio_start_sec) || 0);
+            const prevDurationSec = Math.min(60, Math.max(1, Number(item.audio_duration_sec) || 10));
+            const continueDurationSec = Math.min(180, Math.max(1, Number(item.audio_continue_sec) || parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
+
+            songClueActive = false;
+            songClueAnswerText = "";
+
+            beginResetGuard(1200);
+            await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            await updateRoomColumns({
+                status: 'open',
+                question_text: item.question_text,
+                revealed_answer: item.answer_text,
+                timer_ends_at: null
+            });
+            lastRevealedAnswer = item.answer_text;
+
+            buzzesList = [];
+            buzzOutcomes = {};
+            activeEvalIndex = 0;
+            lastWinnerId = null;
+            lastTickSecond = null;
+            timerExpiredPlayed = false;
+
+            updateUI();
+            window.tickCountdownUI();
+            await emitScreenSound('resume_song', {
+                audioUrl: item.audio_url,
+                resumeFromSec: startSec + prevDurationSec,
+                continueDurationSec
+            });
+            showToast("🎬 Video lanjut & bel otomatis di-reset!", "success");
+        };
+
+        window.previewSongLocallyOnAdmin = function() {
+            if (adminPreviewTimeout) { clearTimeout(adminPreviewTimeout); adminPreviewTimeout = null; }
+            if (adminPreviewMedia) { adminPreviewMedia.pause(); adminPreviewMedia = null; return; }
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            if (!audioUrl) return;
+            const startSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const durationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const media = isMp4Media(audioUrl) ? document.createElement('video') : new Audio();
+            media.src = audioUrl;
+            adminPreviewMedia = media;
+            media.addEventListener('loadedmetadata', () => {
+                try { if (startSec > 0 && startSec < media.duration) media.currentTime = startSec; } catch (e) {}
+                media.play().then(() => {
+                    adminPreviewTimeout = setTimeout(() => { adminPreviewMedia?.pause(); adminPreviewMedia = null; }, durationSec * 1000);
+                }).catch(() => { adminPreviewMedia = null; });
+            }, { once: true });
+        };
+
+        function getActiveTargetAnswerForBlank() {
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            if (draftAns) return draftAns;
+            if (songClueActive && (songClueAnswerText || '').trim()) return songClueAnswerText.trim();
+            const activeQ = (roomData.question_text || '').trim();
+            if (activeQ) {
+                const matched = savedQAList.find(item => item.question_text.trim().toLowerCase() === activeQ.toLowerCase());
+                if (matched?.answer_text) return matched.answer_text.trim();
+            }
+            return '';
+        }
+
+        function buildTtsBoxesHtml(text, variant = 'answer', clueSeed = '', manualClueRaw = '') {
+            const clean = String(text || '').trim();
+            if (!clean) return '';
+            const words = clean.split(/\s+/);
+            const totalChars = Array.from(clean.replace(/\s+/g, '')).length;
+            const manualOverrides = variant === 'blank' ? parseManualCluesForAnswer(manualClueRaw, clean) : {};
+            const hasManualClues = Object.keys(manualOverrides).length > 0;
+            const revealedIndices = variant === 'blank' && !hasManualClues ? ensureRevealedClueIndices(totalChars, clueSeed || clean) : [];
+            let globalCharIndex = 0;
+            return words.map(word => {
+                const chars = Array.from(word);
+                const tiles = chars.map(ch => {
+                    const idx = globalCharIndex++;
+                    const delayMs = Math.min(idx * 25, 450);
+                    const sizeClass = chars.length > 14 ? "w-8 h-9 sm:w-9 sm:h-10 text-base sm:text-lg" : "w-9 h-11 sm:w-12 sm:h-14 text-xl sm:text-2xl";
+                    if (variant === 'blank') {
+                        const manualChar = manualOverrides[idx];
+                        const isClue = Boolean(manualChar) || (!hasManualClues && revealedIndices.includes(idx));
+                        const displayChar = manualChar || ch;
+                        return isClue
+                            ? `<span style="animation-delay:${delayMs}ms" class="tts-cell-clue ${sizeClass} inline-flex items-center justify-center rounded-lg font-black uppercase select-none">${escapeHtml(displayChar)}</span>`
+                            : `<span style="animation-delay:${delayMs}ms" class="tts-cell-blank ${sizeClass} inline-flex items-center justify-center rounded-lg font-black select-none">&nbsp;</span>`;
+                    }
+                    return `<span style="animation-delay:${delayMs}ms" class="tts-cell-answer ${sizeClass} inline-flex items-center justify-center rounded-lg font-black uppercase select-none">${escapeHtml(ch)}</span>`;
+                }).join('');
+                return `<div class="inline-flex items-center gap-1 sm:gap-1.5">${tiles}</div>`;
+            }).join('');
+        }
+
+        function buildQuestionTtsHtml(questionText) {
+            const clean = String(questionText || '').trim();
+            if (!clean) return '';
+            return `<div class="w-full space-y-2.5 text-left">${clean.split(/\n+/).map((line, idx) => `<div class="flex items-start gap-2.5"><span class="tts-cell shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-black text-xs sm:text-sm inline-flex items-center justify-center mt-0.5">${idx + 1}</span><p class="text-white text-lg sm:text-2xl font-extrabold leading-snug break-words flex-1">${escapeHtml(line)}</p></div>`).join('')}</div>`;
+        }
+
+        window.toggleBlankHintOnScreen = function() {
+            showBlankHint = !showBlankHint;
+            const btn = document.getElementById('btn-toggle-blank-hint');
+            if (btn) btn.innerText = showBlankHint ? "🔲 Kotak Klu: ON" : "🔲 Kotak Klu: OFF";
+            updateUI();
+        };
+
+        window.renderAdminAnswerPreview = function() {
+            const input = document.getElementById('admin-answer-input');
+            const countEl = document.getElementById('admin-answer-char-count');
+            if (!input || !countEl) return;
+            const val = input.value.trim();
+            const letterCount = Array.from(val.replace(/\s+/g, '')).length;
+            const manualRaw = (document.getElementById('admin-clue-input')?.value || '').trim();
+            const manualCount = Object.keys(parseManualCluesForAnswer(manualRaw, val)).length;
+            const clueCount = manualRaw ? manualCount : (letterCount === 0 ? 0 : (letterCount > 10 ? 4 : (letterCount > 5 ? 2 : 1)));
+            countEl.innerText = `${letterCount} kotak • ${clueCount} klu${manualRaw ? ' (manual)' : ''}`;
+            updateActiveFocusStrip();
+        };
+
+        function formatSecondsMMSS(totalSec) {
+            const safe = Math.max(0, Math.floor(totalSec));
+            return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+        }
+
+        function getConfiguredSeconds() {
+            const val = parseInt(document.getElementById('admin-timer-seconds')?.value || '15', 10);
+            return Number.isFinite(val) && val > 0 ? val : 15;
+        }
+
+        window.tickCountdownUI = function() {
+            const banner = document.getElementById('screen-timer-banner');
+            const screenDisplay = document.getElementById('screen-timer-display');
+            const screenLabel = document.getElementById('screen-timer-label');
+            const adminDisplay = document.getElementById('admin-timer-countdown');
+            const endMs = Number(roomData.timer_ends_at || 0);
+            if (!endMs) {
+                lastTickSecond = null;
+                timerExpiredPlayed = false;
+                const standbyText = formatSecondsMMSS(getConfiguredSeconds());
+                if (adminDisplay) adminDisplay.innerText = standbyText;
+                if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
+                    screenDisplay.innerText = standbyText;
+                    screenLabel.innerText = "Menunggu timer dimulai oleh juri";
+                }
+                return;
+            }
+            const remainingSec = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+            const formatted = formatSecondsMMSS(remainingSec);
+            if (adminDisplay) adminDisplay.innerText = formatted;
+            if (banner && screenDisplay && screenLabel && currentRole === 'screen') {
+                screenDisplay.innerText = formatted;
+                screenLabel.innerText = remainingSec > 0 ? "Waktu menjawab sedang berjalan" : "Waktu habis!";
+            }
+            if (currentRole === 'screen') {
+                if (remainingSec > 0 && remainingSec !== lastTickSecond) { lastTickSecond = remainingSec; playSound('tick'); }
+                else if (remainingSec === 0 && !timerExpiredPlayed && lastTickSecond !== null) { timerExpiredPlayed = true; lastTickSecond = 0; playSound('timesup'); }
+            }
+        };
+
+        function startLocalTimerLoop() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(window.tickCountdownUI, 200);
+            window.tickCountdownUI();
+        }
+
+        window.setTimerPreset = function(sec) { document.getElementById('admin-timer-seconds').value = String(sec); window.tickCountdownUI(); };
+        window.startCountdownTimer = async function() {
+            const sec = getConfiguredSeconds();
+            if (await updateRoomColumns({ timer_ends_at: Date.now() + sec * 1000 })) { window.tickCountdownUI(); showToast(`Timer ${sec}d dimulai`, "success"); }
+        };
+        window.stopCountdownTimer = async function() {
+            if (await updateRoomColumns({ timer_ends_at: null })) { window.tickCountdownUI(); showToast("Timer dihentikan", "info"); }
+        };
+
+        function triggerAnswerVisualEffect() {
+            if (currentRole !== 'screen') return;
+            const answerBox = document.getElementById('screen-answer-box');
+            if (answerBox) { answerBox.classList.remove('answer-reveal-anim'); void answerBox.offsetWidth; answerBox.classList.add('answer-reveal-anim'); }
+            launchConfettiBurst();
+        }
+
+        function launchConfettiBurst() {
+            if (currentRole !== 'screen') return;
+            const canvas = document.getElementById('confetti-canvas');
+            const ctx = canvas?.getContext('2d');
+            if (!canvas || !ctx) return;
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            canvas.classList.remove('hidden');
+            if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+            const colors = ['#34d399', '#fbbf24', '#38bdf8', '#f472b6', '#a78bfa'];
+            const particles = Array.from({ length: 65 }, () => ({ x: Math.random() * canvas.width, y: -15 - Math.random() * 140, w: 7 + Math.random() * 7, h: 5 + Math.random() * 5, vx: (Math.random() - 0.5) * 4.5, vy: 2.5 + Math.random() * 4.2, rot: Math.random() * Math.PI * 2, vRot: (Math.random() - 0.5) * 0.2, color: colors[Math.floor(Math.random() * colors.length)], alpha: 1 }));
+            const startTime = performance.now();
+            const duration = 1800;
+            function frame(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let activeCount = 0;
+                for (const p of particles) {
+                    p.x += p.vx; p.y += p.vy; p.rot += p.vRot;
+                    if (elapsed > duration * 0.65) p.alpha = Math.max(0, 1 - (elapsed - duration * 0.65) / (duration * 0.35));
+                    if (p.alpha > 0 && p.y < canvas.height + 20) {
+                        activeCount++; ctx.save(); ctx.globalAlpha = p.alpha; ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+                    }
+                }
+                if (elapsed < duration && activeCount > 0) confettiAnimId = requestAnimationFrame(frame);
+                else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.classList.add('hidden'); confettiAnimId = null; }
+            }
+            confettiAnimId = requestAnimationFrame(frame);
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function setConnectionStatus(state) {
+            const dot = document.getElementById('rt-dot');
+            const text = document.getElementById('rt-text');
+            if (!dot || !text) return;
+            if (state === 'live') { dot.className = "w-2 h-2 rounded-full bg-emerald-400"; text.innerText = "Realtime Aktif"; }
+            else if (state === 'error') { dot.className = "w-2 h-2 rounded-full bg-red-400"; text.innerText = "Koneksi Terputus"; }
+            else { dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse"; text.innerText = "Sinkronisasi..."; }
+        }
+
+        function updateAudioButtonVisibility() {
+            const btn = document.getElementById('btn-enable-audio');
+            if (!btn) return;
+            const isRunning = typeof Tone !== 'undefined' && Tone.context.state === 'running';
+            btn.classList.toggle('hidden', !(currentRole === 'screen' && !isRunning));
+        }
+
+        function updateFullscreenButtonVisibility() {
+            const btn = document.getElementById('btn-fullscreen');
+            if (!btn) return;
+            if (currentRole === 'screen') {
+                btn.classList.remove('hidden');
+                const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                btn.innerText = isFull ? '↙️ Keluar Penuh' : '⛶ Layar Penuh';
+            } else {
+                btn.classList.add('hidden');
+            }
+        }
+
+        window.toggleFullscreen = async function() {
+            const isFull = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFull) await (document.documentElement.requestFullscreen?.() || document.documentElement.webkitRequestFullscreen?.());
+            else await (document.exitFullscreen?.() || document.webkitExitFullscreen?.());
+            updateFullscreenButtonVisibility();
+        };
+
+        document.addEventListener('fullscreenchange', updateFullscreenButtonVisibility);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButtonVisibility);
+
+        async function unlockAudioContext() {
+            try { if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') await Tone.start(); audioUnlocked = Tone.context.state === 'running'; } catch (e) {}
+            updateAudioButtonVisibility();
+        }
+
+        window.manualUnlockAudio = async function() {
+            await unlockAudioContext();
+            if (audioUnlocked && currentRole === 'screen') { playSound('reset'); showToast("Suara Layar Utama aktif!", "success"); }
+        };
+
+        function playSound(type) {
+            if (currentRole !== 'screen') return;
+            try {
+                if (typeof Tone === 'undefined' || Tone.context.state !== 'running') { updateAudioButtonVisibility(); return; }
+                const now = Tone.now();
+                if (type === 'buzz') new Tone.PolySynth(Tone.Synth).toDestination().triggerAttackRelease(["C4", "E4", "G4", "C5"], "0.35");
+                else if (type === 'question') { const s = new Tone.Synth().toDestination(); s.triggerAttackRelease("G4", "0.14", now); s.triggerAttackRelease("D5", "0.3", now + 0.14); }
+                else if (type === 'correct') { const s = new Tone.Synth().toDestination(); s.triggerAttackRelease("C5", "0.1", now); s.triggerAttackRelease("E5", "0.1", now + 0.1); s.triggerAttackRelease("G5", "0.1", now + 0.2); s.triggerAttackRelease("C6", "0.3", now + 0.3); }
+                else if (type === 'tettod') { const s = new Tone.Synth({ oscillator: { type: "sawtooth" } }).toDestination(); s.triggerAttackRelease("A3", "0.14", now); s.triggerAttackRelease("Eb3", "0.34", now + 0.15); }
+                else if (type === 'tick') new Tone.Synth({ oscillator: { type: "sine" } }).toDestination().triggerAttackRelease("A5", "0.045", now);
+                else if (type === 'timesup') { const s = new Tone.Synth({ oscillator: { type: "sawtooth" } }).toDestination(); s.triggerAttackRelease("G3", "0.25", now); s.triggerAttackRelease("D3", "0.4", now + 0.22); }
+                else if (type === 'reset') new Tone.Synth().toDestination().triggerAttackRelease("A4", "0.08");
+            } catch (e) {}
+        }
+
+        async function emitScreenSound(soundType, payload = {}) {
+            if (!realtimeChannel || !currentRoom) return;
+            try { await realtimeChannel.send({ type: 'broadcast', event: 'screen_sound', payload: { soundType, stamp: Date.now(), ...payload } }); } catch (e) {}
+        }
+
+        function handleIncomingScreenSound(payload) {
+            if (!payload?.soundType) return;
+            const stamp = Number(payload.stamp || 0);
+            if (stamp && stamp <= lastHandledSoundStamp) return;
+            if (stamp) lastHandledSoundStamp = stamp;
+
+            if (payload.soundType === 'song_progress') {
+                if (currentRole === 'admin') {
+                    updateAdminSongLiveTimerUI(
+                        Boolean(payload.active),
+                        Boolean(payload.isContinued),
+                        Number(payload.elapsed || 0),
+                        Number(payload.duration || 0),
+                        Number(payload.remain || 0)
+                    );
+                }
+                return;
+            }
+
+            if (currentRole !== 'screen') return;
+            if (payload.soundType === 'question_clue') {
+                const qKey = String(payload.questionText || roomData.question_text || '').trim().toLowerCase();
+                if (qKey) screenManualClueMap[qKey] = String(payload.manualClueRaw || '').trim();
+                updateUI();
+                return;
+            }
+            if (payload.soundType === 'play_song') {
+                songClueActive = true;
+                songClueAnswerText = String(payload.answerText || '').trim();
+                const qKey = String(roomData.question_text || '').trim().toLowerCase();
+                if (qKey) screenManualClueMap[qKey] = String(payload.manualClueRaw || '').trim();
+                clueSeedKey = `play_${songClueAnswerText || (roomData.question_text || '').trim()}_${stamp}`;
+                cachedRandomClues = [];
+                updateUI();
+                startScreenMediaSession(payload.audioUrl, payload.startSec, payload.durationSec, false, payload.hideBannerOnPlay === true);
+                return;
+            }
+            if (payload.soundType === 'resume_song') {
+                songClueActive = false;
+                updateUI();
+                startScreenMediaSession(payload.audioUrl, payload.resumeFromSec, payload.continueDurationSec, true, false);
+                return;
+            }
+            if (payload.soundType === 'stop_song') {
+                songClueActive = false;
+                screenManualClueMap = {};
+                roomData.question_text = ''; roomData.revealed_answer = ''; roomData.timer_ends_at = null; roomData.status = 'open';
+                buzzesList = []; buzzOutcomes = {}; activeEvalIndex = 0;
+                stopLocalScreenSongPlayback();
+                updateUI(); window.tickCountdownUI();
+                return;
+            }
+            playSound(payload.soundType);
+            if (payload.soundType === 'correct') { songClueActive = false; updateUI(); triggerAnswerVisualEffect(); }
+            else if (payload.soundType === 'tettod') showToast(payload.teamName ? `❌ SALAH! ${payload.teamName} — Tettod!` : "❌ SALAH — Tettod!", "error");
+            else if (payload.soundType === 'reset') { songClueActive = false; resetRandomClueCache(); stopLocalScreenSongPlayback(); updateUI(); }
+        }
+
+        window.markWrongAnswer = async function(targetPlayerId = null, penalty = 0) {
+            const activeBuzzer = targetPlayerId
+                ? playersList.find(p => p.id === targetPlayerId) || { id: targetPlayerId, name: targetPlayerId, score: 0 }
+                : (buzzesList.length > 0 ? playersList.find(p => p.id === buzzesList[0].id) || { id: buzzesList[0].id, name: buzzesList[0].name, score: 0 } : null);
+
+            await emitScreenSound('tettod', { teamName: activeBuzzer?.name || '', penalty });
+
+            if (!activeBuzzer) {
+                showToast("❌ SALAH (Suara di Layar Utama)", "error");
+                return;
+            }
+
+            if (penalty !== 0) {
+                const newScore = (activeBuzzer.score || 0) + penalty;
+                const { error } = await supabase.from('buzzer_players').update({ score: newScore }).eq('id', activeBuzzer.id);
+                if (error) { showToast("Gagal memperbarui skor.", "error"); return; }
+                playersList = (playersList.some(p => p.id === activeBuzzer.id)
+                    ? playersList.map(p => p.id === activeBuzzer.id ? { ...p, score: newScore } : p)
+                    : [...playersList, { ...activeBuzzer, score: newScore }]).sort((a, b) => (b.score || 0) - (a.score || 0));
+                showToast(`❌ SALAH! ${activeBuzzer.name} (${penalty})`, "error");
+            } else {
+                showToast(`❌ SALAH! ${activeBuzzer.name}`, "error");
+            }
+            updateUI();
+        };
+
+        window.showToast = function(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { info: 'bg-slate-800 border-slate-700 text-white', success: 'bg-emerald-900 border-emerald-500 text-emerald-100', error: 'bg-red-900 border-red-500 text-red-100', warning: 'bg-amber-900 border-amber-500 text-amber-100' };
+            toast.className = `${colors[type]} border px-3.5 py-2 rounded-xl shadow-xl text-xs font-bold transition-all duration-300`;
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 2200);
+        };
+
+        window.openAdminPasswordModal = function() {
+            const modal = document.getElementById('admin-password-modal');
+            const input = document.getElementById('input-admin-password');
+            input.value = ""; modal.classList.remove('hidden'); modal.classList.add('flex');
+            setTimeout(() => input.focus(), 50);
+        };
+        window.closeAdminPasswordModal = function() {
+            const modal = document.getElementById('admin-password-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        };
+        window.confirmAdminPassword = async function() {
+            if (document.getElementById('input-admin-password').value !== ADMIN_PASSWORD) { showToast("Password panitia salah!", "error"); return; }
+            closeAdminPasswordModal();
+            await joinAs('admin');
+        };
+
+        window.selectTeam = function(teamName) {
+            if (!TEAM_OPTIONS.includes(teamName)) return;
+            selectedTeam = teamName;
+            TEAM_OPTIONS.forEach(t => {
+                const btn = document.getElementById(`btn-team-${t}`);
+                if (btn) btn.className = t === teamName ? "team-select-btn bg-emerald-600 border border-emerald-400 text-white font-black py-3 px-3 rounded-xl transition text-sm shadow" : "team-select-btn bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white font-black py-3 px-3 rounded-xl transition text-sm";
+            });
+        };
+
+        async function enterRoomView(role, roomCode, pId = "", pName = "", isRestore = false) {
+            currentRoom = roomCode; currentRole = role; playerId = pId; playerName = pName;
+            if (role === 'player') document.getElementById('player-display-name').innerText = playerName;
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify({ room: currentRoom, role: currentRole, playerId, playerName }));
+            document.getElementById('view-lobby').classList.add('hidden');
+            document.getElementById('rt-indicator')?.classList.remove('hidden');
+            document.getElementById('btn-leave').classList.remove('hidden');
+            ['screen', 'admin', 'player'].forEach(v => { document.getElementById(`view-${v}`).classList.add('hidden'); document.getElementById(`view-${v}`).classList.remove('flex'); });
+            document.getElementById(`view-${role}`).classList.remove('hidden');
+            document.getElementById(`view-${role}`).classList.add('flex');
+            updateAudioButtonVisibility(); updateFullscreenButtonVisibility(); startLocalTimerLoop();
+            await fetchInitialState(); startListening(); startFallbackPolling();
+            if (isRestore) showToast("Sesi dipulihkan", "info");
+        }
+
+        window.joinAs = async function(role) {
+            if (role === 'screen') await unlockAudioContext();
+            const roomCode = DEFAULT_ROOM_CODE;
+            let pId = "", pName = "";
+            if (role === 'player') { pName = selectedTeam; pId = `${roomCode}_${selectedTeam.replace(/\s+/g, '_')}`; }
+            const { error: roomErr } = await supabase.from('buzzer_rooms').upsert({ room_code: roomCode, status: 'open', created_at: Date.now() }, { onConflict: 'room_code', ignoreDuplicates: true });
+            if (roomErr) { showToast(`Gagal terhubung: ${roomErr.message}`, "error"); return; }
+            if (role === 'player') {
+                const { error: playerErr } = await supabase.from('buzzer_players').upsert({ id: pId, room_code: roomCode, name: pName, score: 0, joined_at: Date.now() }, { onConflict: 'id', ignoreDuplicates: true });
+                if (playerErr) { showToast(`Gagal mendaftarkan tim: ${playerErr.message}`, "error"); return; }
+            }
+            await enterRoomView(role, roomCode, pId, pName, false);
+        };
+
+        window.leaveRoom = async function() {
+            stopLocalScreenSongPlayback();
+            sessionStorage.removeItem(SESSION_KEY);
+            if (pollTimer) clearInterval(pollTimer);
+            if (timerInterval) clearInterval(timerInterval);
+            if (resetRoundTimer) clearTimeout(resetRoundTimer);
+            if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+            ['screen', 'admin', 'player'].forEach(v => { document.getElementById(`view-${v}`).classList.add('hidden'); document.getElementById(`view-${v}`).classList.remove('flex'); });
+            document.getElementById('view-lobby').classList.remove('hidden');
+            document.getElementById('rt-indicator')?.classList.add('hidden');
+            document.getElementById('btn-leave').classList.add('hidden');
+            buzzOutcomes = {}; activeEvalIndex = 0; currentRoom = ""; currentRole = "";
+        };
+
+        async function updateRoomColumns(patch) {
+            const { error } = await supabase.from('buzzer_rooms').update(patch).eq('room_code', currentRoom);
+            if (error) { showToast(`Gagal memperbarui ruangan: ${error.message}`, "error"); return false; }
+            roomData = { ...roomData, ...patch };
+            return true;
+        }
+
+        window.saveQuestionAndAnswer = async function() {
+            if (isSavingQA) return;
+            const qText = (document.getElementById('admin-question-input')?.value || '').trim();
+            const aText = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const manualClueRaw = (document.getElementById('admin-clue-input')?.value || '').trim();
+            const cat = selectedQuestionCategory;
+            const audioUrl = (document.getElementById('admin-song-url-input')?.value || '').trim();
+            const audioStartSec = Math.max(0, parseInt(document.getElementById('admin-song-start-sec')?.value || '0', 10) || 0);
+            const audioDurationSec = Math.min(60, Math.max(1, parseInt(document.getElementById('admin-song-duration-sec')?.value || '10', 10) || 10));
+            const audioContinueSec = Math.min(180, Math.max(1, parseInt(document.getElementById('admin-song-continue-sec')?.value || '60', 10) || 60));
+            if (!qText || !aText) { showToast("Isi pertanyaan dan jawaban terlebih dahulu.", "warning"); return; }
+            isSavingQA = true;
+            const now = Date.now();
+            const existing = editingSavedQAId ? savedQAList.find(item => item.id === editingSavedQAId) : null;
+            const recordId = existing ? existing.id : `qa_${cat}_${now}_${Math.random().toString(36).slice(2, 7)}`;
+            const basePayload = { id: recordId, room_code: currentRoom || DEFAULT_ROOM_CODE, question_text: qText, answer_text: aText, created_at: existing ? existing.created_at : now, updated_at: now };
+            const { error, usedFallbackWithoutClueCol } = await upsertQuestionWithFallback(basePayload, cat, audioUrl, audioStartSec, audioDurationSec, audioContinueSec, manualClueRaw);
+            isSavingQA = false;
+            if (error) { showToast(`Gagal menyimpan: ${error.message}`, "error"); return; }
+            setManualClueForQuestion(recordId, manualClueRaw);
+            activeManualClueRaw = manualClueRaw;
+            editingSavedQAId = null; updateFormModeBadge();
+            await fetchSavedQA(); renderSavedQAList(); switchAdminMenuTab('bank');
+            showToast(
+                usedFallbackWithoutClueCol
+                    ? `Tersimpan ke ${getCategoryLabel(cat)} (klu lokal; jalankan SQL migrasi untuk sinkron DB)`
+                    : `Tersimpan & tersinkron ke ${getCategoryLabel(cat)}!`,
+                "success"
+            );
+        };
+
+        window.loadSavedQA = function(qaId, showNow = false, openEditTab = false) {
+            const item = savedQAList.find(x => x.id === qaId);
+            if (!item) return;
+            editingSavedQAId = item.id; updateFormModeBadge();
+            const manualClueRaw = (item.manual_clue || manualClueMap[item.id] || '').trim();
+            activeManualClueRaw = manualClueRaw;
+            selectQuestionCategory(normalizeCategory(item.category_type, item.id));
+            document.getElementById('admin-question-input').value = item.question_text;
+            document.getElementById('admin-answer-input').value = item.answer_text;
+            document.getElementById('admin-clue-input').value = manualClueRaw;
+            document.getElementById('admin-song-url-input').value = item.audio_url || '';
+            document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
+            document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
+            document.getElementById('admin-song-continue-sec').value = String(item.audio_continue_sec ?? 60);
+            window.syncSongBadgeFromUrl();
+            isQuestionInputDirty = false;
+            renderAdminAnswerPreview();
+            switchAdminMenuTab(openEditTab ? 'input' : 'bank');
+            if (showNow) publishQuestion(); else updateUI();
+        };
+
+        window.publishSavedAnswer = function(qaId) {
+            const item = savedQAList.find(x => x.id === qaId);
+            if (!item) return;
+            editingSavedQAId = item.id;
+            document.getElementById('admin-answer-input').value = item.answer_text || '';
+            document.getElementById('admin-clue-input').value = (item.manual_clue || manualClueMap[item.id] || '').trim();
+            document.getElementById('admin-song-url-input').value = item.audio_url || '';
+            document.getElementById('admin-song-start-sec').value = String(item.audio_start_sec ?? 0);
+            document.getElementById('admin-song-duration-sec').value = String(item.audio_duration_sec ?? 10);
+            document.getElementById('admin-song-continue-sec').value = String(item.audio_continue_sec ?? 60);
+            window.syncSongBadgeFromUrl();
+            publishAnswer(item.answer_text, true);
+        };
+
+        window.deleteSavedQA = async function(qaId) {
+            const { error } = await supabase.from('buzzer_questions').delete().eq('id', qaId);
+            if (error) { showToast(`Gagal menghapus: ${error.message}`, "error"); return; }
+            setManualClueForQuestion(qaId, '');
+            if (editingSavedQAId === qaId) editingSavedQAId = null;
+            await fetchSavedQA(); renderSavedQAList(); showToast("Soal dihapus.", "info");
+        };
+
+        function renderSavedQAList() {
+            const listEl = document.getElementById('admin-saved-qa-list');
+            if (!listEl) return;
+            const normalizedList = sortSavedQARecords(savedQAList).map(item => ({ ...item, category_type: normalizeCategory(item.category_type, item.id) }));
+            const logicCount = normalizedList.filter(x => x.category_type === 'logic').length;
+            const nonLogicCount = normalizedList.filter(x => x.category_type === 'non_logic').length;
+            const songCount = normalizedList.filter(x => x.category_type === 'song').length;
+            const btnAll = document.getElementById('filter-qa-all');
+            const btnLogic = document.getElementById('filter-qa-logic');
+            const btnNonLogic = document.getElementById('filter-qa-non_logic');
+            const btnSong = document.getElementById('filter-qa-song');
+            if (btnAll) { btnAll.innerText = `Semua (${normalizedList.length})`; btnAll.className = savedQAFilter === 'all' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-amber-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnLogic) { btnLogic.innerText = `🧠 (${logicCount})`; btnLogic.className = savedQAFilter === 'logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-violet-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnNonLogic) { btnNonLogic.innerText = `🎭 (${nonLogicCount})`; btnNonLogic.className = savedQAFilter === 'non_logic' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-fuchsia-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            if (btnSong) { btnSong.innerText = `🎵 (${songCount})`; btnSong.className = savedQAFilter === 'song' ? "py-1.5 px-1 rounded-lg text-[11px] font-black transition bg-cyan-600 text-white" : "py-1.5 px-1 rounded-lg text-[11px] font-black transition text-slate-300"; }
+            const filteredList = savedQAFilter === 'all' ? normalizedList : normalizedList.filter(x => x.category_type === savedQAFilter);
+            updateActiveFocusStrip();
+            if (!filteredList.length) { listEl.innerHTML = `<div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada soal pada kategori ini.</div>`; return; }
+            const liveQ = (roomData.question_text || '').trim().toLowerCase();
+            listEl.innerHTML = filteredList.map((item, idx) => {
+                const isSong = item.category_type === 'song';
+                const isLive = liveQ && item.question_text.trim().toLowerCase() === liveQ;
+                const manualClue = (item.manual_clue || manualClueMap[item.id] || '').trim();
+                const songRow = isSong ? `<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="playSavedSongOnScreen('${item.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">▶️ Putar (${item.audio_duration_sec || 10}d)</button><button type="button" onclick="resumeSavedSongOnScreen('${item.id}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">🎬 Lanjut (${item.audio_continue_sec || 60}d)</button><button type="button" onclick="stopSongOnScreen()" class="bg-slate-800 hover:bg-slate-700 text-cyan-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">⏹️ Stop</button></div>` : '';
+                return `<div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">#${idx + 1}</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">${getCategoryLabel(item.category_type)}</span>${manualClue ? `<span class="text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-500/40">Klu: ${escapeHtml(manualClue)}</span>` : ''}${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}</div><div class="flex items-center gap-1"><button type="button" onclick="moveSavedQA('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬆️</button><button type="button" onclick="moveSavedQA('${item.id}', 1)" ${idx === filteredList.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬇️</button><button type="button" onclick="deleteSavedQA('${item.id}')" class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">Hapus</button></div></div><div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">${escapeHtml(item.question_text)}</div><div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span></div>${songRow}<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="loadSavedQA('${item.id}', false, true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">✏️ Edit</button><button type="button" onclick="loadSavedQA('${item.id}', true, false)" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">📢 Soal</button><button type="button" onclick="publishSavedAnswer('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">✅ Jawab</button></div></div>`;
+            }).join('');
+        }
+
+        window.publishQuestion = async function() {
+            const qText = (document.getElementById('admin-question-input')?.value || '').trim();
+            if (!qText) { showToast("Isi teks pertanyaan terlebih dahulu.", "warning"); return; }
+            const manualClueRaw = getActiveManualClueRaw();
+            const qKey = qText.toLowerCase();
+            if (manualClueRaw) screenManualClueMap[qKey] = manualClueRaw;
+            else delete screenManualClueMap[qKey];
+            if (editingSavedQAId) {
+                setManualClueForQuestion(editingSavedQAId, manualClueRaw);
+                await persistManualClueToDb(editingSavedQAId, manualClueRaw);
+            }
+            resetRandomClueCache();
+            if (await updateRoomColumns({ question_text: qText, revealed_answer: '' })) {
+                lastQuestionText = qText; lastRevealedAnswer = ''; isQuestionInputDirty = false;
+                await emitScreenSound('question');
+                await emitScreenSound('question_clue', { questionText: qText, manualClueRaw });
+                updateUI(); showToast("Pertanyaan tampil di Layar Utama", "success");
+            }
+        };
+
+        window.publishAnswer = async function(answerText, resumeSong = true) {
+            const cleanAns = String(answerText || '').trim();
+            if (!cleanAns) { showToast("Masukkan jawaban terlebih dahulu.", "warning"); return; }
+            songClueActive = false;
+            songClueAnswerText = "";
+            beginResetGuard(1200);
+            if (await updateRoomColumns({ status: 'open', revealed_answer: cleanAns, timer_ends_at: null })) {
+                lastRevealedAnswer = cleanAns;
+                await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+                buzzesList = [];
+                buzzOutcomes = {};
+                activeEvalIndex = 0;
+                lastWinnerId = null;
+                await emitScreenSound('correct');
+                const resumed = resumeSong ? await triggerResumeSongIfAvailable() : false;
+                updateUI();
+                window.tickCountdownUI();
+                showToast(
+                    resumed
+                        ? "Jawaban tampil & video/lagu langsung dilanjutkan!"
+                        : "Jawaban tampil di Layar Utama",
+                    "success"
+                );
+            }
+        };
+
+        window.hideAnswerOnScreen = async function() {
+            if (await updateRoomColumns({ revealed_answer: '' })) { lastRevealedAnswer = ''; updateUI(); showToast("Jawaban disembunyikan", "info"); }
+        };
+
+        async function fetchSavedQA() {
+            if (!currentRoom || isReorderingQA) return;
+            const { data, error } = await supabase.from('buzzer_questions').select('*').eq('room_code', currentRoom).order('created_at', { ascending: false });
+            if (!error && data) {
+                savedQAList = sortSavedQARecords(data);
+                hydrateManualCluesFromRows(savedQAList);
+            }
+        }
+
+        async function fetchRoom(isInitial = false) {
+            if (!currentRoom) return;
+            const { data, error } = await supabase.from('buzzer_rooms').select('*').eq('room_code', currentRoom).maybeSingle();
+            if (!error && data) {
+                const newQ = (data.question_text || '').trim();
+                const newAns = (data.revealed_answer || '').trim();
+                const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
+                if (!isInitial && currentRole === 'screen') {
+                    if (newQ && newQ !== lastQuestionText) playSound('question');
+                    if (answerJustAppeared) { songClueActive = false; playSound('correct'); }
+                }
+                lastQuestionText = newQ; lastRevealedAnswer = newAns;
+                roomData = { status: data.status || 'open', question_text: data.question_text || '', revealed_answer: data.revealed_answer || '', timer_ends_at: data.timer_ends_at ?? null };
+                window.tickCountdownUI();
+                if (answerJustAppeared && currentRole === 'screen') { updateUI(); triggerAnswerVisualEffect(); }
+            }
+        }
+
+        async function fetchPlayers() {
+            if (!currentRoom) return;
+            const { data, error } = await supabase.from('buzzer_players').select('*').eq('room_code', currentRoom).order('score', { ascending: false });
+            if (!error && data) playersList = data;
+        }
+
+        async function fetchBuzzes() {
+            if (!currentRoom || isResettingRound) return;
+            const { data, error } = await supabase.from('buzzer_buzzes').select('*').eq('room_code', currentRoom).order('timestamp', { ascending: true });
+            if (!error && data) {
+                buzzesList = data;
+                const activeIds = new Set(buzzesList.map(b => b.id));
+                Object.keys(buzzOutcomes).forEach(k => { if (!activeIds.has(k)) delete buzzOutcomes[k]; });
+                if (activeEvalIndex >= buzzesList.length) activeEvalIndex = 0;
+                if (buzzesList.length > 0 && buzzesList[0].id !== lastWinnerId) {
+                    lastWinnerId = buzzesList[0].id;
+                    if (currentRole === 'screen') playSound('buzz');
+                } else if (buzzesList.length === 0) lastWinnerId = null;
+            }
+        }
+
+        async function fetchInitialState() {
+            await Promise.all([fetchRoom(true), fetchPlayers(), fetchBuzzes(), fetchSavedQA()]);
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput && roomData.question_text) { qInput.value = roomData.question_text; isQuestionInputDirty = false; }
+            renderAdminAnswerPreview(); updateUI(); window.tickCountdownUI();
+        }
+
+        function startFallbackPolling() {
+            if (pollTimer) clearInterval(pollTimer);
+            pollTimer = setInterval(async () => {
+                if (!currentRoom) return;
+                const tasks = [fetchRoom(false), fetchPlayers()];
+                if (!isResettingRound) tasks.push(fetchBuzzes());
+                if (currentRole === 'admin' && !isReorderingQA) tasks.push(fetchSavedQA());
+                await Promise.all(tasks); updateUI();
+            }, 2500);
+        }
+
+        function startListening() {
+            if (realtimeChannel) supabase.removeChannel(realtimeChannel);
+            setConnectionStatus('syncing');
+            realtimeChannel = supabase.channel(`room_${currentRoom}`, { config: { broadcast: { self: true, ack: true } } })
+                .on('broadcast', { event: 'screen_sound' }, ({ payload }) => handleIncomingScreenSound(payload))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_rooms', filter: `room_code=eq.${currentRoom}` }, async () => { await fetchRoom(false); updateUI(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_players', filter: `room_code=eq.${currentRoom}` }, async () => { await fetchPlayers(); updateUI(); })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_buzzes', filter: `room_code=eq.${currentRoom}` }, async () => { if (!isResettingRound) { await fetchBuzzes(); updateUI(); } })
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'buzzer_questions', filter: `room_code=eq.${currentRoom}` }, async () => { if (!isReorderingQA) { await fetchSavedQA(); updateUI(); } })
+                .subscribe((status) => {
+                    if (status === 'SUBSCRIBED') setConnectionStatus('live');
+                    else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setConnectionStatus('error');
+                });
+        }
+
+        window.pressBuzzer = async function() {
+            if (isSubmittingBuzz || isResettingRound || roomData.status === 'locked' || buzzesList.some(b => b.id === playerId)) return;
+            isSubmittingBuzz = true;
+            const { error } = await supabase.from('buzzer_buzzes').insert({ id: playerId, room_code: currentRoom, name: playerName, timestamp: Date.now() });
+            isSubmittingBuzz = false;
+            if (error) { showToast(`Gagal mengirim: ${error.message}`, "error"); return; }
+            await fetchBuzzes(); updateUI();
+        };
+
+        window.resetBuzzer = async function() {
+            beginResetGuard(1200);
+            const { error: delErr } = await supabase.from('buzzer_buzzes').delete().eq('room_code', currentRoom);
+            const { error: updErr } = await supabase.from('buzzer_rooms').update({ status: 'open', revealed_answer: '', timer_ends_at: null }).eq('room_code', currentRoom);
+            if (delErr || updErr) { showToast("Gagal me-reset tombol.", "error"); return; }
+            songClueActive = false; buzzOutcomes = {}; activeEvalIndex = 0; resetRandomClueCache();
+            roomData.revealed_answer = ''; roomData.timer_ends_at = null; buzzesList = []; lastWinnerId = null; lastRevealedAnswer = '';
+            updateAdminSongLiveTimerUI(false, false, 0, 0, 0);
+            await emitScreenSound('reset');
+            await Promise.all([fetchRoom(false)]);
+            updateUI(); window.tickCountdownUI(); showToast("Bel di-reset!", "success");
+        };
+
+        window.toggleLockBuzzer = async function() {
+            const newStatus = roomData.status === 'locked' ? 'open' : 'locked';
+            const { error } = await supabase.from('buzzer_rooms').update({ status: newStatus }).eq('room_code', currentRoom);
+            if (!error) { await fetchRoom(false); updateUI(); }
+        };
+
+        window.updatePlayerScore = async function(targetPlayerId, delta) {
+            const player = playersList.find(p => p.id === targetPlayerId);
+            if (!player) return;
+            const newScore = (player.score || 0) + delta;
+            const { error } = await supabase.from('buzzer_players').update({ score: newScore }).eq('id', targetPlayerId);
+            if (error) { showToast("Gagal memperbarui skor.", "error"); return; }
+            if (delta > 0) { await emitScreenSound('correct'); showToast(`+${delta} untuk ${player.name}`, "success"); }
+            else { await emitScreenSound('tettod', { teamName: player.name, penalty: delta }); showToast(`${delta} untuk ${player.name}`, "warning"); }
+            playersList = playersList.map(p => p.id === targetPlayerId ? { ...p, score: newScore } : p).sort((a, b) => (b.score || 0) - (a.score || 0));
+            updateUI();
+        };
+
+        window.resetAllScores = async function() {
+            const rows = TEAM_OPTIONS.map(teamName => ({
+                id: `${currentRoom || DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`,
+                room_code: currentRoom || DEFAULT_ROOM_CODE,
+                name: teamName,
+                score: 0,
+                joined_at: Date.now()
+            }));
+            const { error } = await supabase.from('buzzer_players').upsert(rows, { onConflict: 'id' });
+            if (!error) { await fetchPlayers(); updateUI(); showToast("Semua skor di-reset ke 0", "info"); }
+        };
+
+        function updateUI() {
+            if (currentRole === 'screen') renderScreenView();
+            if (currentRole === 'admin') renderAdminView();
+            if (currentRole === 'player') renderPlayerView();
+        }
+
+        function renderScreenView() {
+            const questionBox = document.getElementById('screen-question-box');
+            const blankWrapper = document.getElementById('screen-blank-wrapper');
+            const blankTtsGrid = document.getElementById('screen-blank-tts-grid');
+            const blankCountBadge = document.getElementById('screen-blank-count-badge');
+            const answerWrapper = document.getElementById('screen-answer-wrapper');
+            const answerTtsGrid = document.getElementById('screen-answer-tts-grid');
+            const winnerBox = document.getElementById('screen-winner-box');
+            const scoreboard = document.getElementById('screen-scoreboard');
+            const qText = (roomData.question_text || '').trim();
+            questionBox.innerHTML = qText ? buildQuestionTtsHtml(qText) : `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
+            const ansText = (roomData.revealed_answer || '').trim();
+            const targetBlankAns = getActiveTargetAnswerForBlank();
+            const qKey = qText.toLowerCase();
+            const manualClueRaw = (qKey && screenManualClueMap[qKey]) || getActiveManualClueRaw();
+            if (!ansText && (songClueActive || (showBlankHint && targetBlankAns))) {
+                const template = targetBlankAns || "TEBAK JUDUL LAGU";
+                const boxCount = Array.from(template.replace(/\s+/g, '')).length;
+                const manualOverrides = parseManualCluesForAnswer(manualClueRaw, template);
+                const manualCount = Object.keys(manualOverrides).length;
+                const clueCount = manualClueRaw ? manualCount : (boxCount === 0 ? 0 : (boxCount > 10 ? 4 : (boxCount > 5 ? 2 : 1)));
+                blankWrapper.classList.remove('hidden');
+                if (blankCountBadge) blankCountBadge.innerText = `${boxCount} kotak • ${clueCount} klu${manualClueRaw ? ' (manual)' : ''}`;
+                blankTtsGrid.innerHTML = buildTtsBoxesHtml(template, 'blank', clueSeedKey || template, manualClueRaw);
+            } else { blankWrapper.classList.add('hidden'); blankTtsGrid.innerHTML = ''; }
+            if (ansText) { answerWrapper.classList.remove('hidden'); answerTtsGrid.innerHTML = buildTtsBoxesHtml(ansText, 'answer'); }
+            else { answerWrapper.classList.add('hidden'); answerTtsGrid.innerHTML = ''; }
+            if (buzzesList.length > 0) {
+                const fastest = buzzesList[0];
+                winnerBox.innerHTML = `<div class="winner-glow bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 text-slate-950 px-6 py-3.5 rounded-2xl w-full border-2 border-amber-100/80"><div class="text-[10px] font-black uppercase tracking-widest text-amber-950/80 mb-0.5">Tercepat Menekan Bel</div><div class="text-2xl sm:text-3xl font-black tracking-tight truncate">${escapeHtml(fastest.name)}</div></div>`;
+            } else winnerBox.innerHTML = `<p class="text-slate-400 text-lg font-medium">Belum ada yang menekan tombol</p>`;
+            const teamRows = TEAM_OPTIONS.map(teamName => {
+                const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
+                return { id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`, name: teamName, score: found?.score ?? 0 };
+            });
+            const sortedScores = [...teamRows].sort((a, b) => b.score - a.score);
+            const rankMap = new Map();
+            let currentRank = 1;
+            sortedScores.forEach((row, idx) => { if (idx > 0 && row.score < sortedScores[idx - 1].score) currentRank = idx + 1; rankMap.set(row.name, currentRank); });
+            scoreboard.innerHTML = teamRows.map(team => {
+                const isFastest = buzzesList.length > 0 && (buzzesList[0].name === team.name || buzzesList[0].id === team.id);
+                const rank = rankMap.get(team.name) || 3;
+                const rankBadge = rank === 1 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-300/60 text-amber-200">🥇 #1</span>` : rank === 2 ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-700/60 border border-slate-500/50 text-slate-200">🥈 #2</span>` : `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-orange-950/70 border border-orange-500/40 text-orange-200">🥉 #3</span>`;
+                return `<div class="bg-gradient-to-b from-slate-900 to-slate-950 border ${isFastest ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-lg shadow-amber-500/15' : 'border-slate-700/80'} rounded-2xl p-5 flex items-center justify-between transition-all duration-300"><div class="min-w-0 space-y-1">${rankBadge}<span class="font-black text-xl text-white truncate block">${escapeHtml(team.name)}</span></div><span class="text-4xl font-black ${team.score < 0 ? 'text-rose-400' : 'text-amber-300'} ml-3 tabular-nums">${team.score}</span></div>`;
+            }).join('');
+        }
+
+        function renderAdminView() {
+            const qInput = document.getElementById('admin-question-input');
+            if (qInput && !isQuestionInputDirty && !editingSavedQAId && qInput.value !== (roomData.question_text || '')) qInput.value = roomData.question_text || '';
+            const panelBank = document.getElementById('admin-panel-bank');
+            const panelInput = document.getElementById('admin-panel-input');
+            if (panelBank) panelBank.classList.toggle('hidden', activeAdminTab !== 'bank');
+            if (panelInput) panelInput.classList.toggle('hidden', activeAdminTab !== 'input');
+            syncBankEditVisibilityUI();
+            renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview(); renderSavedQAList();
+            document.getElementById('btn-lock-buzzer').innerText = roomData.status === 'locked' ? '🔓 Buka' : '🔒 Kunci';
+
+            const buzzListEl = document.getElementById('admin-buzz-list');
+            const scoreSteps = [100, 200, 300, 400, 500];
+            if (buzzesList.length === 0) {
+                buzzListEl.innerHTML = `<div class="text-center py-3 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada yang menekan tombol</div>`;
+            } else {
+                const baseTime = buzzesList[0].timestamp;
+                buzzListEl.innerHTML = buzzesList.map((b, idx) => {
+                    const isFirst = idx === 0;
+                    const isActiveEval = idx === activeEvalIndex;
+                    const outcome = buzzOutcomes[b.id] || '';
+                    const diff = isFirst ? '#1 TERCEPAT' : `#${idx + 1} (+${((b.timestamp - baseTime) / 1000).toFixed(2)}d)`;
+                    const outcomeBadge = outcome === 'wrong'
+                        ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">❌ SALAH</span>`
+                        : outcome === 'correct'
+                            ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✅ BENAR</span>`
+                            : '';
+
+                    const plusButtons = scoreSteps.map(pts => `
+                        <button onclick="markBuzzCorrectAndScore('${b.id}', ${idx}, ${pts})"
+                            class="bg-emerald-600 hover:bg-emerald-500 text-white font-black px-2 py-1.5 rounded-lg text-[11px] transition">
+                            +${pts}
+                        </button>
+                    `).join('');
+
+                    return `
+                        <div onclick="focusBuzzEvaluator(${idx})" class="p-3 rounded-xl border cursor-pointer transition ${isActiveEval ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/40' : (isFirst ? 'bg-slate-950 border-amber-500/50' : 'bg-slate-950 border-slate-800')} space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[10px] font-black ${isFirst ? 'text-amber-400' : 'text-sky-300'}">${diff}</span>
+                                    <span class="font-black text-base text-white">${escapeHtml(b.name)}</span>
+                                    ${outcomeBadge}
+                                </div>
+                                <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                                    <button onclick="markBuzzWrongAndAdvance('${b.id}', ${idx}, -50)"
+                                        class="bg-rose-800 hover:bg-rose-700 text-rose-100 font-black px-2 py-1 rounded-lg text-[11px]" title="Salah (-50, Tettod) & lempar ke berikutnya">
+                                        ❌ Lempar (-50)
+                                    </button>
+                                    <button onclick="adjustBuzzScoreOnly('${b.id}', ${idx}, -100)"
+                                        class="bg-red-800 hover:bg-red-700 text-white font-black px-2 py-1 rounded-lg text-[11px]">
+                                        -100
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5" onclick="event.stopPropagation()">
+                                ${plusButtons}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const adminPlayersEl = document.getElementById('admin-players-list');
+            const teamRows = TEAM_OPTIONS.map(teamName => {
+                const found = playersList.find(p => p.name === teamName || p.id === `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`);
+                return { id: found?.id || `${DEFAULT_ROOM_CODE}_${teamName.replace(/\s+/g, '_')}`, name: teamName, score: found?.score ?? 0 };
+            });
+            adminPlayersEl.innerHTML = teamRows.map(p => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="font-bold text-xs text-white truncate">${escapeHtml(p.name)}</div>
+                        <div class="font-mono font-black text-sm ${p.score < 0 ? 'text-red-400' : 'text-amber-400'}">${p.score}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="updatePlayerScore('${p.id}', 100)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+100</button>
+                        <button onclick="updatePlayerScore('${p.id}', 200)" class="bg-slate-800 hover:bg-emerald-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">+200</button>
+                        <button onclick="updatePlayerScore('${p.id}', -50)" class="bg-slate-800 hover:bg-red-600 text-white font-bold px-2 py-1.5 rounded-lg text-xs">-50</button>
+                        <button onclick="updatePlayerScore('${p.id}', -100)" class="bg-slate-800 hover:bg-red-700 text-white font-bold px-2 py-1.5 rounded-lg text-xs">-100</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderPlayerView() {
+            const me = playersList.find(p => p.id === playerId);
+            if (me) document.getElementById('player-display-score').innerText = me.score;
+            const btn = document.getElementById('btn-main-buzzer');
+            const btnText = document.getElementById('buzzer-btn-text');
+            const statusMsg = document.getElementById('player-status-msg');
+            const myBuzzIndex = buzzesList.findIndex(b => b.id === playerId);
+            if (roomData.status === 'locked') {
+                btn.disabled = true; btnText.innerText = "TERKUNCI";
+                statusMsg.className = "font-bold text-base text-red-400"; statusMsg.innerText = "🔒 Tombol dikunci panitia. Tunggu aba-aba!";
+            } else if (myBuzzIndex !== -1) {
+                btn.disabled = true; btnText.innerText = `#${myBuzzIndex + 1}`;
+                statusMsg.className = myBuzzIndex === 0 ? "font-bold text-base text-amber-400" : "font-bold text-base text-slate-300";
+                statusMsg.innerText = myBuzzIndex === 0 ? "⚡ ANDA TERCEPAT (#1)! Silakan jawab!" : `Anda urutan ke-${myBuzzIndex + 1}.`;
+            } else if (buzzesList.length > 0) {
+                btn.disabled = false; btnText.innerText = "TEKAN!";
+                statusMsg.className = "font-bold text-base text-amber-400"; statusMsg.innerText = `⚡ ${buzzesList[0].name} menekan duluan!`;
+            } else {
+                btn.disabled = false; btnText.innerText = "TEKAN!";
+                statusMsg.className = "font-bold text-base text-emerald-400"; statusMsg.innerText = "🟢 Siap! Tekan tombol secepatnya!";
+            }
+        }
+
+        document.getElementById('admin-question-input')?.addEventListener('input', () => { isQuestionInputDirty = true; });
+        document.addEventListener('pointerdown', () => { if (!audioUnlocked && currentRole === 'screen') unlockAudioContext(); }, { passive: true });
+
+        selectTeam(selectedTeam); selectQuestionCategory(selectedQuestionCategory); switchAdminMenuTab(activeAdminTab);
+        renderSplitBar(); updateFormModeBadge(); renderAdminAnswerPreview();
+
+        const savedSessionRaw = sessionStorage.getItem(SESSION_KEY);
+        if (savedSessionRaw) {
+            try {
+                const saved = JSON.parse(savedSessionRaw);
+                if (saved && saved.room && saved.role) enterRoomView(saved.role, saved.room, saved.playerId || "", saved.playerName || "", true);
+            } catch (e) { sessionStorage.removeItem(SESSION_KEY); }
+        }
+    </script>
+</body>
+</html>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LOMBA YANKES BADUNG - Cerdas Cermat</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
