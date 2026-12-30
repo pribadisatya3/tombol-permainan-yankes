@@ -928,6 +928,15 @@
             }));
         }
 
+        function getCategoryQuestionNumber(item, orderedList = null) {
+            if (!item) return null;
+            const ordered = orderedList || getOrderedBankList();
+            const cat = normalizeCategory(item.category_type, item.id);
+            const sameCat = ordered.filter(x => normalizeCategory(x.category_type, x.id) === cat);
+            const idx = sameCat.findIndex(x => x.id === item.id);
+            return idx !== -1 ? idx + 1 : null;
+        }
+
         function resolveQuestionEntry({ qaId = null, questionText = '', audioUrl = '' } = {}) {
             const ordered = getOrderedBankList();
             const targetId = qaId || editingSavedQAId || activeQuestionId;
@@ -940,7 +949,9 @@
             if (idx === -1 && targetUrl) idx = ordered.findIndex(x => String(x.audio_url || '').trim() === targetUrl);
 
             if (idx === -1) return { item: null, number: activeQuestionNumber, index: -1 };
-            return { item: ordered[idx], number: idx + 1, index: idx };
+            const matchedItem = ordered[idx];
+            const catNumber = getCategoryQuestionNumber(matchedItem, ordered);
+            return { item: matchedItem, number: catNumber, index: idx };
         }
 
         function syncActiveQuestionOrder(meta = {}) {
@@ -1459,9 +1470,11 @@
                     quickNavMeta.innerText = '0 / 0';
                 } else {
                     const resolved = resolveQuestionEntry();
+                    const activeCat = resolved.item ? normalizeCategory(resolved.item.category_type, resolved.item.id) : null;
+                    const catTotal = activeCat ? ordered.filter(x => x.category_type === activeCat).length : list.length;
                     const currentNum = resolved.number || 0;
-                    const activeCat = resolved.item ? getCategoryLabel(resolved.item.category_type) : '';
-                    quickNavMeta.innerText = `${currentNum} / ${ordered.length}${activeCat ? ` • ${activeCat}` : ''}${savedQAFilter !== 'all' ? ` (filt ${list.length})` : ''}`;
+                    const catLabel = activeCat ? getCategoryLabel(activeCat) : '';
+                    quickNavMeta.innerText = `${currentNum} / ${catTotal}${catLabel ? ` • ${catLabel}` : ''}`;
                 }
             }
             syncEditingFocusBanner();
@@ -1697,9 +1710,9 @@
             if (!target) return;
 
             const orderedAll = getOrderedBankList();
-            const globalIdx = orderedAll.findIndex(item => item.id === target.id);
+            const catNumber = getCategoryQuestionNumber(target, orderedAll);
             activeQuestionId = target.id;
-            activeQuestionNumber = globalIdx !== -1 ? globalIdx + 1 : nextIdx + 1;
+            activeQuestionNumber = catNumber || (nextIdx + 1);
 
             if (autoResetRound && currentRoom) {
                 beginResetGuard(1200);
@@ -1742,9 +1755,9 @@
                     manualClueRaw: targetManualClue,
                     hideBannerOnPlay: true
                 });
-                showToast(`${delta >= 0 ? '▶️' : '◀️'} No. ${activeQuestionNumber} (${nextIdx + 1}/${list.length}) • 🎵 Video disembunyikan`, "success");
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} ${getCategoryLabel(targetCat)} No. ${activeQuestionNumber} • 🎵 Video disembunyikan`, "success");
             } else {
-                showToast(`${delta >= 0 ? '▶️' : '◀️'} No. ${activeQuestionNumber} (${nextIdx + 1}/${list.length}) tayang!`, "info");
+                showToast(`${delta >= 0 ? '▶️' : '◀️'} ${getCategoryLabel(targetCat)} No. ${activeQuestionNumber} tayang!`, "info");
             }
 
             preloadNextBankSong(list, nextIdx, delta);
@@ -1805,7 +1818,8 @@
             const tabLabel = document.getElementById('tab-input-label');
             if (editingSavedQAId) {
                 const resolved = resolveQuestionEntry({ qaId: editingSavedQAId });
-                const noTxt = resolved.number ? `No. ${resolved.number}` : 'Edit Soal';
+                const catLabel = resolved.item ? getCategoryLabel(normalizeCategory(resolved.item.category_type, resolved.item.id)) : '';
+                const noTxt = resolved.number ? `${catLabel ? `${catLabel} ` : ''}No. ${resolved.number}` : 'Edit Soal';
                 if (badge) { badge.innerText = `✏️ ${noTxt}`; badge.className = "text-xs font-bold uppercase tracking-wider text-amber-400"; }
                 if (saveBtn) saveBtn.innerText = "💾 Perbarui";
                 if (tabLabel) tabLabel.innerText = "Edit Soal";
@@ -1955,7 +1969,7 @@
             const syncCounters = (elapsed, rem) => {
                 if (mySeq !== songSessionSeq) return;
                 if (countdownEl) countdownEl.innerText = `${rem}d`;
-                const noPrefix = activeNum ? `No.${activeNum} • ` : '';
+                const noPrefix = activeNum ? `Lagu #${activeNum} • ` : '';
                 if (stealthBadge) {
                     stealthBadge.innerText = isContinued
                         ? `🎬 ${noPrefix}Lanjut ${elapsed}d / ${safeDuration}d`
@@ -1986,7 +2000,7 @@
                 const startTimers = (mutedFallback = false) => {
                     if (mySeq !== songSessionSeq) return;
                     setScreenSongStateClass(true);
-                    const noPrefix = activeNum ? `Soal No. ${activeNum} • ` : '';
+                    const noPrefix = activeNum ? `Lagu No. ${activeNum} • ` : '';
                     if (modeLabel) {
                         modeLabel.innerText = isContinued
                             ? `🎬 ${noPrefix}Lanjutan Video Lagu Sedang Diputar`
@@ -2054,7 +2068,7 @@
                 manualClueRaw,
                 hideBannerOnPlay: true
             });
-            showToast(`🎵 No. ${resolved.number || '-'} diputar (${durationSec}d), video disembunyikan`, "success");
+            showToast(`🎵 Lagu No. ${resolved.number || '-'} diputar (${durationSec}d), video disembunyikan`, "success");
         };
 
         window.resumeSongOnScreen = async function(customContinueSec = null) {
@@ -2096,7 +2110,7 @@
             });
             updateUI();
             window.tickCountdownUI();
-            showToast(`🎬 Video No. ${resolved.number || '-'} lanjut dari detik ke-${songMeta.startSec + songMeta.prevDurationSec} & bel di-reset!`, "success");
+            showToast(`🎬 Video Lagu No. ${resolved.number || '-'} lanjut dari detik ke-${songMeta.startSec + songMeta.prevDurationSec} & bel di-reset!`, "success");
         };
 
         window.stopSongOnScreen = async function() {
@@ -2195,7 +2209,7 @@
                 resumeFromSec: startSec + prevDurationSec,
                 continueDurationSec
             });
-            showToast(`🎬 Video No. ${resolved.number || '-'} lanjut & bel otomatis di-reset!`, "success");
+            showToast(`🎬 Video Lagu No. ${resolved.number || '-'} lanjut & bel otomatis di-reset!`, "success");
         };
 
         window.previewSongLocallyOnAdmin = function() {
@@ -2254,10 +2268,19 @@
             }).join('');
         }
 
-        function buildQuestionTtsHtml(questionText) {
+        function buildQuestionTtsHtml(questionText, questionNumber = null, categoryLabel = '') {
             const clean = String(questionText || '').trim();
             if (!clean) return '';
-            return `<div class="w-full space-y-2.5 text-left">${clean.split(/\n+/).map((line, idx) => `<div class="flex items-start gap-2.5"><span class="tts-cell shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-lg font-black text-xs sm:text-sm inline-flex items-center justify-center mt-0.5">${idx + 1}</span><p class="text-white text-lg sm:text-2xl font-extrabold leading-snug break-words flex-1">${escapeHtml(line)}</p></div>`).join('')}</div>`;
+            const catHeader = categoryLabel
+                ? `<div class="flex items-center gap-2 mb-1"><span class="text-[11px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-200">${escapeHtml(categoryLabel)}</span></div>`
+                : '';
+            const linesHtml = clean.split(/\n+/).map((line, idx) => {
+                const badgeNumber = questionNumber
+                    ? (idx === 0 ? questionNumber : `${questionNumber}.${idx + 1}`)
+                    : (idx + 1);
+                return `<div class="flex items-start gap-3"><span class="tts-cell shrink-0 min-w-[2.25rem] h-9 sm:h-10 px-2.5 rounded-lg font-black text-base sm:text-xl inline-flex items-center justify-center mt-0.5 tabular-nums">${escapeHtml(String(badgeNumber))}</span><p class="text-white text-lg sm:text-2xl font-extrabold leading-snug break-words flex-1">${escapeHtml(line)}</p></div>`;
+            }).join('');
+            return `<div class="w-full space-y-2.5 text-left">${catHeader}${linesHtml}</div>`;
         }
 
         window.toggleBlankHintOnScreen = function() {
@@ -2724,12 +2747,12 @@
             if (!filteredList.length) { listEl.innerHTML = `<div class="text-center py-4 bg-slate-950/60 rounded-xl text-slate-500 text-xs">Belum ada soal pada kategori ini.</div>`; return; }
             const liveQ = (roomData.question_text || '').trim().toLowerCase();
             listEl.innerHTML = filteredList.map((item, idx) => {
-                const globalNumber = orderedAll.findIndex(x => x.id === item.id) + 1;
+                const catNumber = getCategoryQuestionNumber(item, orderedAll);
                 const isSong = item.category_type === 'song';
                 const isLive = (activeQuestionId && item.id === activeQuestionId) || (liveQ && item.question_text.trim().toLowerCase() === liveQ);
                 const manualClue = (item.manual_clue || manualClueMap[item.id] || '').trim();
                 const songRow = isSong ? `<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="playSavedSongOnScreen('${item.id}')" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">▶️ Putar (${item.audio_duration_sec || 10}d)</button><button type="button" onclick="resumeSavedSongOnScreen('${item.id}')" class="bg-emerald-700 hover:bg-emerald-600 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">🎬 Lanjut (${item.audio_continue_sec || 60}d)</button><button type="button" onclick="stopSongOnScreen()" class="bg-slate-800 hover:bg-slate-700 text-cyan-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">⏹️ Stop</button></div>` : '';
-                return `<div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">No. ${globalNumber}</span><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">${getCategoryLabel(item.category_type)}</span>${manualClue ? `<span class="text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-500/40">Klu: ${escapeHtml(manualClue)}</span>` : ''}${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}</div><div class="flex items-center gap-1"><button type="button" onclick="moveSavedQA('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬆️</button><button type="button" onclick="moveSavedQA('${item.id}', 1)" ${idx === filteredList.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬇️</button><button type="button" onclick="deleteSavedQA('${item.id}')" class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">Hapus</button></div></div><div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">${escapeHtml(item.question_text)}</div><div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span></div>${songRow}<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="loadSavedQA('${item.id}', false, true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">✏️ Edit</button><button type="button" onclick="loadSavedQA('${item.id}', true, false)" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">📢 Soal</button><button type="button" onclick="publishSavedAnswer('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">✅ Jawab</button></div></div>`;
+                return `<div class="bg-slate-950 border ${isLive ? 'border-sky-400 ring-1 ring-sky-400/40' : 'border-slate-800'} rounded-xl p-3 space-y-2"><div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">${getCategoryLabel(item.category_type)} #${catNumber}</span>${manualClue ? `<span class="text-[10px] font-mono font-black px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-500/40">Klu: ${escapeHtml(manualClue)}</span>` : ''}${isLive ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-sky-500 text-slate-950">TAYANG</span>` : ''}</div><div class="flex items-center gap-1"><button type="button" onclick="moveSavedQA('${item.id}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬆️</button><button type="button" onclick="moveSavedQA('${item.id}', 1)" ${idx === filteredList.length - 1 ? 'disabled' : ''} class="px-2 py-0.5 rounded bg-slate-800 disabled:opacity-35 text-amber-300 text-[11px] font-black border border-slate-700">⬇️</button><button type="button" onclick="deleteSavedQA('${item.id}')" class="text-slate-400 hover:text-red-400 text-[11px] font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">Hapus</button></div></div><div class="text-xs sm:text-sm font-bold text-white leading-snug break-words">${escapeHtml(item.question_text)}</div><div class="text-[11px] text-emerald-300 font-bold bg-emerald-950/30 border border-emerald-500/20 rounded-lg px-2.5 py-1.5">Jawab: <span class="uppercase tracking-wide">${escapeHtml(item.answer_text)}</span></div>${songRow}<div class="grid grid-cols-3 gap-1.5"><button type="button" onclick="loadSavedQA('${item.id}', false, true)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold py-2 px-1.5 rounded-lg text-[11px] border border-slate-700">✏️ Edit</button><button type="button" onclick="loadSavedQA('${item.id}', true, false)" class="bg-sky-600 hover:bg-sky-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">📢 Soal</button><button type="button" onclick="publishSavedAnswer('${item.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2 px-1.5 rounded-lg text-[11px]">✅ Jawab</button></div></div>`;
             }).join('');
         }
 
@@ -2945,18 +2968,20 @@
             const qText = (roomData.question_text || '').trim();
             const resolvedScreenQ = resolveQuestionEntry({ questionText: qText });
             const displayNum = resolvedScreenQ.number || activeQuestionNumber;
+            const catLabel = resolvedScreenQ.item ? getCategoryLabel(resolvedScreenQ.item.category_type) : '';
 
             if (qNumBadge) {
                 if (qText || displayNum) {
-                    const catLabel = resolvedScreenQ.item ? ` • ${getCategoryLabel(resolvedScreenQ.item.category_type)}` : '';
-                    qNumBadge.innerText = `NO. ${displayNum || '-'}${catLabel}`;
+                    qNumBadge.innerText = `${catLabel ? `${catLabel} ` : ''}NO. ${displayNum || '-'}`;
                     qNumBadge.classList.remove('hidden');
                 } else {
                     qNumBadge.classList.add('hidden');
                 }
             }
 
-            questionBox.innerHTML = qText ? buildQuestionTtsHtml(qText) : `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
+            questionBox.innerHTML = qText
+                ? buildQuestionTtsHtml(qText, displayNum, catLabel)
+                : `<p class="text-slate-300 text-xl sm:text-2xl font-medium">Menunggu pertanyaan dari juri...</p>`;
             const ansText = (roomData.revealed_answer || '').trim();
             const targetBlankAns = getActiveTargetAnswerForBlank();
             const qKey = qText.toLowerCase();
