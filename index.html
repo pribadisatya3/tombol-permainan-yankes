@@ -552,6 +552,24 @@
                         ▶️ Soal Berikutnya
                     </button>
                 </div>
+
+                <!-- KUNCI JAWABAN KHUSUS JURI -->
+                <div id="admin-quick-nav-answer-box" class="bg-emerald-950/45 border border-emerald-500/40 rounded-xl px-3 py-2 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">🔑 Kunci Jawaban (Khusus Juri)</span>
+                        <div class="flex items-center gap-1.5">
+                            <span id="admin-quick-nav-answer-meta" class="text-[10px] font-mono text-emerald-200/80">-</span>
+                            <button type="button" id="btn-toggle-quick-nav-answer" onclick="toggleQuickNavAnswerVisibility()"
+                                class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-900/90 hover:bg-slate-800 text-emerald-200 border border-emerald-500/30 transition">
+                                🙈 Sembunyikan
+                            </button>
+                        </div>
+                    </div>
+                    <div id="admin-quick-nav-answer-text" class="text-xs sm:text-sm font-black text-white tracking-wide break-words">
+                        Belum ada soal aktif
+                    </div>
+                </div>
+
                 <button type="button" onclick="revealCurrentQuestionAnswer()"
                     class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-2.5 px-3 rounded-xl text-xs transition shadow flex items-center justify-center gap-1.5">
                     <span>✅</span>
@@ -885,6 +903,7 @@
         let savedQAFilter = "all";
         let activeAdminTab = "bank";
         let isBankEditHidden = false;
+        let isQuickNavAnswerHidden = false;
         let editingSavedQAId = null;
         let activeQuestionId = null;
         let activeQuestionNumber = null;
@@ -997,6 +1016,46 @@
                 if (!btn) return;
                 btn.className = savedQAFilter === key ? activeStyle[key] : idleStyle;
             });
+        }
+
+        window.toggleQuickNavAnswerVisibility = function() {
+            isQuickNavAnswerHidden = !isQuickNavAnswerHidden;
+            renderQuickNavAnswerKey();
+        };
+
+        function renderQuickNavAnswerKey() {
+            const textEl = document.getElementById('admin-quick-nav-answer-text');
+            const metaEl = document.getElementById('admin-quick-nav-answer-meta');
+            const toggleBtn = document.getElementById('btn-toggle-quick-nav-answer');
+            if (!textEl || !metaEl) return;
+
+            if (toggleBtn) {
+                toggleBtn.innerText = isQuickNavAnswerHidden ? '👁️ Tampil' : '🙈 Sembunyikan';
+            }
+
+            const resolved = resolveQuestionEntry({
+                qaId: editingSavedQAId,
+                questionText: roomData.question_text,
+                audioUrl: document.getElementById('admin-song-url-input')?.value || ''
+            });
+            const draftAns = (document.getElementById('admin-answer-input')?.value || '').trim();
+            const answerText = (resolved.item?.answer_text || '').trim() || draftAns || (songClueAnswerText || '').trim();
+
+            if (!answerText) {
+                metaEl.innerText = resolved.number ? `No. ${resolved.number}` : '-';
+                textEl.innerHTML = `<span class="text-slate-400 font-medium italic">Belum ada jawaban tersimpan untuk soal ini</span>`;
+                return;
+            }
+
+            const cat = resolved.item ? normalizeCategory(resolved.item.category_type, resolved.item.id) : selectedQuestionCategory;
+            const catLabel = getCategoryLabel(cat);
+            metaEl.innerText = resolved.number ? `${catLabel} #${resolved.number}` : catLabel;
+
+            if (isQuickNavAnswerHidden) {
+                textEl.innerHTML = `<span class="text-emerald-300/70 font-mono tracking-widest">•••••••• (disembunyikan)</span>`;
+                return;
+            }
+            textEl.textContent = answerText;
         }
 
         window.selectNavCategory = async function(cat, autoJumpFirst = false) {
@@ -1528,6 +1587,7 @@
             }
             syncEditingFocusBanner();
             syncBankEditVisibilityUI();
+            renderQuickNavAnswerKey();
         }
 
         function setScreenSongStateClass(active) {
