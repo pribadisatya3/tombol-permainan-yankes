@@ -952,6 +952,7 @@
         let confettiAnimId = null;
 
         let activeMediaElement = null;
+        let activeCanPlayHandler = null;
         let songStopTimeout = null;
         let songCountdownInterval = null;
         let lastSongProgressEmitSec = -1;
@@ -1208,7 +1209,7 @@
                         audio_duration_sec: categoryType === 'song' ? audioDurationSec : 10
                     };
                     const retry2 = await supabase.from('buzzer_questions').upsert(noCluePayload, { onConflict: 'id' });
-                    if (retry2.error && /category_type|audio_url|audio_start_sec|audio_duration_sec|column/i.test(retry2.error.message || '')) {
+                    if (retry2.error && /category_type|audio_url|audio_start_sec|audio_duration_sec/i.test(retry2.error.message || '')) {
                         const retry3 = await supabase.from('buzzer_questions').upsert(basePayload, { onConflict: 'id' });
                         error = retry3.error;
                     } else {
@@ -2004,8 +2005,18 @@
             showToast(`File ${isMp4 ? 'MP4' : 'lagu'} tersimpan!`, "success");
         };
 
+        function cleanupCanPlayListener() {
+            if (activeMediaElement && activeCanPlayHandler) {
+                try {
+                    activeMediaElement.removeEventListener('canplay', activeCanPlayHandler);
+                } catch (e) {}
+            }
+            activeCanPlayHandler = null;
+        }
+
         function stopLocalScreenSongPlayback(keepSource = false) {
             songSessionSeq++;
+            cleanupCanPlayListener();
             if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
             if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
             lastSongProgressEmitSec = -1;
@@ -2041,6 +2052,7 @@
         function startScreenMediaSession(audioUrl, startSec = 0, durationSec = 10, isContinued = false, hideBannerOnPlay = false, qNumber = null) {
             if (currentRole !== 'screen' || !audioUrl) return;
             const mySeq = ++songSessionSeq;
+            cleanupCanPlayListener();
 
             if (songStopTimeout) { clearTimeout(songStopTimeout); songStopTimeout = null; }
             if (songCountdownInterval) { clearInterval(songCountdownInterval); songCountdownInterval = null; }
@@ -2103,6 +2115,7 @@
             };
 
             const beginTimedPlay = () => {
+                cleanupCanPlayListener();
                 if (mySeq !== songSessionSeq) return;
                 try {
                     if (safeStart > 0 && (!Number.isFinite(mediaEl.duration) || safeStart < mediaEl.duration)) {
@@ -2148,6 +2161,7 @@
                 mediaEl.play().then(() => {
                     startTimers(false);
                 }).catch(() => {
+                    if (mySeq !== songSessionSeq) return;
                     mediaEl.muted = true;
                     mediaEl.play().then(() => {
                         startTimers(true);
@@ -2158,8 +2172,12 @@
                 });
             };
 
-            if (mediaEl.readyState >= 2) beginTimedPlay();
-            else mediaEl.addEventListener('canplay', beginTimedPlay, { once: true });
+            if (mediaEl.readyState >= 2) {
+                beginTimedPlay();
+            } else {
+                activeCanPlayHandler = beginTimedPlay;
+                mediaEl.addEventListener('canplay', activeCanPlayHandler, { once: true });
+            }
         }
 
         window.playCurrentSongOnScreen = async function() {
@@ -2268,6 +2286,8 @@
             renderAdminAnswerPreview();
             resetRandomClueCache();
             await updateRoomColumns({ question_text: item.question_text, revealed_answer: '' });
+            lastQuestionText = item.question_text.trim();
+            lastRevealedAnswer = '';
             updateUI();
             await emitScreenSound('play_song', {
                 questionId: item.id,
@@ -2304,7 +2324,8 @@
                 revealed_answer: item.answer_text,
                 timer_ends_at: null
             });
-            lastRevealedAnswer = item.answer_text;
+            lastQuestionText = item.question_text.trim();
+            lastRevealedAnswer = item.answer_text.trim();
 
             buzzesList = [];
             buzzOutcomes = {};
@@ -2944,16 +2965,29 @@
             if (!error && data) {
                 const newQ = (data.question_text || '').trim();
                 const newAns = (data.revealed_answer || '').trim();
-                const answerJustAppeared = !isInitial && newAns && newAns !== lastRevealedAnswer;
-                if (!isInitial && currentRole === 'screen') {
-                    if (newQ && newQ !== lastQuestionText) playSound('question');
+                const hasPrevState = !isInitial && lastQuestionText !== null && lastRevealedAnswer !== null;
+                const questionJustChanged = hasPrevState && newQ && newQ !== lastQuestionText;
+                const answerJustAppeared = hasPrevState && newAns && newAns !== lastRevealedAnswer;
+
+                if (currentRole === 'screen') {
+                    if (questionJustChanged) playSound('question');
                     if (answerJustAppeared) { songClueActive = false; playSound('correct'); }
                 }
-                lastQuestionText = newQ; lastRevealedAnswer = newAns;
-                roomData = { status: data.status || 'open', question_text: data.question_text || '', revealed_answer: data.revealed_answer || '', timer_ends_at: data.timer_ends_at ?? null };
+
+                lastQuestionText = newQ;
+                lastRevealedAnswer = newAns;
+                roomData = {
+                    status: data.status || 'open',
+                    question_text: data.question_text || '',
+                    revealed_answer: data.revealed_answer || '',
+                    timer_ends_at: data.timer_ends_at ?? null
+                };
                 syncActiveQuestionOrder({ questionText: newQ });
                 window.tickCountdownUI();
-                if (answerJustAppeared && currentRole === 'screen') { updateUI(); triggerAnswerVisualEffect(); }
+                if (answerJustAppeared && currentRole === 'screen') {
+                    updateUI();
+                    triggerAnswerVisualEffect();
+                }
             }
         }
 
@@ -3014,7 +3048,12 @@
         window.pressBuzzer = async function() {
             if (isSubmittingBuzz || isResettingRound || roomData.status === 'locked' || buzzesList.some(b => b.id === playerId)) return;
             isSubmittingBuzz = true;
-            const { error } = await supabase.from('buzzer_buzzes').insert({ id: playerId, room_code: currentRoom, name: playerName, timestamp: Date.now() });
+            const { error } = await supabase
+                .from('buzzer_buzzes')
+                .upsert(
+                    { id: playerId, room_code: currentRoom, name: playerName, timestamp: Date.now() },
+                    { onConflict: 'id', ignoreDuplicates: true }
+                );
             isSubmittingBuzz = false;
             if (error) { showToast(`Gagal mengirim: ${error.message}`, "error"); return; }
             await fetchBuzzes(); updateUI();
